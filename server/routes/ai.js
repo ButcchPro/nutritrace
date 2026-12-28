@@ -1,10 +1,12 @@
 import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
 import { requireAuth, userMgmtActive } from '../middleware/auth.js';
 import { wrap } from '../logger.js';
 import { getAiConfig } from '../ai.js';
 import { makeRateLimiter } from '../middleware/rate-limit.js';
 import { getOpenAIChatParams } from '../lib/openai-chat-params.js';
 import { toolMessagesForOpenAI, toolNameFor, rememberToolCalls } from '../lib/tool-messages.js';
+import { APP_VERSION } from './version-source.js';
 import db from '../db.js';
 
 const router = Router();
@@ -284,6 +286,19 @@ async function _callClaude(apiKey, model, messages, systemPrompt, tools) {
   return { assistantMessage, toolCalls };
 }
 
+// OpenCode's Go API rejects chat requests without x-opencode-session
+// (400 MissingSessionID). One stable id per server process covers the
+// shared AI proxy; OpenCode also asks clients to identify themselves.
+const OPENCODE_SESSION_ID = randomUUID();
+function _isOpenCodeBase(baseUrl) {
+  try {
+    const host = new URL(baseUrl).hostname;
+    return host === 'opencode.ai' || host.endsWith('.opencode.ai');
+  } catch {
+    return false;
+  }
+}
+
 async function _callOpenAI(apiKey, model, messages, systemPrompt, tools, baseUrl = 'https://api.openai.com') {
   const openaiTools = (tools || []).map(t => ({
     type: 'function',
@@ -307,6 +322,10 @@ async function _callOpenAI(apiKey, model, messages, systemPrompt, tools, baseUrl
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'Authorization': `Bearer ${apiKey}`,
+      ...(_isOpenCodeBase(baseUrl) ? {
+        'User-Agent': `NutriTrace/${APP_VERSION}`,
+        'x-opencode-session': OPENCODE_SESSION_ID,
+      } : {}),
     },
     body: JSON.stringify(body),
   });
