@@ -589,7 +589,7 @@
           const mealItems = items.map((it, index) => ({ it, index }))
             .filter(({ it }) => Number(it?.meal ?? 0) === mealIdx && it?.type !== 'quick_calories');
 
-          const { pickConfidentUsdaMatch, amountInUsdaUnit } = await import('../../lib/usda-match.js');
+          const { pickConfidentUsdaMatch, amountInUsdaUnit, scaleNutrition } = await import('../../lib/usda-match.js');
           const { USDA } = await import('../../lib/api.js');
           const { buildDiaryWritePayload, _newUuid, currentDate, loadEntry } = await import('../../stores/diary.js');
           const planned = [];
@@ -641,6 +641,10 @@
               }
               newItems.push({
                 ...saved, portion: p.amount, unit: p.unit, quantity: 1, uuid: _newUuid(),
+                // Diary math multiplies the stored per-serving nutrition by
+                // quantity only. Scale the USDA per-100 food to the amount
+                // actually eaten before the item is written.
+                nutrition: scaleNutrition(p.match.nutrition, p.amount / (Number(p.match.portion) || 100)),
                 meal: mealIdx, addedAt: new Date().toISOString(),
                 food_server_id: typeof saved.id === 'number' ? saved.id : null,
               });

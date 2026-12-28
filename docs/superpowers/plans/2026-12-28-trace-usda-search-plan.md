@@ -818,3 +818,7 @@ Run: `fly deploy --remote-only --app nutritrace`. Expected: build succeeds, mach
 - [ ] **Step 5: Report**
 
 Record commit SHAs, deployed version, tests run and manual results.
+
+---
+
+Implementation note (2026-12-28): diary items store nutrition per serving and `Nutrition.calculate` multiplies it by `quantity` only. `scaleNutrition(nutrition, factor)` in `src/lib/usda-match.js` therefore scales the food's nutrition to the consumed portion/unit before `addDiaryItem` / replacement writes a new item. The handler snippets above that build diary items directly must use that helper.

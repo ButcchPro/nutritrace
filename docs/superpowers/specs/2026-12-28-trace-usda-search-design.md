@@ -33,7 +33,7 @@ New tool, arguments `{ meal: number, date?: YYYY-MM-DD }` (date defaults to toda
 5. On Cancel return `{ cancelled: true }` and change nothing.
 6. On Confirm:
    - For each replacement reuse an existing local food with barcode `fdcId_<id>` or create one with `NtApi.createFood` from the mapped USDA food.
-   - Load the diary day for the requested date and save it with `buildDiaryWritePayload`: remove only the matched old items, add new items with fresh UUIDs in the same meal, `portion`/`unit`/`quantity` from the conversion, `addedAt` and `food_server_id` as `addDiaryItem` does. Send the removed UUIDs in `deleted_uuids.items` so other devices drop them. Save via `NtApi.saveDiaryDate`.
+   - Load the diary day for the requested date and save it with `buildDiaryWritePayload`: remove only the matched old items, add new items with fresh UUIDs in the same meal, `portion`/`unit`/`quantity` from the conversion, `nutrition` pre-scaled to the consumed amount (diary math multiplies the stored per-serving nutrition by quantity only), `addedAt` and `food_server_id` as `addDiaryItem` does. Send the removed UUIDs in `deleted_uuids.items` so other devices drop them. Save via `NtApi.saveDiaryDate`.
    - Refresh the diary store when the saved date is the store's current date (`loadEntry`) so the UI shows the change.
    - Return `{ ok: true, replaced: [...], left: [...] }`.
 7. A USDA or network error returns an error and applies nothing. Partial data is never written.
@@ -44,6 +44,7 @@ Matching in this flow is deterministic; the model chooses nothing. The confirmat
 
 - `USDA._mapProduct` already maps USDA nutrients (vitamins/minerals via `_USDA_NUTRIENT_MAP`) to per-100 g/ml nutrition and sets `barcode: 'fdcId_<id>'`. Extend its result with `fdc_id` and add `getByFdcId(fdcId, apiKey)` which GETs `/food/{fdcId}` and maps through `_mapProduct`. `_extFetch` already handles browser CORS and Android.
 - New `src/lib/usda-match.js`: pure functions for name normalisation, word-coverage confidence, data-type ranking, candidate merge/limit and amount conversion decision. No DOM/IndexedDB imports so Node can test it.
+- `scaleNutrition(nutrition, factor)` in `usda-match.js` scales a food's per-serving nutrition to a different portion/unit before it becomes a diary item, keeping `_derived` metadata intact. Used by both all-source logging and replacement.
 - `src/lib/aiChat.js`: update the `log_food` description/schema (all three sources, USDA needs enabled+key, how `fdc_id` pins a USDA candidate) and add `replace_meal_with_usda` to `TOOLS`.
 - `src/components/ai/Trace.svelte`: extend the `log_food` handler; add the new tool case; use `confirmDialog`; update the system prompt (use the replace tool when asked to re-log a meal from USDA; USDA carries vitamins/minerals).
 - No server or database changes. Both tools run in the client, USDA is called from the browser, and the key is already a per-user setting. Existing diary entries are not enriched retroactively.

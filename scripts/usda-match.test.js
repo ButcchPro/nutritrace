@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeName, isConfidentNameMatch, tierRank, pickConfidentUsdaMatch,
-  findSingleExactMatch, mergeCandidates, amountInUsdaUnit,
+  findSingleExactMatch, mergeCandidates, amountInUsdaUnit, scaleNutrition,
 } from '../src/lib/usda-match.js';
 
 test('normalizeName lowercases, trims and collapses spaces', () => {
@@ -65,4 +65,15 @@ test('amountInUsdaUnit carries compatible amounts and rejects unconvertible ones
   assert.equal(amountInUsdaUnit({ portion: 2, unit: 'piece', quantity: 1 }, { unit: 'g' }), null);
   assert.equal(amountInUsdaUnit({ portion: 30, unit: 'g' }, { unit: 'ml' }), null);
   assert.deepEqual(amountInUsdaUnit({ portion: 30, unit: 'g', density_g_ml: 1.2 }, { unit: 'ml' }), { amount: 25, unit: 'ml' });
+});
+
+test('scaleNutrition scales numbers for the consumed portion and keeps metadata', () => {
+  const derived = { salt: true };
+  const src = { calories: 299, proteins: 3.07, _derived: derived };
+  const out = scaleNutrition(src, 0.3);
+  assert.equal(out.calories, 89.7);
+  assert.equal(out.proteins, 0.921);
+  assert.equal(out._derived, derived);
+  assert.equal(src.calories, 299, 'the source object stays unchanged');
+  assert.equal(scaleNutrition(src, 1), src);
 });

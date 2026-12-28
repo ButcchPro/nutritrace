@@ -4,7 +4,8 @@ import { NtApi, API, USDA } from './api.js';
 import { usdaEnabled, usdaApiKey } from '../stores/settings.js';
 import { addDiaryItem } from '../stores/diary.js';
 import { needsFullLookup, offNutritionStatus } from './off-nutrition.js';
-import { findSingleExactMatch, mergeCandidates, normalizeName } from './usda-match.js';
+import { findSingleExactMatch, mergeCandidates, normalizeName, scaleNutrition } from './usda-match.js';
+import { scaleFactor } from './units.js';
 
 function usdaKeyForUser() {
   try {
@@ -35,22 +36,32 @@ function candidateOf(source, food) {
   return c;
 }
 
-function kcalOf(food, portion, quantity) {
-  return Math.round(((food.nutrition?.calories || 0) * ((portion || 100) / (food.portion || 100))) * quantity);
+function scaledItem(food, ctx) {
+  const origPortion = Number(food.portion) > 0 ? Number(food.portion) : 100;
+  const origUnit = food.unit || 'g';
+  const portion = ctx.portionOverride ?? origPortion;
+  const unit = ctx.unitOverride ?? origUnit;
+  const factor = scaleFactor(origPortion, origUnit, portion, unit, food);
+  return {
+    ...food,
+    portion,
+    unit,
+    quantity: ctx.quantity,
+    nutrition: scaleNutrition(food.nutrition, factor),
+  };
+}
+
+function kcalOfItem(item) {
+  return Math.round((Number(item.nutrition?.calories) || 0) * (Number(item.quantity) || 1));
 }
 
 async function logLocal(food, ctx) {
-  const item = {
-    ...food,
-    portion: ctx.portionOverride ?? food.portion ?? 100,
-    unit: ctx.unitOverride ?? food.unit ?? 'g',
-    quantity: ctx.quantity,
-  };
+  const item = scaledItem(food, ctx);
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
   return {
     ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
     food_name: food.name, portion: item.portion, unit: item.unit,
-    quantity: ctx.quantity, kcal: kcalOf(food, item.portion, ctx.quantity), source: 'local',
+    quantity: ctx.quantity, kcal: kcalOfItem(item), source: 'local',
   };
 }
 
@@ -76,17 +87,12 @@ async function logOff(hit, ctx) {
     };
   }
   const saved = await NtApi.createFood({ ...chosen, created_at: new Date().toISOString() });
-  const item = {
-    ...saved,
-    portion: ctx.portionOverride ?? saved.portion ?? 100,
-    unit: ctx.unitOverride ?? saved.unit ?? 'g',
-    quantity: ctx.quantity,
-  };
+  const item = scaledItem(saved, ctx);
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
   return {
     ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
     food_name: saved.name, portion: item.portion, unit: item.unit,
-    quantity: ctx.quantity, kcal: kcalOf(saved, item.portion, ctx.quantity),
+    quantity: ctx.quantity, kcal: kcalOfItem(item),
     source: 'off',
   };
 }
@@ -103,17 +109,12 @@ async function logUsda(hit, ctx) {
   if (!local.length) { try { local = await NtApi.getFoods(); } catch {} }
   const existing = local.find(f => f.barcode && food.barcode && f.barcode === food.barcode);
   const saved = existing || await NtApi.createFood({ ...food, created_at: new Date().toISOString() });
-  const item = {
-    ...saved,
-    portion: ctx.portionOverride ?? saved.portion ?? 100,
-    unit: ctx.unitOverride ?? saved.unit ?? 'g',
-    quantity: ctx.quantity,
-  };
+  const item = scaledItem(saved, ctx);
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
   return {
     ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
     food_name: saved.name, portion: item.portion, unit: item.unit,
-    quantity: ctx.quantity, kcal: kcalOf(saved, item.portion, ctx.quantity),
+    quantity: ctx.quantity, kcal: kcalOfItem(item),
     source: 'usda', fdc_id: id || null, data_type: food.dataType || null,
   };
 }

@@ -105,6 +105,25 @@ export function mergeCandidates(sources, queryName, { limit = 5, perSource = 2 }
   return out;
 }
 
+/**
+ * A diary item's nutrition is stored per serving and Nutrition.calculate
+ * multiplies it by quantity. Scale a food's per-portion nutrition before it
+ * is written to a diary item at a different portion/unit. Metadata such as
+ * `_derived` is copied untouched.
+ */
+export function scaleNutrition(nutrition, factor) {
+  const f = Number(factor);
+  if (!nutrition || typeof nutrition !== 'object') return nutrition;
+  if (!Number.isFinite(f) || f <= 0 || f === 1) return nutrition;
+  const out = {};
+  for (const [key, value] of Object.entries(nutrition)) {
+    if (key === '_derived') { out[key] = value; continue; }
+    const n = Number(value);
+    out[key] = Number.isFinite(n) ? Math.round(n * f * 10000) / 10000 : value;
+  }
+  return out;
+}
+
 function altGrams(item, unit) {
   const rows = parseAltUnits(item?.alt_units || item?.altUnits);
   if (!Array.isArray(rows)) return null;
