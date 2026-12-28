@@ -104,3 +104,47 @@ test('Trace is told the combined EPA+DHA field is stored in mg', () => {
   const trace = read('src/components/ai/Trace.svelte');
   assert.match(trace, /epa-dha is the combined EPA\+DHA amount in \*\*mg\*\*, not grams\./);
 });
+
+test('Omega-3 ALA is a built-in milligram nutrient', () => {
+  const n = NUTRIMENTS.find(x => x.id === 'ala');
+  assert.ok(n, 'ala must be a built-in nutrient');
+  assert.equal(n.label, 'Omega-3 ALA');
+  assert.equal(n.unit, 'mg');
+  assert.equal(n.category, 'macro');
+  assert.equal(n.default, true);
+});
+
+test('the editor and Trace know ALA is stored in mg', () => {
+  assert.match(editor, /\bala: ''/);
+  assert.match(editor, /ala \(mg, alpha-linolenic acid\)/);
+  const trace = read('src/components/ai/Trace.svelte');
+  assert.match(trace, /ala is ALA \(alpha-linolenic acid\) in \*\*mg\*\*, not grams\./);
+});
+
+test('USDA ALA prefers the specific ALA row over the generic 18:3 fallback', () => {
+  const mapper = usdaMapper();
+  const specific = mapper._mapProduct({
+    description: 'Test', fdcId: 1,
+    foodNutrients: [
+      { nutrientId: 1270, value: 9.08 }, // generic 18:3, g
+      { nutrientId: 1404, value: 0.5 },  // specific ALA, g
+    ],
+  }, 100);
+  assert.equal(specific.nutrition.ala, 500);
+  assert.equal('__ala_18_3' in specific.nutrition, false);
+  const fallback = mapper._mapProduct({
+    description: 'Test', fdcId: 2,
+    foodNutrients: [{ nutrientId: 1270, value: 9.08 }],
+  }, 100);
+  assert.equal(fallback.nutrition.ala, 9080);
+  assert.equal('__ala_18_3' in fallback.nutrition, false);
+});
+
+test('OFF ALA is read from alpha-linolenic-acid in mg', () => {
+  const mapped = offMapper()._mapOFFProduct({
+    product_name: 'Test', code: '3', nutrition_data_per: '100g',
+    nutriments: { 'energy-kcal_100g': 100, 'alpha-linolenic-acid_100g': 0.5 },
+  });
+  assert.equal(mapped.nutrition.ala, 500);
+  assert.ok(mapped._offPresent.includes('ala'));
+});

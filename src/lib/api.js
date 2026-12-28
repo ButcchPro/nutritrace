@@ -165,6 +165,7 @@ const _OFF_NUTRIENTS = [
   // stores only their sum, in mg, so both entries target the same id.
   ['epa-dha', 'eicosapentaenoic-acid', 1000],
   ['epa-dha', 'docosahexaenoic-acid', 1000],
+  ['ala', 'alpha-linolenic-acid', 1000],
   ['carbohydrates', 'carbohydrates'],
   ['sugars', 'sugars'],
   ['added-sugars', 'added-sugars'],
@@ -695,6 +696,8 @@ const _USDA_NUTRIENT_MAP = {
   1293: 'polyunsaturated-fat',
   1278: { key: 'epa-dha', scale: 1000 }, // PUFA 20:5 n-3 (EPA), g → mg
   1272: { key: 'epa-dha', scale: 1000 }, // PUFA 22:6 n-3 (DHA), g → mg
+  1404: { key: 'ala', scale: 1000 }, // PUFA 18:3 n-3 c,c,c (ALA), g → mg
+  1270: { key: '__ala_18_3', scale: 1000 }, // PUFA 18:3 total, fallback for old records
   1005: 'carbohydrates',
   2000: 'sugars',
   1235: 'added-sugars',
@@ -739,6 +742,13 @@ const USDA = {
         nutrition[key] = Math.round(((nutrition[key] || 0) + Number(raw) * factor * scale) * 10000) / 10000;
       }
     }
+
+    // SR Legacy/FNDDS often report only undifferentiated 18:3 (1270) and no
+    // ALA-specific row (1404). Use the generic value only when ALA is absent.
+    if (nutrition.ala == null && nutrition.__ala_18_3 != null) {
+      nutrition.ala = nutrition.__ala_18_3;
+    }
+    delete nutrition.__ala_18_3;
 
     // Derive kJ from kcal if kJ nutrient not present (Android does same conversion)
     if (nutrition.calories && !nutrition.kilojoules) {

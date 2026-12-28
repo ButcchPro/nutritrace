@@ -299,7 +299,7 @@ const GOAL_LABELS = {
   fiber: 'Fiber', sodium: 'Sodium', sugars: 'Sugar', 'saturated-fat': 'Saturated Fat',
   cholesterol: 'Cholesterol', potassium: 'Potassium', calcium: 'Calcium',
   iron: 'Iron', 'vitamin-c': 'Vitamin C', 'vitamin-a': 'Vitamin A',
-  'vitamin-d': 'Vitamin D', 'epa-dha': 'Omega-3 (EPA+DHA)', water_ml: 'Water',
+  'vitamin-d': 'Vitamin D', 'epa-dha': 'Omega-3 (EPA+DHA)', ala: 'Omega-3 ALA', water_ml: 'Water',
   sleep_duration_min: 'Sleep', steps: 'Steps', active_minutes: 'Active Minutes',
   distance_km: 'Distance', calories_out: 'Calories Burned',
 };
@@ -308,7 +308,7 @@ const GOAL_UNITS = {
   calories: 'kcal', proteins: 'g', carbohydrates: 'g', fat: 'g',
   fiber: 'g', sodium: 'mg', sugars: 'g', 'saturated-fat': 'g',
   cholesterol: 'mg', potassium: 'mg', calcium: 'mg', iron: 'mg',
-  'vitamin-c': 'mg', 'vitamin-a': 'mcg', 'vitamin-d': 'mcg', 'epa-dha': 'mg',
+  'vitamin-c': 'mg', 'vitamin-a': 'mcg', 'vitamin-d': 'mcg', 'epa-dha': 'mg', ala: 'mg',
   water_ml: 'ml', sleep_duration_min: 'min', steps: 'steps',
   active_minutes: 'min', distance_km: 'km', calories_out: 'kcal',
 };

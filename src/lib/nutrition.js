@@ -33,6 +33,9 @@ const NUTRIMENTS = [
   // Long-chain omega-3: the sum of EPA and DHA only (not ALA and not total
   // polyunsaturated fat). Stored in mg; sources publish both fatty acids in g.
   { id: 'epa-dha',       label: 'Omega-3 (EPA+DHA)', unit: 'mg', category: 'macro', default: true,  bold: false, dv: null },
+  // Plant omega-3. USDA SR Legacy/FNDDS often report only total 18:3; the
+  // USDA mapper uses that as a fallback only when ALA-specific data is absent.
+  { id: 'ala',           label: 'Omega-3 ALA',   unit: 'mg', category: 'macro', default: true,  bold: false, dv: null },
   // Vitamins & Minerals (Nutrition Facts order)
   { id: 'vitamin-d',     label: 'Vitamin D',     unit: 'mcg',  category: 'vitamin', default: true,  bold: false, dv: 20 },
   { id: 'calcium',       label: 'Calcium',       unit: 'mg',   category: 'mineral', default: true,  bold: false, dv: 1300 },
