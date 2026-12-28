@@ -31,7 +31,7 @@ test('Trace prompt documents USDA replacement', () => {
 
 test('USDA detail lookup exists', () => {
   assert.match(api, /async getByFdcId\(/);
-  assert.match(api, /\/foods\/'\s*\+\s*encodeURIComponent/);
+  assert.match(api, /\/food\/'\s*\+\s*encodeURIComponent/);
 });
 
 test('the logging module queries all sources and pins USDA by id', () => {

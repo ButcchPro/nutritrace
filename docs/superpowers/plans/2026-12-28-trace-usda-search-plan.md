@@ -296,7 +296,7 @@ In `USDA._mapProduct`'s returned object add:
   async getByFdcId(fdcId, apiKey) {
     if (!apiKey || !fdcId) return null;
     try {
-      const url = _USDA_BASE + '/foods/' + encodeURIComponent(String(fdcId)) + '?api_key=' + encodeURIComponent(apiKey);
+      const url = _USDA_BASE + '/food/' + encodeURIComponent(String(fdcId)) + '?api_key=' + encodeURIComponent(apiKey);
       const res = await _extFetch(url);
       if (!res.ok) return null;
       const data = await res.json();

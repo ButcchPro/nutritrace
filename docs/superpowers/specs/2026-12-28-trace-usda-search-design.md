@@ -42,7 +42,7 @@ Matching in this flow is deterministic; the model chooses nothing. The confirmat
 
 ## Technical notes
 
-- `USDA._mapProduct` already maps USDA nutrients (vitamins/minerals via `_USDA_NUTRIENT_MAP`) to per-100 g/ml nutrition and sets `barcode: 'fdcId_<id>'`. Extend its result with `fdc_id` and add `getByFdcId(fdcId, apiKey)` which GETs `/foods/<id>` and maps through `_mapProduct`. `_extFetch` already handles browser CORS and Android.
+- `USDA._mapProduct` already maps USDA nutrients (vitamins/minerals via `_USDA_NUTRIENT_MAP`) to per-100 g/ml nutrition and sets `barcode: 'fdcId_<id>'`. Extend its result with `fdc_id` and add `getByFdcId(fdcId, apiKey)` which GETs `/food/{fdcId}` and maps through `_mapProduct`. `_extFetch` already handles browser CORS and Android.
 - New `src/lib/usda-match.js`: pure functions for name normalisation, word-coverage confidence, data-type ranking, candidate merge/limit and amount conversion decision. No DOM/IndexedDB imports so Node can test it.
 - `src/lib/aiChat.js`: update the `log_food` description/schema (all three sources, USDA needs enabled+key, how `fdc_id` pins a USDA candidate) and add `replace_meal_with_usda` to `TOOLS`.
 - `src/components/ai/Trace.svelte`: extend the `log_food` handler; add the new tool case; use `confirmDialog`; update the system prompt (use the replace tool when asked to re-log a meal from USDA; USDA carries vitamins/minerals).
