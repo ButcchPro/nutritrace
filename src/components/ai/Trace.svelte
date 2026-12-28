@@ -215,6 +215,8 @@
                 const row = {
                   name: it.name, portion: it.portion, unit: it.unit, quantity: it.quantity,
                   calories: Math.round((it.nutrition?.calories || 0) * (it.quantity || 1)),
+                  uuid: it.uuid,
+                  type: it.type === 'quick_calories' ? 'quick_calories' : 'food',
                 };
                 if (it.brand) row.brand = it.brand;
                 if (typeof it.notes === 'string' && it.notes.trim()) row.notes = it.notes.trim();
@@ -665,6 +667,33 @@
             return { ok: true, date, meal: mealIdx, meal_name: mealName, replaced, left: fmtLeft() };
           } catch (e) {
             return { error: 'Failed to replace the meal from USDA: ' + (e?.message || String(e)) };
+          }
+        }
+        case 'delete_diary_item': {
+          const uuid = String(args?.uuid || '').trim();
+          if (!uuid) return { error: 'uuid is required. Read the item uuid from get_diary.' };
+          const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
+          const { deleteDiaryItemTool } = await import('../../lib/trace-diary-edit.js');
+          try {
+            return await deleteDiaryItemTool({ uuid, date });
+          } catch (e) {
+            return { error: 'Failed to delete the diary item: ' + (e?.message || String(e)) };
+          }
+        }
+        case 'edit_diary_item': {
+          const uuid = String(args?.uuid || '').trim();
+          if (!uuid) return { error: 'uuid is required. Read the item uuid from get_diary.' };
+          const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
+          const fields = {};
+          for (const key of ['name', 'portion', 'unit', 'quantity', 'meal', 'notes', 'calories']) {
+            if (args?.[key] !== undefined) fields[key] = args[key];
+          }
+          if (!Object.keys(fields).length) return { error: 'Provide at least one field to change: name, portion, unit, quantity, meal, notes or calories.' };
+          const { editDiaryItemTool } = await import('../../lib/trace-diary-edit.js');
+          try {
+            return await editDiaryItemTool({ uuid, date, ...fields });
+          } catch (e) {
+            return { error: 'Failed to edit the diary item: ' + (e?.message || String(e)) };
           }
         }
         case 'log_quick_calories': {
@@ -1599,6 +1628,8 @@ LOGGING A REAL FOOD — When the user wants to add a NAMED food to their diary (
 - MANUAL ESTIMATE PATH: if the user EXPLICITLY asks you to estimate ("don't search, just estimate it", "skip the database, estimate it yourself", "you estimate it and log it"), skip log_food and use propose_food instead. Pass a full nutrition estimate you're confident about. The user gets a review card and picks the meal and Save & Add to Diary. This is the ONLY sanctioned bypass — do not use it when the user hasn't explicitly opted out of the search.
 
 REPLACING A MEAL WITH USDA — When the user explicitly asks to re-log, replace or switch a meal to USDA ("перелогинь завтрак по USDA"), call replace_meal_with_usda with that meal's index. It finds confident USDA matches, leaves unmatched items and unconvertible amounts unchanged, and shows a confirmation dialog; nothing changes until the user confirms. Never say the meal was replaced when the tool returns {cancelled:true} or no replacements. After confirmation, report what was replaced and what was left unchanged from the tool result.
+
+EDITING OR DELETING A DIARY ENTRY — get_diary returns a uuid for each meal item. To remove a wrong or duplicate entry (for example a leftover "Изюм" next to "Raisins"), call delete_diary_item with that uuid and the date (default today). To change an entry's name, meal, portion, unit, quantity, notes, or a Quick Calories entry's calories, call edit_diary_item with the uuid and only the fields that change. Both tools show a confirmation dialog; nothing changes until the user confirms. Never say something was changed when the result is cancelled or an error. To replace a food with a different product, delete the old entry and log the new food with log_food; replace_meal_with_usda handles a whole meal from USDA. Do not ask the user to delete or edit entries by hand when these tools can do it.
 
 LOGGING QUICK CALORIES — When the user gives a kcal number WITH NO FOOD NAME ("log 200 calories for lunch", "punch in 1200 kJ for dinner", "add 350 quick calories"), use log_quick_calories. This is the Fitbit-style quick-add path; no food row is created. Rules:
 - If the user gave kJ, convert to kcal yourself: kcal = kj / 4.184. Pass the kcal number.

@@ -75,7 +75,7 @@ export const TOOLS = [
   },
   {
     name: 'get_diary',
-    description: 'Get the food diary for ONE specific date only. Returns meals + food items (portions, quantities, brand, per-item notes), nutrition breakdown (calories, protein, carbs, fat), body stats (with explicit `weight_unit` / `length_unit` so you don\'t guess), water intake (ml), any free-text "day notes" the user wrote (sleep, energy, cravings, context), and any manually-logged activities for that day (name, kcal burned, duration, distance, source). DO NOT use this tool for streak questions, "how many days have I been logging", "when did I start tracking", consecutive-day counts, or any multi-day aggregate — for those use get_logging_streak (streak) or get_diary_averages (averages over a window). This tool is for a single calendar date only.',
+    description: 'Get the food diary for ONE specific date only. Returns meals + food items (portions, quantities, brand, per-item notes), nutrition breakdown (calories, protein, carbs, fat), body stats (with explicit `weight_unit` / `length_unit` so you don\'t guess), water intake (ml), any free-text "day notes" the user wrote (sleep, energy, cravings, context), and any manually-logged activities for that day (name, kcal burned, duration, distance, source). DO NOT use this tool for streak questions, "how many days have I been logging", "when did I start tracking", consecutive-day counts, or any multi-day aggregate — for those use get_logging_streak (streak) or get_diary_averages (averages over a window). This tool is for a single calendar date only. Each meal item carries a uuid for delete_diary_item or edit_diary_item; a Quick Calories entry has type: "quick_calories".',
     parameters: {
       type: 'object',
       properties: {
@@ -258,6 +258,38 @@ export const TOOLS = [
       required: ['from', 'to'],
     },
   },
+  {
+    name: 'delete_diary_item',
+    description: "Delete one existing diary item after the user confirms. Use when the user asks to remove or delete a diary entry or a duplicate (for example \"удали Изюм из завтрака\"). Take the item's uuid from get_diary for that date. The app shows a confirmation dialog with the item and its meal; nothing is deleted until the user confirms. Returns {ok: true, deleted} after deletion, {cancelled: true} if the user cancels, or {error}.",
+    parameters: {
+      type: 'object',
+      properties: {
+        uuid: { type: 'string', description: 'The uuid of the diary item, taken from get_diary for that date.' },
+        date: { type: 'string', description: 'Optional YYYY-MM-DD; defaults to today.' },
+      },
+      required: ['uuid'],
+    },
+  },
+  {
+    name: 'edit_diary_item',
+    description: "Edit one existing diary item after the user confirms. Take the item's uuid from get_diary for that date and pass only the fields that change. Normal foods: name, meal (index from YOUR MEALS), portion, unit, quantity, notes. Changing portion/unit rescales the stored nutrition to the new amount. Quick Calories entries: name, meal, notes, quantity, or calories (no portion/unit; calories is the kcal value). The app shows a confirmation listing old -> new; nothing is written until the user confirms. Returns {ok: true, changes, item}, {cancelled: true}, or {error}. To replace a food with a different product, delete this item and log the new food with log_food; replace_meal_with_usda handles a whole meal from USDA.",
+    parameters: {
+      type: 'object',
+      properties: {
+        uuid: { type: 'string', description: 'The uuid of the diary item, taken from get_diary for that date.' },
+        date: { type: 'string', description: 'Optional YYYY-MM-DD; defaults to today.' },
+        name: { type: 'string', description: 'Optional new name shown for the diary entry.' },
+        portion: { type: 'number', description: 'Optional new portion amount (positive). Changing it rescales the nutrition.' },
+        unit: { type: 'string', description: 'Optional new portion unit (g, ml, slice, piece ...). Changing it rescales the nutrition.' },
+        quantity: { type: 'number', description: 'Optional new number of servings (positive).' },
+        meal: { type: 'number', description: 'Optional new meal index from YOUR MEALS.' },
+        notes: { type: 'string', description: 'Optional notes for this diary entry; an empty string clears them.' },
+        calories: { type: 'number', description: 'Quick Calories entries only: new kcal value (positive). For normal foods use portion/quantity or replace the entry.' },
+      },
+      required: ['uuid'],
+    },
+  },
+
 ];
 
 // ── Main entry point ─────────────────────────────────────────────────────────
