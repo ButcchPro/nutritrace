@@ -18,7 +18,7 @@ export const AVAILABLE_LOCALES = [
 ];
 
 export function initI18n(initialLocale) {
-  init({
+  return init({
     fallbackLocale: 'en',
     initialLocale: initialLocale || pickInitialLocale(),
     // Log missing-key warnings to the browser console only in dev — in

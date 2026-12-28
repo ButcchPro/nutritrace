@@ -24,9 +24,14 @@ import App from './App.svelte';
 import { DB } from './lib/db.js';
 import { initI18n } from './i18n/index.js';
 
-// Pick browser-detected locale for first paint; the App-level subscription to
-// the `language` store flips it to the user's saved preference once that loads.
-initI18n();
+// Start loading the saved locale up front (the browser language is only the
+// fallback when no preference is saved). App waits for this load before
+// mounting, so a slower dictionary fetch after a deploy cannot finish late
+// and overwrite the saved locale with the browser's English.
+const savedLanguage = DB.getSetting('language', null);
+const i18nReady = initI18n(
+  typeof savedLanguage === 'string' && savedLanguage ? savedLanguage : undefined
+);
 
 // Sync system theme changes when appearance = 'system'
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
@@ -48,6 +53,7 @@ DB.init()
       const { loadImageMap } = await import('./lib/platform.js');
       await loadImageMap();
     }
+    await i18nReady.catch(err => console.warn('[i18n] initial locale failed to load:', err));
     new App({ target: document.getElementById('app') });
   })
   .catch(err => {
