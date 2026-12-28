@@ -1,0 +1,187 @@
+// Trace's log_food search/logging path. Queries local, OFF and (when
+// enabled) USDA, then logs the chosen food with full nutrition.
+import { NtApi, API, USDA } from './api.js';
+import { usdaEnabled, usdaApiKey } from '../stores/settings.js';
+import { addDiaryItem } from '../stores/diary.js';
+import { needsFullLookup, offNutritionStatus } from './off-nutrition.js';
+import { findSingleExactMatch, mergeCandidates, normalizeName } from './usda-match.js';
+
+function usdaKeyForUser() {
+  try {
+    if (!usdaEnabled.get()) return '';
+    return String(usdaApiKey.get() || '').trim();
+  } catch { return ''; }
+}
+
+function fdcIdOf(food) {
+  if (food && food._fdcId != null) return String(food._fdcId);
+  const m = /^fdcId_(\d+)$/.exec(String(food?.barcode || ''));
+  return m ? m[1] : null;
+}
+
+function candidateOf(source, food) {
+  const c = {
+    source,
+    name: food.name || '',
+    brand: food.brand || '',
+    portion: food.portion ?? 100,
+    unit: food.unit || 'g',
+    calories: Number.isFinite(Number(food.nutrition?.calories)) ? Number(food.nutrition.calories) : null,
+  };
+  if (source === 'usda') {
+    c.fdc_id = fdcIdOf(food);
+    c.data_type = food.dataType || 'unknown';
+  }
+  return c;
+}
+
+function kcalOf(food, portion, quantity) {
+  return Math.round(((food.nutrition?.calories || 0) * ((portion || 100) / (food.portion || 100))) * quantity);
+}
+
+async function logLocal(food, ctx) {
+  const item = {
+    ...food,
+    portion: ctx.portionOverride ?? food.portion ?? 100,
+    unit: ctx.unitOverride ?? food.unit ?? 'g',
+    quantity: ctx.quantity,
+  };
+  await addDiaryItem(item, ctx.mealIdx, ctx.date);
+  return {
+    ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
+    food_name: food.name, portion: item.portion, unit: item.unit,
+    quantity: ctx.quantity, kcal: kcalOf(food, item.portion, ctx.quantity), source: 'local',
+  };
+}
+
+async function logOff(hit, ctx) {
+  let chosen = hit;
+  let info = API.offNutritionInfo(chosen.barcode);
+  if (needsFullLookup(info)) {
+    const full = await API.fetchProductByCode(chosen.barcode).catch(() => null);
+    info = API.offNutritionInfo(chosen.barcode);
+    if (full && offNutritionStatus(full, info) === 'ok') chosen = { ...chosen, ...full };
+  }
+  const status = offNutritionStatus(chosen, info);
+  if (status !== 'ok') {
+    const preparedOnly = status === 'prepared' || status === 'implausible';
+    return {
+      no_nutrition: true,
+      food_name: chosen.name,
+      as_prepared_only: preparedOnly,
+      message: `Open Food Facts has no "as sold" nutrition values for "${chosen.name}"`
+        + (preparedOnly ? ', only "as prepared" ones (for example made up with milk or water), which may not match what the user weighs.' : '.')
+        + ' Nothing was logged. Tell the user, and suggest adding it under Foods, where they can enter the values from the label'
+        + (preparedOnly ? ' or choose to use the "as prepared" ones.' : '.'),
+    };
+  }
+  const saved = await NtApi.createFood({ ...chosen, created_at: new Date().toISOString() });
+  const item = {
+    ...saved,
+    portion: ctx.portionOverride ?? saved.portion ?? 100,
+    unit: ctx.unitOverride ?? saved.unit ?? 'g',
+    quantity: ctx.quantity,
+  };
+  await addDiaryItem(item, ctx.mealIdx, ctx.date);
+  return {
+    ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
+    food_name: saved.name, portion: item.portion, unit: item.unit,
+    quantity: ctx.quantity, kcal: kcalOf(saved, item.portion, ctx.quantity),
+    source: 'off',
+  };
+}
+
+async function logUsda(hit, ctx) {
+  const id = fdcIdOf(hit);
+  let food = hit;
+  if (id && !hit._detail) {
+    const full = await USDA.getByFdcId(id, ctx.usdaKey);
+    if (!full) return { error: `USDA product ${id} (${hit.name}) could not be loaded. Nothing was logged.` };
+    food = full;
+  }
+  let local = ctx.localFoods || [];
+  if (!local.length) { try { local = await NtApi.getFoods(); } catch {} }
+  const existing = local.find(f => f.barcode && food.barcode && f.barcode === food.barcode);
+  const saved = existing || await NtApi.createFood({ ...food, created_at: new Date().toISOString() });
+  const item = {
+    ...saved,
+    portion: ctx.portionOverride ?? saved.portion ?? 100,
+    unit: ctx.unitOverride ?? saved.unit ?? 'g',
+    quantity: ctx.quantity,
+  };
+  await addDiaryItem(item, ctx.mealIdx, ctx.date);
+  return {
+    ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
+    food_name: saved.name, portion: item.portion, unit: item.unit,
+    quantity: ctx.quantity, kcal: kcalOf(saved, item.portion, ctx.quantity),
+    source: 'usda', fdc_id: id || null, data_type: food.dataType || null,
+  };
+}
+
+export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId }) {
+  const foodQuery = String(query || '').trim();
+  if (!foodQuery) return { error: 'food name is required.' };
+  const ctx = { mealIdx, mealName, quantity, portionOverride, unitOverride, date };
+  const usdaKey = usdaKeyForUser();
+  ctx.usdaKey = usdaKey;
+  const wanted = ['local', 'off', 'usda'].includes(source) ? source : null;
+  const fdc = fdcId != null && String(fdcId).trim() ? String(fdcId).trim().replace(/^fdcId_/, '') : '';
+
+  if (fdc) {
+    if (!usdaKey) return { error: 'USDA FoodData Central is not enabled or has no API key. Enable Settings → Food Sources → USDA and add the free key first.' };
+    const food = await USDA.getByFdcId(fdc, usdaKey).catch(() => null);
+    if (!food) return { error: `USDA product ${fdc} could not be loaded. Please search again.` };
+    return await logUsda(food, ctx);
+  }
+  if (wanted === 'usda' && !usdaKey) {
+    return { error: 'USDA FoodData Central is not enabled or has no API key. Enable Settings → Food Sources → USDA and add the free key first.' };
+  }
+
+  let localFoods = [];
+  try { localFoods = (await NtApi.getFoods()) || []; } catch {}
+  ctx.localFoods = localFoods;
+  const qNorm = normalizeName(foodQuery);
+  const searchLocal = !wanted || wanted === 'local';
+  const searchOff = !wanted || wanted === 'off';
+  const searchUsda = (!wanted || wanted === 'usda') && !!usdaKey;
+  const localHits = searchLocal ? localFoods.filter(f => normalizeName(f.name).includes(qNorm)) : [];
+  let offHits = [];
+  let usdaHits = [];
+  const jobs = [];
+  if (searchOff) jobs.push(API.searchByName(foodQuery, 1).then(r => { offHits = Array.isArray(r) ? r : []; }).catch(() => {}));
+  if (searchUsda) jobs.push(USDA.searchByName(foodQuery, 1, usdaKey).then(r => { usdaHits = Array.isArray(r) ? r : []; }).catch(() => {}));
+  await Promise.all(jobs);
+
+  const exact = findSingleExactMatch({ local: localHits, off: offHits, usda: usdaHits }, foodQuery);
+  if (exact) {
+    try {
+      if (exact.source === 'local') return await logLocal(exact.item, ctx);
+      if (exact.source === 'off') return await logOff(exact.item, ctx);
+      return await logUsda(exact.item, ctx);
+    } catch (e) {
+      return { error: 'Failed to log food: ' + (e?.message || String(e)) };
+    }
+  }
+
+  const sources = {
+    local: searchLocal ? localHits.map(f => candidateOf('local', f)) : [],
+    off: searchOff ? offHits.map(f => candidateOf('off', f)) : [],
+    usda: searchUsda ? usdaHits.map(f => candidateOf('usda', f)) : [],
+  };
+  const candidates = mergeCandidates(sources, foodQuery);
+  if (candidates.length) {
+    return {
+      candidates,
+      hint: 'Found candidates across the searched sources. Ask the user which one fits (show name, brand, calories and source; USDA entries carry the most complete vitamins/minerals and their data_type). Then call log_food again with the chosen name and source; for a USDA candidate also pass fdc_id.',
+    };
+  }
+  const sourceNames = [
+    searchLocal ? 'the local food catalog' : null,
+    searchOff ? 'Open Food Facts' : null,
+    searchUsda ? 'USDA FoodData Central' : null,
+  ].filter(Boolean).join(', ');
+  return {
+    no_match: true,
+    suggestion: `No match for "${foodQuery}" in ${sourceNames || 'any enabled food source'}. The user should add the food via the Foods tab — scan a barcode or tap "+" — then ask again.`,
+  };
+}

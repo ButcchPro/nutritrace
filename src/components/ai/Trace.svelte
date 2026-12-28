@@ -18,7 +18,7 @@
   import NutritionFactsBox from '../ui/NutritionFactsBox.svelte';
   import { readBodyStat, LENGTH_KEYS } from '../../lib/body-stats-unit.js';
   import { callAI, callAIProxy, TOOLS, setToolHandler } from '../../lib/aiChat.js';
-  import { aiEnabled, aiEffectivelyEnabled, envLocks, aiKeyVerified, aiAssistantName, aiApiKey, aiProvider, aiModel, aiBaseUrl, goals, mealNames, energyUnit, dateFormat, timeFormat, tempUnit, quickLogEnabled, aiGoalInsights, healthConnectEnabled, smartLogVoiceLang } from '../../stores/settings.js';
+  import { aiEnabled, aiEffectivelyEnabled, envLocks, aiKeyVerified, aiAssistantName, aiApiKey, aiProvider, aiModel, aiBaseUrl, goals, mealNames, energyUnit, dateFormat, timeFormat, tempUnit, quickLogEnabled, aiGoalInsights, healthConnectEnabled, smartLogVoiceLang, usdaEnabled, usdaApiKey } from '../../stores/settings.js';
 
   // Resolve the configured voice-input language. Shared with SmartLogModal:
   // 'auto' (default) means use device locale; explicit BCP-47 tags override.
@@ -541,22 +541,13 @@
           }
         }
         case 'log_food': {
-          // Issue #79: AI Assistant adds Quick Calories to wrong meal instead
-          // of creating a real food entry. Before this tool, the AI's only
-          // direct-write option was log_quick_calories (kcal-only) — so
-          // "add an apple to snacks" landed as a Quick Calories row with no
-          // macros, and any mealNames customization silently mismatched the
-          // hardcoded snack=3 default. log_food fixes both: real food + full
-          // nutrition, meal index validated against the user's actual
-          // mealNames, returned meal_name in the response so the AI cannot
-          // hallucinate a wrong meal in its confirmation.
           const foodQuery = String(args?.food || '').trim();
           if (!foodQuery) return { error: 'food name is required.' };
           const mealIdxRaw = args?.meal;
           if (mealIdxRaw == null) return { error: 'meal index is required. Match the user\'s named meal to the YOUR MEALS list in the system prompt.' };
-          const mNames = mealNames.get() || ['Breakfast','Lunch','Dinner','Snacks'];
-          const mealIdx = Math.max(0, Math.min(mNames.length - 1, Math.round(Number(mealIdxRaw))));
           if (!Number.isFinite(Number(mealIdxRaw))) return { error: 'meal must be a numeric index.' };
+          const mNames = mealNames.get() || ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+          const mealIdx = Math.max(0, Math.min(mNames.length - 1, Math.round(Number(mealIdxRaw))));
           const mealName = mNames[mealIdx] || `Meal ${mealIdx + 1}`;
           const quantity = (() => {
             const q = Number(args?.quantity);
@@ -568,162 +559,109 @@
           })();
           const unitOverride = typeof args?.unit === 'string' && args.unit.trim() ? args.unit.trim() : null;
           const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
-
-          // Tier 1: local catalog. Exact name (case-insensitive) wins; if no
-          // exact, do a substring + brand-bias fuzzy match. The Foods.svelte
-          // fuzzy matcher uses edit distance but we want stricter behavior
-          // for AI-driven logging — fewer false positives matter more than
-          // typo tolerance, because the AI restates the user's word verbatim.
-          const _norm = s => String(s || '').toLowerCase().trim();
-          const qNorm = _norm(foodQuery);
-          let localFoods = [];
-          try { localFoods = await NtApi.getFoods(); } catch {}
-          const exactLocal = (localFoods || []).filter(f => _norm(f.name) === qNorm);
-          if (exactLocal.length === 1) {
-            // Single exact local hit — use it.
-            const food = exactLocal[0];
-            try {
-              const item = {
-                ...food,
-                portion: portionOverride ?? food.portion ?? 100,
-                unit:    unitOverride    ?? food.unit    ?? 'g',
-                quantity,
-              };
-              const { addDiaryItem } = await import('../../stores/diary.js');
-              await addDiaryItem(item, mealIdx, date);
-              const kcal = Math.round(((food.nutrition?.calories || 0) * (item.portion / (food.portion || 100))) * quantity);
-              return { ok: true, date, meal: mealIdx, meal_name: mealName, food_name: food.name, portion: item.portion, unit: item.unit, quantity, kcal, source: 'local' };
-            } catch (e) {
-              return { error: 'Failed to log food: ' + (e?.message || String(e)) };
-            }
-          }
-          // Multiple exact local matches — return them so the AI can ask
-          // the user which one (e.g. two "Apple" rows from different brands).
-          if (exactLocal.length > 1) {
-            return {
-              candidates: exactLocal.slice(0, 5).map(f => ({
-                name: f.name,
-                brand: f.brand || '',
-                portion: f.portion || 100,
-                unit: f.unit || 'g',
-                source: 'local',
-              })),
-              hint: `${exactLocal.length} local foods match "${foodQuery}" exactly. Ask the user which one (by brand or saved portion).`,
-            };
-          }
-          // Substring local matches (no exact). #163: a single substring
-          // hit is treated as an obvious auto-pick — same reasoning as
-          // "exactLocal.length === 1" above. Asking the user "did you mean
-          // the ONE thing that matched?" was pure friction. Multiple hits
-          // still surface as candidates for the user to pick.
-          const substringLocal = (localFoods || []).filter(f => _norm(f.name).includes(qNorm));
-          if (substringLocal.length === 1) {
-            const food = substringLocal[0];
-            try {
-              const item = {
-                ...food,
-                portion: portionOverride ?? food.portion ?? 100,
-                unit:    unitOverride    ?? food.unit    ?? 'g',
-                quantity,
-              };
-              const { addDiaryItem } = await import('../../stores/diary.js');
-              await addDiaryItem(item, mealIdx, date);
-              const kcal = Math.round(((food.nutrition?.calories || 0) * (item.portion / (food.portion || 100))) * quantity);
-              return { ok: true, date, meal: mealIdx, meal_name: mealName, food_name: food.name, portion: item.portion, unit: item.unit, quantity, kcal, source: 'local' };
-            } catch (e) {
-              return { error: 'Failed to log food: ' + (e?.message || String(e)) };
-            }
-          }
-          // #163: was `length > 0 && length <= 5` — a user with 6+ local
-          // foods containing the word saw NONE of their own entries and
-          // fell through to Open Food Facts. Now caps the returned list
-          // at 5 but still offers local matches when the user has many.
-          if (substringLocal.length > 0) {
-            return {
-              candidates: substringLocal.slice(0, 5).map(f => ({
-                name: f.name,
-                brand: f.brand || '',
-                portion: f.portion || 100,
-                unit: f.unit || 'g',
-                source: 'local',
-              })),
-              hint: `Found ${substringLocal.length} local food(s) containing "${foodQuery}"${substringLocal.length > 5 ? ' (showing top 5)' : ''}. Ask the user which one (or none) before calling log_food again with the chosen name.`,
-            };
-          }
-          // Tier 2: Open Food Facts (uses local mirror if admin enabled it).
-          let offHits = [];
+          const { logFoodTool } = await import('../../lib/trace-food-log.js');
           try {
-            const { API } = await import('../../lib/api.js');
-            offHits = await API.searchByName(foodQuery, 1);
-          } catch {}
-          if (Array.isArray(offHits) && offHits.length > 0) {
-            // Exact name match in OFF results — auto-pick and create in catalog.
-            const exactOff = offHits.find(h => _norm(h.name) === qNorm);
-            const pickedOff = exactOff || (offHits.length === 1 ? offHits[0] : null);
-            if (pickedOff) {
-              // #241: an OFF product with no "as sold" values used to be logged
-              // as 0 kcal and reported as a success. Search results leave some
-              // values out, so check the full product: log its values if it has
-              // them, and otherwise log nothing and say why.
-              let chosenOff = pickedOff;
-              {
-                const { API } = await import('../../lib/api.js');
-                let info = API.offNutritionInfo(pickedOff.barcode);
-                if (needsFullLookup(info)) {
-                  const full = await API.fetchProductByCode(pickedOff.barcode).catch(() => null);
-                  info = API.offNutritionInfo(pickedOff.barcode);
-                  if (full && offNutritionStatus(full, info) === 'ok') chosenOff = { ...pickedOff, ...full };
-                }
-                const offStatus = offNutritionStatus(chosenOff, info);
-                if (offStatus !== 'ok') {
-                  const preparedOnly = offStatus === 'prepared' || offStatus === 'implausible';
-                  return {
-                    no_nutrition: true,
-                    food_name: chosenOff.name,
-                    as_prepared_only: preparedOnly,
-                    message: `Open Food Facts has no "as sold" nutrition values for "${chosenOff.name}"`
-                      + (preparedOnly ? ', only "as prepared" ones (for example made up with milk or water), which may not match what the user weighs.' : '.')
-                      + ' Nothing was logged. Tell the user, and suggest adding it under Foods, where they can enter the values from the label'
-                      + (preparedOnly ? ' or choose to use the "as prepared" ones.' : '.'),
-                  };
-                }
-              }
-              try {
-                // Create in local catalog so future asks hit local tier and
-                // the food row exists for the diary item to reference.
-                const saved = await NtApi.createFood({ ...chosenOff, created_at: new Date().toISOString() });
-                const item = {
-                  ...saved,
-                  portion: portionOverride ?? saved.portion ?? 100,
-                  unit:    unitOverride    ?? saved.unit    ?? 'g',
-                  quantity,
-                };
-                const { addDiaryItem } = await import('../../stores/diary.js');
-                await addDiaryItem(item, mealIdx, date);
-                const kcal = Math.round(((saved.nutrition?.calories || 0) * (item.portion / (saved.portion || 100))) * quantity);
-                return { ok: true, date, meal: mealIdx, meal_name: mealName, food_name: saved.name, portion: item.portion, unit: item.unit, quantity, kcal, source: 'off' };
-              } catch (e) {
-                return { error: 'Failed to log food after OFF lookup: ' + (e?.message || String(e)) };
-              }
-            }
-            // Multiple OFF hits, none exact — return top candidates for the
-            // user to disambiguate.
-            return {
-              candidates: offHits.slice(0, 5).map(h => ({
-                name: h.name,
-                brand: h.brand || '',
-                portion: h.portion || 100,
-                unit: h.unit || 'g',
-                source: 'off',
-              })),
-              hint: `Found ${offHits.length} Open Food Facts matches for "${foodQuery}". None is an exact name match — ask the user which one fits, then call log_food again with that exact name.`,
-            };
+            return await logFoodTool({
+              query: foodQuery, mealIdx, mealName, quantity, portionOverride,
+              unitOverride, date, source: args?.source, fdcId: args?.fdc_id,
+            });
+          } catch (e) {
+            return { error: 'Failed to log food: ' + (e?.message || String(e)) };
           }
-          // Tier 3: nothing matched. Tell the user how to add it.
-          return {
-            no_match: true,
-            suggestion: `No local food and no Open Food Facts match for "${foodQuery}". The user should add it via the Foods tab — either scan a barcode or tap "+" to enter it manually — then ask again.`,
-          };
+        }
+        case 'replace_meal_with_usda': {
+          const mealIdxRaw = args?.meal;
+          if (mealIdxRaw == null) return { error: 'meal index is required. Match the user\'s named meal to the YOUR MEALS list in the system prompt.' };
+          if (!Number.isFinite(Number(mealIdxRaw))) return { error: 'meal must be a numeric index.' };
+          const mNames = mealNames.get() || ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+          const mealIdx = Math.max(0, Math.min(mNames.length - 1, Math.round(Number(mealIdxRaw))));
+          const mealName = mNames[mealIdx] || `Meal ${mealIdx + 1}`;
+          const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
+          let usdaKey = '';
+          try { if (usdaEnabled.get()) usdaKey = String(usdaApiKey.get() || '').trim(); } catch {}
+          if (!usdaKey) return { error: 'USDA FoodData Central is not enabled or has no API key. Enable Settings → Food Sources → USDA and add the free key first.' };
+
+          let entry;
+          try { entry = await NtApi.getDiaryDate(date); } catch (e) {
+            return { error: 'Could not read the diary for ' + date + ': ' + (e?.message || String(e)) };
+          }
+          const items = Array.isArray(entry?.items) ? entry.items : [];
+          const mealItems = items.map((it, index) => ({ it, index }))
+            .filter(({ it }) => Number(it?.meal ?? 0) === mealIdx && it?.type !== 'quick_calories');
+
+          const { pickConfidentUsdaMatch, amountInUsdaUnit } = await import('../../lib/usda-match.js');
+          const { USDA } = await import('../../lib/api.js');
+          const { buildDiaryWritePayload, _newUuid, currentDate, loadEntry } = await import('../../stores/diary.js');
+          const planned = [];
+          const left = [];
+          for (const { it } of mealItems) {
+            const name = String(it?.name || '').trim();
+            if (!name) { left.push({ name: '(unnamed)', reason: 'no name' }); continue; }
+            let hits = [];
+            try { hits = await USDA.searchByName(name, 1, usdaKey); } catch {}
+            const picked = pickConfidentUsdaMatch(name, hits);
+            if (!picked) { left.push({ name, reason: 'no confident USDA match' }); continue; }
+            let match = picked;
+            if (match._fdcId != null) {
+              const full = await USDA.getByFdcId(String(match._fdcId), usdaKey).catch(() => null);
+              if (!full) { left.push({ name, usda_name: match.name, reason: 'USDA details could not be loaded' }); continue; }
+              match = full;
+            }
+            const conv = amountInUsdaUnit(it, match);
+            if (!conv) { left.push({ name, usda_name: match.name, reason: 'amount in ' + (it.unit || 'g') + ' cannot be converted to ' + (match.unit || 'g') }); continue; }
+            if (!it.uuid) { left.push({ name, reason: 'missing item id' }); continue; }
+            planned.push({ old: it, match, amount: conv.amount, unit: conv.unit });
+          }
+
+          const fmtLeft = () => left.map(x => `- ${x.name}: ${x.reason}${x.usda_name ? ' (' + x.usda_name + ')' : ''}`);
+          if (!planned.length) {
+            return { ok: true, date, meal: mealIdx, meal_name: mealName, replaced: [], left: fmtLeft(),
+              message: 'No confident USDA matches with convertible amounts; nothing was changed.' };
+          }
+
+          const kcal = m => Math.round(Number(m.nutrition?.calories) || 0);
+          const message = `Replace these ${mealName} items (${date}) with USDA foods?\n\n`
+            + planned.map(p => `- ${p.old.name} → ${p.match.name} [${p.match.dataType || 'unknown'}, ${kcal(p.match)} kcal/100${p.match.unit || 'g'}], amount ${p.amount} ${p.unit}`).join('\n')
+            + (left.length ? `\n\nLeft unchanged:\n${fmtLeft().join('\n')}` : '');
+          const confirmed = await confirmDialog({ title: 'Replace with USDA foods', message,
+            confirmText: 'Replace', cancelText: 'Cancel', dangerous: true });
+          if (!confirmed) return { cancelled: true, date, meal: mealIdx, meal_name: mealName };
+
+          try {
+            let localFoods = [];
+            try { localFoods = (await NtApi.getFoods()) || []; } catch {}
+            const byBarcode = new Map(localFoods.filter(f => f.barcode).map(f => [f.barcode, f]));
+            const newItems = [];
+            const replaced = [];
+            for (const p of planned) {
+              let saved = p.match.barcode ? byBarcode.get(p.match.barcode) : null;
+              if (!saved) {
+                saved = await NtApi.createFood({ ...p.match, created_at: new Date().toISOString() });
+                if (saved?.barcode) byBarcode.set(saved.barcode, saved);
+              }
+              newItems.push({
+                ...saved, portion: p.amount, unit: p.unit, quantity: 1, uuid: _newUuid(),
+                meal: mealIdx, addedAt: new Date().toISOString(),
+                food_server_id: typeof saved.id === 'number' ? saved.id : null,
+              });
+              replaced.push({ from: p.old.name, to: p.match.name, fdc_id: p.match._fdcId || null,
+                data_type: p.match.dataType || null, amount: p.amount, unit: p.unit });
+            }
+            const removed = new Set(planned.map(p => p.old.uuid));
+            const payload = buildDiaryWritePayload({
+              items: [...items.filter(it => !removed.has(it.uuid)), ...newItems],
+              body_stats: entry.body_stats || entry.bodyStats || {},
+              water: Array.isArray(entry.water) ? entry.water : [],
+              notes: typeof entry.notes === 'string' ? entry.notes : '',
+              deleted_uuids: { items: [...removed], water: [] },
+            });
+            await NtApi.saveDiaryDate(date, payload);
+            let viewDate = null; currentDate.subscribe(v => viewDate = v)();
+            if (viewDate === date) await loadEntry(date);
+            return { ok: true, date, meal: mealIdx, meal_name: mealName, replaced, left: fmtLeft() };
+          } catch (e) {
+            return { error: 'Failed to replace the meal from USDA: ' + (e?.message || String(e)) };
+          }
         }
         case 'log_quick_calories': {
           // Permission gate — same shape as add_activity_entry: feature must
@@ -1645,16 +1583,18 @@ ${ctx.mealNamesText}
 When the user names a meal ("lunch", "snacks", "second breakfast", anything they call it), find the matching entry in YOUR MEALS above and pass its index number. NEVER hardcode 0=breakfast / 1=lunch / 2=dinner / 3=snacks — that's only correct for the default meal layout, and users can rename or reorder meals. If the user's phrasing doesn't clearly map to one of YOUR MEALS, ASK them which meal they mean.
 
 LOGGING A REAL FOOD — When the user wants to add a NAMED food to their diary ("add an apple to snacks", "log Greek yogurt for breakfast", "add 200g of chicken to dinner", "two slices of bread for lunch", "I had a Chobani yogurt"), use log_food. This is the PRIMARY food-logging path and stores full nutrition (protein, carbs, fat, fiber, sodium, vitamins, etc.). Rules:
-- Pass the food name as the user said it. log_food searches the user's local catalog first, then Open Food Facts.
+- Pass the food name as the user said it. log_food searches the local catalog, Open Food Facts and USDA FoodData Central (when USDA is enabled with a key) on every call. USDA entries carry the most complete vitamins and minerals.
 - Pass the meal index per YOUR MEALS above.
 - For "1 apple", "a banana" — just pass food + meal; portion defaults to the food's stored serving size.
 - For "200g of X" — pass portion=200, unit="g". For "two apples" — pass quantity=2 (and leave portion/unit as defaults).
-- If the tool returns \`candidates\`, present the names back to the user and ask which one; then call log_food again with the chosen name as the \`food\` field.
+- If the tool returns \`candidates\`, present the names, source and calories back to the user and ask which one fits; then call log_food again with the chosen \`food\` name and its \`source\`, and for a USDA candidate \`fdc_id\` as well.
 - If the tool returns \`no_match\`, tell the user to add it via the Foods tab (barcode scan or manual entry) and then try again.
 - If the tool returns \`no_nutrition\`, Open Food Facts has the product but no "as sold" values, so nothing was logged. Relay its message. Do not use log_quick_calories or any other tool to force the food in.
 - DO NOT use log_quick_calories when the user names a food. Quick Calories is ONLY for kcal-number asks.
 - When the tool returns ok:true, confirm using the \`meal_name\` and \`food_name\` from the tool result — do not assume the meal name from the index you passed. This is how you avoid telling the user "I added X to snacks" when it actually went to a different meal.
 - MANUAL ESTIMATE PATH: if the user EXPLICITLY asks you to estimate ("don't search, just estimate it", "skip the database, estimate it yourself", "you estimate it and log it"), skip log_food and use propose_food instead. Pass a full nutrition estimate you're confident about. The user gets a review card and picks the meal and Save & Add to Diary. This is the ONLY sanctioned bypass — do not use it when the user hasn't explicitly opted out of the search.
+
+REPLACING A MEAL WITH USDA — When the user explicitly asks to re-log, replace or switch a meal to USDA ("перелогинь завтрак по USDA"), call replace_meal_with_usda with that meal's index. It finds confident USDA matches, leaves unmatched items and unconvertible amounts unchanged, and shows a confirmation dialog; nothing changes until the user confirms. Never say the meal was replaced when the tool returns {cancelled:true} or no replacements. After confirmation, report what was replaced and what was left unchanged from the tool result.
 
 LOGGING QUICK CALORIES — When the user gives a kcal number WITH NO FOOD NAME ("log 200 calories for lunch", "punch in 1200 kJ for dinner", "add 350 quick calories"), use log_quick_calories. This is the Fitbit-style quick-add path; no food row is created. Rules:
 - If the user gave kJ, convert to kcal yourself: kcal = kj / 4.184. Pass the kcal number.

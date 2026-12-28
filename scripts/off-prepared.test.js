@@ -147,8 +147,8 @@ test('every place an OFF product enters NutriTrace checks it', () => {
   assert.ok(refuseAt > 0, 'the meal editor refuses such an ingredient');
   assert.ok(refuseAt < persist.indexOf('NtApi.createFood'), 'before anything is saved');
 
-  const trace = read('../src/components/ai/Trace.svelte');
-  const off = trace.slice(trace.indexOf('if (pickedOff) {'));
+  const traceLog = read('../src/lib/trace-food-log.js');
+  const off = traceLog.slice(traceLog.indexOf('async function logOff'));
   const stopAt = off.indexOf('no_nutrition: true');
   assert.ok(stopAt > 0, 'Trace stops for such a product');
   assert.ok(stopAt < off.indexOf('NtApi.createFood'), 'before it would have saved and logged it');

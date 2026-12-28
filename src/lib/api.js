@@ -862,7 +862,7 @@ const USDA = {
       const data = await res.json();
       if (!data || !data.fdcId) return null;
       const ss = (data.servingSize && !isNaN(data.servingSize)) ? data.servingSize : 100;
-      return this._mapProduct(data, ss);
+      return { ...this._mapProduct(data, ss), _detail: true };
     } catch (e) {
       console.error('[USDA] Detail lookup failed:', e);
       return null;

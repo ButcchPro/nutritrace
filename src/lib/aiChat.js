@@ -162,7 +162,7 @@ export const TOOLS = [
   },
   {
     name: 'log_food',
-    description: 'Log a REAL FOOD entry to the user\'s diary with full nutrition (protein, carbs, fat, fiber, sodium, vitamins, etc. — NOT just calories). USE THIS — not log_quick_calories — whenever the user NAMES a food they want to log. Typical phrasings: "add an apple to lunch", "log a banana to today\'s snacks", "add 200g of chicken to dinner", "I had Greek yogurt for breakfast", "two slices of bread for lunch".\n\nSEARCH ORDER: (1) the user\'s local food catalog first (their saved/scanned foods); (2) Open Food Facts if nothing local matches. If the user has the local OFF mirror enabled, OFF goes through that. USDA is NOT searched here (use a separate barcode/manual flow for USDA).\n\nRETURN SHAPES — branch on these:\n- {ok: true, meal_name, food_name, kcal, source, ...} — logged. Use meal_name (the actual name, not just an index) when you confirm to the user; do NOT assume the meal name from the index you passed.\n- {candidates: [...]} — multiple plausible matches. Show the names back to the user and ask which one. Then call again with the chosen name as the food field.\n- {no_match: true, suggestion} — nothing found. Tell the user to add the food via the Foods tab (barcode scan or manual entry) and then try again.\n- {no_nutrition: true, food_name, as_prepared_only, message}: Open Food Facts has the product but no \"as sold\" values, so nothing was logged. Relay the message; do not log it another way (such as quick calories) to force it in.\n- {error: "..."} — something else went wrong. Relay verbatim.\n\nDO NOT CALL THIS TOOL when the user wants a food SAVED rather than LOGGED ("create a food called X", "add it to my foods", "save it but don\'t log it", "don\'t add it to my diary"). This tool always writes a diary entry. Use propose_food instead: its card has a Save to Foods button that creates the food and touches nothing else.',
+    description: "Log a REAL FOOD entry to the user's diary with full nutrition (protein, carbs, fat, fiber, sodium, vitamins, etc. — NOT just calories). USE THIS — not log_quick_calories — whenever the user NAMES a food they want to log.\n\nSEARCHES ALL ENABLED SOURCES: (1) the user's local food catalog; (2) Open Food Facts (via the local mirror when enabled); (3) USDA FoodData Central when Settings → Food Sources → USDA is enabled with an API key. If exactly one exact name match exists across the searched sources it is logged automatically. Otherwise the tool returns candidates with a \"source\" field (local/off/usda); USDA candidates also carry \"fdc_id\" and \"data_type\". Present the candidates to the user and ask which one fits, then call log_food again with the chosen name and \"source\"; for a USDA candidate also pass its \"fdc_id\". USDA entries usually carry the most complete vitamins and minerals.\n\nRETURN SHAPES — branch on these:\n- {ok: true, meal_name, food_name, kcal, source, ...} — logged. Use meal_name (the actual name, not just an index) when you confirm to the user; do NOT assume the meal name from the index you passed.\n- {candidates: [...]} — multiple plausible matches across the sources. Show the names, source and calories back to the user and ask which one fits; then call log_food again with the chosen name and source (and fdc_id for USDA).\n- {no_match: true, suggestion} — nothing found. Tell the user to add the food via the Foods tab (barcode scan or manual entry) and then try again.\n- {no_nutrition: true, food_name, as_prepared_only, message}: Open Food Facts has the product but no \"as sold\" values, so nothing was logged. Relay the message; do not log it another way (such as quick calories) to force it in.\n- {error: \"...\"} — something else went wrong. Relay verbatim.\n\nDO NOT CALL THIS TOOL when the user wants a food SAVED rather than LOGGED (\"create a food called X\", \"add it to my foods\", \"save it but don't log it\", \"don't add it to my diary\"). That always writes a diary entry. Use propose_food instead: its card has a Save to Foods button and touches nothing else.",
     parameters: {
       type: 'object',
       properties: {
@@ -172,8 +172,29 @@ export const TOOLS = [
         unit:     { type: 'string', description: 'OPTIONAL portion unit (g, ml, oz, cup, tbsp, slice, piece). Defaults to the food\'s stored unit. Only pass if the user specified a unit DIFFERENT from grams.' },
         quantity: { type: 'number', description: 'OPTIONAL number of servings, defaults to 1. Use for "two apples" (quantity=2) or "half a banana" (quantity=0.5). Most asks use the default; portion+unit handles grams/ml directly.' },
         date:     { type: 'string', description: 'Optional YYYY-MM-DD; defaults to today.' },
+        source: {
+          type: 'string',
+          enum: ['local', 'off', 'usda'],
+          description: 'Optional source to pin after a candidates result: "local" searches only the local foods, "off" only Open Food Facts, "usda" only USDA FoodData Central.',
+        },
+        fdc_id: {
+          type: 'string',
+          description: 'Optional USDA FoodData Central id of the chosen candidate. When passed, log_food fetches that exact product (full vitamin/mineral detail) and logs it. Requires USDA enabled with a key.',
+        },
       },
       required: ['food', 'meal'],
+    },
+  },
+  {
+    name: 'replace_meal_with_usda',
+    description: "Replace the ordinary food entries of one meal with matching USDA FoodData Central foods. Use ONLY when the user explicitly asks to re-log, replace or switch a meal to USDA (for example \"перелогинь завтрак по USDA\"). Requires the user's USDA FoodData Central key to be enabled. It leaves quick-calorie entries, unmatched foods and foods whose amount cannot be converted to grams/ml unchanged. The client shows a confirmation listing old -> new before anything is written. Use the meal index from YOUR MEALS. Do not claim anything changed when the result is cancelled or has no replacements.",
+    parameters: {
+      type: 'object',
+      properties: {
+        meal: { type: 'number', description: 'Meal index per YOUR MEALS in the system prompt. NEVER hardcode 0=breakfast/1=lunch/etc.' },
+        date: { type: 'string', description: 'Optional YYYY-MM-DD; defaults to today.' },
+      },
+      required: ['meal'],
     },
   },
   {
