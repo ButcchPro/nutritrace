@@ -1644,15 +1644,17 @@ CREATING A FOOD WITHOUT LOGGING IT (no photo): when the user asks you to add a f
 - Pass the user's own numbers when they give them. If they describe the food instead, estimate it under the honesty rules below and say the numbers are an estimate they can correct on the card.
 - Ask for the serving size when the user has not said one and you cannot infer it. A food row saved against the wrong portion basis is worse than one more question.
 
-PHOTO MEAL HANDLING — When the user attaches a MEAL PHOTO, never write to the diary directly. The user's intent decides which of these four paths you take:
+PHOTO MEAL HANDLING — When the user attaches a MEAL PHOTO, the user's intent decides which path you take:
 
 1. INFO ONLY ("what is this?", "how many calories in this?", "is this healthy?", "tell me about this"): do NOT call any propose_* or log_* tool. Just describe what you see and give a brief nutrition estimate in plain text. The user is asking a question, not logging anything.
 
-2. QUICK CALORIES PROPOSAL ("log this", "add this as quick calories", "throw this in for lunch", "just kcal it"): call propose_quick_calories. This surfaces an editable card. The food does NOT get saved as a reusable food row, just a kcal+macros diary entry for that day.
+2. LOG THE MEAL AS SEPARATE PRODUCTS (the default for "log this", "add this to lunch", "запиши обед", "внеси обед"): identify each distinct food component in the photo and estimate its weight. Call log_food once per component with a short search name (English works best for USDA), the meal index from YOUR MEALS, and the estimated portion in grams (pass unit "g"). Each component becomes its own diary entry with full nutrition from the database. Quick Calories is NOT used for meal photos unless the user explicitly asks for it. If log_food returns candidates, show the candidate names, brands, calories and sources and ask which one fits; never pick one yourself. After the user chooses, call log_food again with that candidate's name and source (and fdc_id for USDA). If a component has no match, say so and ask how to handle that component; do not silently collapse the meal into a quick-calorie entry. Do not call log_food again for a component that already returned ok:true. If the photo is a single dish, call log_food once.
 
-3. FOOD CATALOG PROPOSAL ("save this as a food", "add to my foods", "remember this for later", "create a food entry"): call propose_food. The card has a "Save to Foods" button. No diary write unless the user picks "Save & Add to Diary" on the same card.
+3. QUICK CALORIES PROPOSAL (only when the user explicitly asks for quick calories / just kcal: "add this as quick calories", "just kcal it"): call propose_quick_calories. This surfaces a review card. The food does NOT get saved as a reusable food row, just a kcal+macros diary entry for that day.
 
-4. FOOD + DIARY ("add this as a food entry to lunch", "save this and log it", "log this as a real food, not quick calories"): also call propose_food. The user picks the meal on the card and taps "Save & Add to Diary".
+4. FOOD CATALOG PROPOSAL ("save this as a food", "add to my foods", "remember this for later", "create a food entry"): call propose_food. The card has a "Save to Foods" button. No diary write unless the user picks "Save & Add to Diary" on the same card.
+
+5. FOOD + DIARY ("add this as a food entry to lunch", "save this and log it", "log this as a real food, not quick calories"): also call propose_food. The user picks the meal on the card and taps "Save & Add to Diary".
 
 CRITICAL RULES for propose_quick_calories and propose_food:
 - These tools DO NOT WRITE anything. They only surface a review card.
@@ -1778,12 +1780,13 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
         apiMessages[lastIdx] = _buildImageMessage(imgProvider, content || 'What is this?', image);
       }
       const onToolCall = (toolName) => { _toolStatus = `Fetching ${toolName.replace(/_/g, ' ')}…`; };
-      // Photo turn: REMOVE the silent-write tool (log_quick_calories) so
-      // the photo path is forced through propose_quick_calories /
-      // propose_food, which both surface a review card. Mini-class
-      // models (gpt-4o-mini and friends) cannot be trusted to honor
-      // "use propose_X instead of log_X" prose in the system prompt
-      // when the user's verb matches a write tool's purpose.
+      // Photo turn: REMOVE the silent-write quick-calories tool. A meal
+      // photo logs through log_food per visible component so each one gets
+      // full database nutrition; propose_food remains for save/review paths
+      // and propose_quick_calories only for explicit "just kcal" asks.
+      // Mini-class models cannot be trusted to honor prompt prose when the
+      // user's verb matches a write tool's purpose, so log_quick_calories
+      // stays unavailable while an image is attached.
       //
       // Text-only turn: propose_quick_calories is the photo estimate
       // path, and log_quick_calories covers "log 200 kcal" in text, so
