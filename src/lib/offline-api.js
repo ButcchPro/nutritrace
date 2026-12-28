@@ -18,6 +18,7 @@
  * a BroadcastChannel tells the others when it changed.
  */
 import { writable, get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
 import {
   applyDiaryOps, dayWithOps, buildDiaryPush, sentSeqs, pushError, isOfflineError, emptyDay, noteChangedAt,
   applyCatalogOps, buildCatalogPush, createdIds, remapIds, newTempId, isTempId,
@@ -29,6 +30,16 @@ import {
 // no copy of it. This is what "Failed to fetch dynamically imported module"
 // looked like from the outside.
 import { embeddableDataUrl } from './image-embed.js';
+
+/** Look up translated copy at call time; the English source is the fallback. */
+function _say(key, fallback, values) {
+  try {
+    const value = get(_)(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 const RETRY_MIN_MS = 3_000;
 const RETRY_MAX_MS = 30_000;
@@ -230,7 +241,7 @@ const _fixFastPath = (path) =>
   String(path).replace(/^\/api\/fasts\/(-?\d+)/, (_all, id) => `/api/fasts/${_realId(id)}`);
 
 function _offlineError(message) {
-  const err = new Error(message || 'This needs a connection.');
+  const err = new Error(message || _say('ui_js2.offline.needs_connection', 'This needs a connection.'));
   err.offline = true;
   return err;
 }
@@ -364,7 +375,7 @@ async function _send(method, path, body) {
     headers: _headers(),
     body: body == null ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
+  if (!res.ok) throw new Error(_say('ui_js.api.api_error', `API error ${res.status}`, { status: res.status }));
   return res.json();
 }
 
@@ -391,7 +402,7 @@ async function _post(path, body) {
     headers: _headers(),
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
+  if (!res.ok) throw new Error(_say('ui_js.api.api_error', `API error ${res.status}`, { status: res.status }));
   return res.json();
 }
 
@@ -434,7 +445,7 @@ async function _flushOnce() {
         await _send(op.method, op.path, op.body);
       } catch (err) {
         const offline = isOfflineError(err);
-        _publish({ syncing: false, online: offline ? false : _online(), error: offline ? null : (err.message || 'failed') });
+        _publish({ syncing: false, online: offline ? false : _online(), error: offline ? null : (err.message || _say('ui_js2.offline.failed', 'failed')) });
         if (!offline) console.error(`[offline] your server refused ${op.kind}: ${err.message}`);
         _scheduleFlush(_backoff());
         return false;
@@ -456,7 +467,7 @@ async function _flushOnce() {
       foodResponse = await _post('/api/sync/push', { ...buildCatalogPush(foodOps), client_now: new Date().toISOString() });
     } catch (err) {
       const offline = isOfflineError(err);
-      _publish({ syncing: false, online: offline ? false : _online(), error: offline ? null : (err.message || 'failed') });
+      _publish({ syncing: false, online: offline ? false : _online(), error: offline ? null : (err.message || _say('ui_js2.offline.failed', 'failed')) });
       _scheduleFlush(_backoff());
       return false;
     }
@@ -511,7 +522,7 @@ async function _flushOnce() {
     response = await _post('/api/sync/push', { ...buildDiaryPush(diaryOps, mirror), client_now: new Date().toISOString() });
   } catch (err) {
     const offline = isOfflineError(err);
-    _publish({ syncing: false, online: offline ? false : _online(), error: offline ? null : (err.message || 'failed') });
+    _publish({ syncing: false, online: offline ? false : _online(), error: offline ? null : (err.message || _say('ui_js2.offline.failed', 'failed')) });
     _scheduleFlush(_backoff());
     return false;
   }
@@ -1026,7 +1037,7 @@ export function createOfflineApi(http) {
         // The server refuses a second fast while one is running; so does this,
         // or reconnecting would leave two of them open.
         if (activeFastRow(await _all('fasts'), await _loadOps())) {
-          throw new Error('A fast is already in progress. End it before starting a new one.');
+          throw new Error(_say('ui_js2.fasting.already_in_progress', 'A fast is already in progress. End it before starting a new one.'));
         }
         return _queueCatalog('fasts', 'fasts', 'create', newTempId(), newFastRow(body));
       }

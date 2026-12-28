@@ -1,4 +1,5 @@
 <script>
+  import { _ } from 'svelte-i18n';
   /**
    * ConnectionStatus — top-of-card banner for any integration that
    * connects to an external API. Promotes a single look + affordance
@@ -33,7 +34,7 @@
   /** Label shown in the badge chip after "Connected" on the ok branch. */
   export let connectedAs = '';
   /** Optional override for the "Connected" label (e.g. "Linked", "Permission granted"). */
-  export let okLabel = 'Connected';
+  export let okLabel = '';
   /** Optional sub-line below the main row (e.g. "last sync 2h ago"). */
   export let subtext = '';
   /** Error string shown on the fail branch. */
@@ -43,18 +44,22 @@
   /** Disable the default Test button (use during in-flight tests/saves). */
   export let retestDisabled = false;
   /** Button label override. Default "Test". */
-  export let retestLabel = 'Test';
+  export let retestLabel = '';
   /** Label override for the testing branch (default "Testing connection…").
    *  Used by callers whose "in-flight" state isn't a connection test —
    *  e.g. the OFF mirror banner shows "Syncing" during a refresh. */
-  export let testingLabel = 'Testing connection…';
+  export let testingLabel = '';
+
+  $: _okLabel = okLabel || $_('ui_settings_general.connection.connected');
+  $: _retestLabel = retestLabel || $_('ui_settings_general.connection.test');
+  $: _testingLabel = testingLabel || $_('ui_settings_general.connection.testing_connection');
 </script>
 
 {#if status === 'ok'}
   <div class="status-pill ok">
     <div class="status-main">
       <span class="material-symbols-rounded">check_circle</span>
-      <span>{okLabel}</span>
+      <span>{_okLabel}</span>
       {#if connectedAs}
         <span class="status-badge">{connectedAs}</span>
       {/if}
@@ -62,7 +67,7 @@
         <slot name="action">
           {#if onRetest}
             <button class="status-retest" on:click={onRetest} disabled={retestDisabled}>
-              {retestDisabled ? 'Testing…' : retestLabel}
+              {retestDisabled ? $_('ui_settings_general.connection.testing') : _retestLabel}
             </button>
           {/if}
         </slot>
@@ -76,7 +81,7 @@
   <div class="status-pill warn">
     <div class="status-main">
       <span class="material-symbols-rounded">warning</span>
-      <span>{okLabel}</span>
+      <span>{_okLabel}</span>
       {#if connectedAs}
         <span class="status-badge">{connectedAs}</span>
       {/if}
@@ -84,7 +89,7 @@
         <slot name="action">
           {#if onRetest}
             <button class="status-retest" on:click={onRetest} disabled={retestDisabled}>
-              {retestDisabled ? 'Testing…' : retestLabel}
+              {retestDisabled ? $_('ui_settings_general.connection.testing') : _retestLabel}
             </button>
           {/if}
         </slot>
@@ -98,12 +103,16 @@
   <div class="status-pill fail">
     <div class="status-main">
       <span class="material-symbols-rounded">error</span>
-      <span>Not connected{error ? `: ${error}` : ''}</span>
+      {#if error}
+        <span>{$_('ui_settings_general.connection.not_connected_with_error', { values: { error } })}</span>
+      {:else}
+        <span>{$_('ui_settings_general.connection.not_connected')}</span>
+      {/if}
       <div class="status-actions">
         <slot name="action">
           {#if onRetest}
             <button class="status-retest" on:click={onRetest} disabled={retestDisabled}>
-              {retestDisabled ? 'Testing…' : retestLabel}
+              {retestDisabled ? $_('ui_settings_general.connection.testing') : _retestLabel}
             </button>
           {/if}
         </slot>
@@ -117,12 +126,12 @@
   <div class="status-pill testing">
     <div class="status-main">
       <span class="material-symbols-rounded spin">progress_activity</span>
-      <span>{testingLabel}</span>
+      <span>{_testingLabel}</span>
       <div class="status-actions">
         <slot name="action">
           {#if onRetest}
             <button class="status-retest" on:click={onRetest} disabled={true}>
-              {retestLabel}
+              {_retestLabel}
             </button>
           {/if}
         </slot>

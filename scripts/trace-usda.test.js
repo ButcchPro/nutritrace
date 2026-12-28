@@ -21,7 +21,7 @@ test('replace_meal_with_usda is a schema tool requiring meal', () => {
 
 test('Trace delegates log_food and confirms USDA meal replacement', () => {
   assert.match(trace, /case 'log_food'[\s\S]*?logFoodTool\(/);
-  assert.match(trace, /case 'replace_meal_with_usda'[\s\S]*?confirmDialog\(\{[\s\S]*?confirmText: 'Replace'/);
+  assert.match(trace, /case 'replace_meal_with_usda'[\s\S]*?confirmDialog\(\{[\s\S]*?confirmText: \$_\(['"]ui_trace\.usda_confirm\.replace['"]\)/);
 });
 
 test('Trace prompt documents USDA replacement', () => {

@@ -77,8 +77,8 @@
   let migrationSummary = null;  // { success, errors, totalSuccess, total } | null
 
   async function connectServer() {
-    if (!serverUrlInput.trim()) { showError('Enter a server URL'); return; }
-    if (!serverUsername.trim() || !serverPassword.trim()) { showError('Enter credentials'); return; }
+    if (!serverUrlInput.trim()) { showError($_('ui_settings_services.server.enter_url')); return; }
+    if (!serverUsername.trim() || !serverPassword.trim()) { showError($_('ui_settings_services.server.enter_credentials')); return; }
     const url = serverUrlInput.trim().replace(/\/$/, '');
     serverConnecting = true;
     try {
@@ -94,7 +94,7 @@
           data: { username: serverUsername.trim(), password: serverPassword },
         });
         loginData = typeof loginRes.data === 'string' ? JSON.parse(loginRes.data) : loginRes.data;
-        if (loginRes.status < 200 || loginRes.status >= 300) throw new Error(loginData.error || 'Login failed');
+        if (loginRes.status < 200 || loginRes.status >= 300) throw new Error(loginData.error || $_('login.errors.failed'));
       } else {
         const healthRes = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(8000) });
         if (!healthRes.ok) throw new Error('Server not reachable');
@@ -105,7 +105,7 @@
           body: JSON.stringify({ username: serverUsername.trim(), password: serverPassword }),
         });
         loginData = await loginRes.json();
-        if (!loginRes.ok) throw new Error(loginData.error || 'Login failed');
+        if (!loginRes.ok) throw new Error(loginData.error || $_('login.errors.failed'));
       }
 
       _pendingServerUrl = url;
@@ -146,18 +146,18 @@
       if (mode === 'upload' || mode === 'merge') {
         const { uploadLocalToServer } = await import('../../lib/migrate.js');
         const stageLabels = {
-          settings: 'settings',
-          foods:    'foods',
-          meals:    'meals',
-          recipes:  'recipes',
-          diary:    'diary entries',
+          settings: $_('ui_settings_services.server.stage_settings'),
+          foods:    $_('ui_settings_services.server.stage_foods'),
+          meals:    $_('ui_settings_services.server.stage_meals'),
+          recipes:  $_('ui_settings_services.server.stage_recipes'),
+          diary:    $_('ui_settings_services.server.stage_diary'),
         };
         migrationSummary = await uploadLocalToServer({
           serverUrl: url,
           authToken: token,
           onProgress: (stage, current, total) => {
             mergeStage = stageLabels[stage] || stage;
-            mergeProgress = `Uploading ${mergeStage} (${current + 1} / ${total})`;
+            mergeProgress = $_('ui_settings_services.server.uploading', { values: { stage: mergeStage, current: current + 1, total } });
             mergeProgressPct = total > 0 ? Math.round(((current + 1) / total) * 100) : 0;
           },
         });
@@ -177,7 +177,7 @@
       }
     } catch (e) {
       mergeStep = null;
-      showError('Sync failed: ' + (e.message || 'Unknown error'));
+      showError($_('settings_wellness.common.sync_failed', { values: { error: e.message || $_('settings_import_export.toast.unknown_error') } }));
     }
   }
 
@@ -201,7 +201,7 @@
     DB.setSetting('setupComplete', true);
     serverMode = 'server';
     mergeStep = null;
-    showSuccess('Connected to server');
+    showSuccess($_('native_setup.errors.connected'));
     setTimeout(() => window.location.reload(), 600);
   }
 
@@ -245,7 +245,7 @@
     serverUsername = '';
     serverPassword = '';
 
-    showSuccess('Disconnected — using local storage');
+    showSuccess($_('ui_settings_services.server.disconnected_local'));
     setTimeout(() => window.location.reload(), 600);
   }
 
@@ -320,11 +320,11 @@
       <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px">
         <button class="btn btn-ghost w-full" on:click={logoutServer}>
           <span class="material-symbols-rounded" style="font-size:18px">logout</span>
-          Log Out
+          {$_('ui_settings_services.server.log_out')}
         </button>
         <button class="btn btn-ghost w-full" style="color:var(--danger)" on:click={disconnectServer}>
           <span class="material-symbols-rounded" style="font-size:18px">link_off</span>
-          Disconnect &amp; Use Locally
+          {$_('ui_settings_services.server.disconnect_local')}
         </button>
       </div>
     {:else}
@@ -339,7 +339,7 @@
       <div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px">
         <div class="form-group" style="margin:0">
           <label class="form-label">{$_('settings_integrations.server_url')}</label>
-          <input class="input" type="url" placeholder="https://nutritrace.example.com" bind:value={serverUrlInput} />
+          <input class="input" type="url" placeholder={$_('native_setup.server_url_placeholder')} bind:value={serverUrlInput} />
         </div>
         <div class="form-group" style="margin:0">
           <label class="form-label">{$_('settings_integrations.username')}</label>
@@ -359,7 +359,7 @@
           </div>
         </div>
         <button class="btn btn-primary w-full" on:click={connectServer} disabled={serverConnecting}>
-          {serverConnecting ? 'Connecting…' : 'Connect to Server'}
+          {serverConnecting ? $_('settings_wellness.common.connecting') : $_('ui_settings_services.server.connect_to_server')}
         </button>
       </div>
     {/if}
@@ -372,17 +372,17 @@
     <div class="merge-dialog">
       <h3 style="margin:0 0 6px;font-size:18px;color:var(--text-1)">{$_('settings_merge.title')}</h3>
       <p style="font-size:13px;color:var(--text-3);margin:0 0 12px;line-height:1.5">
-        You have data on this phone. How should it be handled when connecting?
+        {$_('ui_settings_services.server.merge.prompt')}
       </p>
       {#if localCounts && localCounts.total > 0}
         <div class="merge-counts" style="margin:0 0 16px">
-          <div class="merge-counts-title">On this phone:</div>
+          <div class="merge-counts-title">{$_('ui_settings_services.server.on_this_phone')}</div>
           <div class="merge-counts-grid">
-            {#if localCounts.foods    > 0}<div><strong>{localCounts.foods}</strong> {localCounts.foods === 1 ? 'food' : 'foods'}</div>{/if}
-            {#if localCounts.meals    > 0}<div><strong>{localCounts.meals}</strong> {localCounts.meals === 1 ? 'meal' : 'meals'}</div>{/if}
-            {#if localCounts.recipes  > 0}<div><strong>{localCounts.recipes}</strong> {localCounts.recipes === 1 ? 'recipe' : 'recipes'}</div>{/if}
-            {#if localCounts.diary    > 0}<div><strong>{localCounts.diary}</strong> diary {localCounts.diary === 1 ? 'day' : 'days'}</div>{/if}
-            {#if localCounts.settings > 0}<div><strong>{localCounts.settings}</strong> settings</div>{/if}
+            {#if localCounts.foods    > 0}<div><strong>{localCounts.foods}</strong> {$_('ui_settings_services.server.count_foods', { values: { count: localCounts.foods } })}</div>{/if}
+            {#if localCounts.meals    > 0}<div><strong>{localCounts.meals}</strong> {$_('ui_settings_services.server.count_meals', { values: { count: localCounts.meals } })}</div>{/if}
+            {#if localCounts.recipes  > 0}<div><strong>{localCounts.recipes}</strong> {$_('ui_settings_services.server.count_recipes', { values: { count: localCounts.recipes } })}</div>{/if}
+            {#if localCounts.diary    > 0}<div><strong>{localCounts.diary}</strong> {$_('ui_settings_services.server.count_diary_days', { values: { count: localCounts.diary } })}</div>{/if}
+            {#if localCounts.settings > 0}<div><strong>{localCounts.settings}</strong> {$_('ui_settings_services.server.count_settings', { values: { count: localCounts.settings } })}</div>{/if}
           </div>
         </div>
       {/if}
@@ -391,21 +391,21 @@
           <span class="material-symbols-rounded" style="font-size:22px;color:var(--accent)">cloud_upload</span>
           <div>
             <div class="merge-option-title">{$_('settings_merge.upload')}</div>
-            <div class="merge-option-desc">Send this phone's foods, diary, and settings to the server. Existing server data stays.</div>
+            <div class="merge-option-desc">{$_('ui_settings_services.server.upload_option_desc')}</div>
           </div>
         </button>
         <button class="merge-option" on:click={() => _mergeAndConnect('download')}>
           <span class="material-symbols-rounded" style="font-size:22px;color:var(--accent)">cloud_download</span>
           <div>
             <div class="merge-option-title">{$_('settings_merge.download')}</div>
-            <div class="merge-option-desc">Replace this phone's data with everything from the server. Local data is discarded.</div>
+            <div class="merge-option-desc">{$_('ui_settings_services.server.download_option_desc')}</div>
           </div>
         </button>
         <button class="merge-option" on:click={() => _mergeAndConnect('merge')}>
           <span class="material-symbols-rounded" style="font-size:22px;color:var(--accent)">sync</span>
           <div>
             <div class="merge-option-title">{$_('settings_merge.merge')}</div>
-            <div class="merge-option-desc">Upload phone data to the server AND download server data. Nothing is lost, but duplicates are possible.</div>
+            <div class="merge-option-desc">{$_('ui_settings_services.server.merge_option_desc')}</div>
           </div>
         </button>
         <button class="btn btn-ghost w-full" style="color:var(--text-3);margin-top:4px" on:click={cancelMerge}>{$_('settings_merge.cancel')}</button>
@@ -416,8 +416,8 @@
   <div class="merge-overlay" use:portal transition:fade={{ duration: 150 }} use:closeOnBack={() => {}}>
     <div class="merge-dialog" style="text-align:center">
       <span class="material-symbols-rounded" style="font-size:36px;color:var(--accent);animation:spin 1.2s linear infinite">autorenew</span>
-      <p style="font-size:15px;color:var(--text-1);margin:12px 0 4px;font-weight:600">Syncing…</p>
-      <p style="font-size:13px;color:var(--text-3);margin:0">{mergeProgress || 'Preparing…'}</p>
+      <p style="font-size:15px;color:var(--text-1);margin:12px 0 4px;font-weight:600">{$_('sync.syncing')}</p>
+      <p style="font-size:13px;color:var(--text-3);margin:0">{mergeProgress || $_('ui_settings_services.server.preparing')}</p>
       {#if mergeProgressPct > 0}
         <div class="merge-progress-bar" style="margin-top:14px">
           <div class="merge-progress-fill" style="width:{mergeProgressPct}%"></div>
@@ -429,26 +429,26 @@
   <div class="merge-overlay" use:portal transition:fade={{ duration: 150 }} use:closeOnBack={() => {}}>
     <div class="merge-dialog">
       <h3 style="margin:0 0 6px;font-size:18px;color:var(--text-1)">
-        {migrationSummary.errors.length === 0 ? 'Upload complete' : 'Upload finished with issues'}
+        {$_(migrationSummary.errors.length === 0 ? 'ui_settings_services.server.upload_complete' : 'ui_settings_services.server.upload_finished_issues')}
       </h3>
       <p style="font-size:13px;color:var(--text-3);margin:0 0 14px;line-height:1.5">
-        {migrationSummary.totalSuccess} of {migrationSummary.total} {migrationSummary.total === 1 ? 'item' : 'items'} uploaded successfully.
+        {$_('ui_settings_services.server.uploaded_count', { values: { totalSuccess: migrationSummary.totalSuccess, total: migrationSummary.total } })}
       </p>
       <div class="merge-counts" style="margin:0 0 14px">
-        <div class="merge-counts-title">Uploaded to server:</div>
+        <div class="merge-counts-title">{$_('ui_settings_services.server.uploaded_to_server')}</div>
         <div class="merge-counts-grid">
-          {#if migrationSummary.success.foods    > 0}<div><strong>{migrationSummary.success.foods}</strong> {migrationSummary.success.foods === 1 ? 'food' : 'foods'}</div>{/if}
-          {#if migrationSummary.success.meals    > 0}<div><strong>{migrationSummary.success.meals}</strong> {migrationSummary.success.meals === 1 ? 'meal' : 'meals'}</div>{/if}
-          {#if migrationSummary.success.recipes  > 0}<div><strong>{migrationSummary.success.recipes}</strong> {migrationSummary.success.recipes === 1 ? 'recipe' : 'recipes'}</div>{/if}
-          {#if migrationSummary.success.diary    > 0}<div><strong>{migrationSummary.success.diary}</strong> diary {migrationSummary.success.diary === 1 ? 'day' : 'days'}</div>{/if}
-          {#if migrationSummary.success.settings > 0}<div><strong>{migrationSummary.success.settings}</strong> settings</div>{/if}
+          {#if migrationSummary.success.foods    > 0}<div><strong>{migrationSummary.success.foods}</strong> {$_('ui_settings_services.server.count_foods', { values: { count: migrationSummary.success.foods } })}</div>{/if}
+          {#if migrationSummary.success.meals    > 0}<div><strong>{migrationSummary.success.meals}</strong> {$_('ui_settings_services.server.count_meals', { values: { count: migrationSummary.success.meals } })}</div>{/if}
+          {#if migrationSummary.success.recipes  > 0}<div><strong>{migrationSummary.success.recipes}</strong> {$_('ui_settings_services.server.count_recipes', { values: { count: migrationSummary.success.recipes } })}</div>{/if}
+          {#if migrationSummary.success.diary    > 0}<div><strong>{migrationSummary.success.diary}</strong> {$_('ui_settings_services.server.count_diary_days', { values: { count: migrationSummary.success.diary } })}</div>{/if}
+          {#if migrationSummary.success.settings > 0}<div><strong>{migrationSummary.success.settings}</strong> {$_('ui_settings_services.server.count_settings', { values: { count: migrationSummary.success.settings } })}</div>{/if}
         </div>
       </div>
       {#if migrationSummary.errors.length > 0}
         <div style="margin:0 0 14px">
           <div class="merge-counts-title" style="color:var(--danger,#e57373)">
-            {migrationSummary.errors.length} {migrationSummary.errors.length === 1 ? 'error' : 'errors'}
-            {#if migrationSummary.errors.length > 5}(showing first 5){/if}
+            {$_('ui_settings_services.server.error_count', { values: { count: migrationSummary.errors.length } })}
+            {#if migrationSummary.errors.length > 5}{$_('ui_settings_services.server.showing_first_five')}{/if}
           </div>
           <ul style="font-size:12px;color:var(--text-3);padding-left:18px;margin:6px 0 0;line-height:1.5">
             {#each migrationSummary.errors.slice(0, 5) as err}

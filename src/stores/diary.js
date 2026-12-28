@@ -5,6 +5,20 @@ import { localDateStr, DB } from '../lib/db.js';
 import { resolveAssetUrl, isNative } from '../lib/platform.js';
 import { itemSourceRef } from '../lib/item-source.js';
 
+// Client-authored diary errors can be shown in toasts, so localize them at
+// call time. Raw server error messages are passed through elsewhere.
+async function _say(key, fallback) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t && t(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function todayStr() {
   return localDateStr();
 }
@@ -334,7 +348,7 @@ export async function addDiaryItem(foodItem, meal, date) {
  *  separately per the `quickCaloriesDisplay` setting. */
 export async function addQuickCalories({ kcal, name, meal, date, proteins, carbohydrates, fat } = {}) {
   const calories = Math.max(0, Math.round(Number(kcal) || 0));
-  if (!calories) throw new Error('Quick Calories requires a positive kcal value.');
+  if (!calories) throw new Error(await _say('ui_js.diary.quick_calories_positive', 'Quick Calories requires a positive kcal value.'));
   const nutrition = { calories };
   // Optional macros — only include when a positive numeric value was supplied.
   // Round to 1 decimal place to match the rest of the diary's macro storage.

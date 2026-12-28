@@ -30,7 +30,7 @@
   import {
     NUTRIMENTS, DEFAULT_VISIBLE_NUTRIMENT_IDS,
     dvPercent, isDerived,
-    energyLabel, energyUnitSuffix,
+    energyUnitSuffix,
     Nutrition,
   } from '../../lib/nutrition.js';
   import { visibleNutriments, energyUnit } from '../../stores/settings.js';
@@ -69,7 +69,9 @@
   $: caloriesValDisplay = caloriesNut
     ? Nutrition.displayEnergy(nutrition[caloriesNut.id], $energyUnit).value : null;
   $: caloriesUnitLabel = energyUnitSuffix($energyUnit);
-  $: caloriesRowLabel = energyLabel($energyUnit);
+  $: caloriesRowLabel = $energyUnit === 'kJ'
+    ? $_('settings.regional.energy')
+    : $_('nutriments.calories');
   $: bodyRows = rows.filter(r => r.id !== 'calories');
 
   // Macros (incl. their sub-rows) go above the thick rule; vitamins +
@@ -107,7 +109,7 @@
   <div class="title">{$_('nutrition_facts.title')}</div>
 
   {#if servingsPerContainer}
-    <div class="serving-line">{servingsPerContainer} servings per container</div>
+    <div class="serving-line">{$_('ui_food_editor.facts.servings_per_container', { values: { count: servingsPerContainer } })}</div>
   {/if}
   <div class="serving-line">
     <strong>{$_('nutrition_facts.serving_size')}</strong>
@@ -115,11 +117,11 @@
       {#if servingDescription}
         {servingDescription}
       {:else if yieldText}
-        1 of {servings || '?'} ({yieldText})
+        {$_('ui_food_editor.facts.one_of_yield', { values: { count: servings || '?', yield: yieldText } })}
       {:else if servings}
-        1 of {servings}
+        {$_('ui_food_editor.facts.one_of', { values: { count: servings } })}
       {:else}
-        per serving
+        {$_('foods.detail.per_serving')}
       {/if}
     </span>
   </div>
@@ -137,7 +139,7 @@
     <div class="rule mid"></div>
   {/if}
 
-  <div class="dv-header">% Daily Value*</div>
+  <div class="dv-header">{$_('ui_food_editor.facts.daily_value_header')}</div>
 
   {#each macroRows as nut (nut.id)}
     {@const v = nutrition[nut.id]}
@@ -150,14 +152,14 @@
         {#if nut.id === 'added-sugars'}
           <!-- FDA format: "Includes <qty> Added Sugars". Qty is
                embedded between "Includes" and the label. -->
-          <span class="row-name">Includes {fmt(v, nut.unit)} {nut.label}</span>
+          <span class="row-name">{$_('ui_food_editor.facts.includes', { values: { amount: fmt(v, nut.unit), label: $_(`nutriments.${nut.id}`) } })}</span>
         {:else}
-          <span class="row-name">{nut.label}</span>
+          <span class="row-name">{$_(`nutriments.${nut.id}`)}</span>
           <span class="row-value">{fmt(v, nut.unit)}</span>
         {/if}
         {#if derived}
           <span class="derived material-symbols-rounded"
-            title="Derived from {nut.id === 'sodium' ? 'salt' : 'sodium'}">calculate</span>
+            title={$_('ui_food_editor.facts.derived_from', { values: { nutrient: $_(`nutriments.${nut.id === 'sodium' ? 'salt' : 'sodium'}`) } })}>calculate</span>
         {/if}
       </span>
       <span class="row-dv">{dv != null ? `${dv}%` : ''}</span>
@@ -171,7 +173,7 @@
       {@const dv = dvPercent(nut, v)}
       <div class="row vmin" class:no-bottom={i === vitMinRows.length - 1}>
         <span class="row-label">
-          <span class="row-name">{nut.label}</span>
+          <span class="row-name">{$_(`nutriments.${nut.id}`)}</span>
           <span class="row-value">{fmt(v, nut.unit)}</span>
         </span>
         <span class="row-dv">{dv != null ? `${dv}%` : ''}</span>
@@ -180,11 +182,7 @@
   {/if}
 
   <div class="rule thick"></div>
-  <p class="footnote">
-    * The % Daily Value (DV) tells you how much a nutrient in a serving
-    of food contributes to a daily diet. 2,000 calories a day is used
-    for general nutrition advice.
-  </p>
+  <p class="footnote">{$_('ui_food_editor.facts.footnote')}</p>
 </div>
 {/if}
 

@@ -599,35 +599,62 @@
           const left = [];
           for (const { it } of mealItems) {
             const name = String(it?.name || '').trim();
-            if (!name) { left.push({ name: '(unnamed)', reason: 'no name' }); continue; }
+            if (!name) { left.push({ name: '(unnamed)', reason: 'no name', code: 'no_name' }); continue; }
             let hits = [];
             try { hits = await USDA.searchByName(name, 1, usdaKey); } catch {}
             const picked = pickConfidentUsdaMatch(name, hits);
-            if (!picked) { left.push({ name, reason: 'no confident USDA match' }); continue; }
+            if (!picked) { left.push({ name, reason: 'no confident USDA match', code: 'no_match' }); continue; }
             let match = picked;
             if (match._fdcId != null) {
               const full = await USDA.getByFdcId(String(match._fdcId), usdaKey).catch(() => null);
-              if (!full) { left.push({ name, usda_name: match.name, reason: 'USDA details could not be loaded' }); continue; }
+              if (!full) { left.push({ name, usda_name: match.name, reason: 'USDA details could not be loaded', code: 'details_unavailable' }); continue; }
               match = full;
             }
             const conv = amountInUsdaUnit(it, match);
-            if (!conv) { left.push({ name, usda_name: match.name, reason: 'amount in ' + (it.unit || 'g') + ' cannot be converted to ' + (match.unit || 'g') }); continue; }
-            if (!it.uuid) { left.push({ name, reason: 'missing item id' }); continue; }
+            if (!conv) {
+              const fromUnit = it.unit || 'g';
+              const toUnit = match.unit || 'g';
+              left.push({ name, usda_name: match.name, reason: 'amount in ' + fromUnit + ' cannot be converted to ' + toUnit, code: 'unit_mismatch', fromUnit, toUnit });
+              continue;
+            }
+            if (!it.uuid) { left.push({ name, reason: 'missing item id', code: 'missing_id' }); continue; }
             planned.push({ old: it, match, amount: conv.amount, unit: conv.unit });
           }
 
           const fmtLeft = () => left.map(x => `- ${x.name}: ${x.reason}${x.usda_name ? ' (' + x.usda_name + ')' : ''}`);
+          const fmtLeftDialog = () => left.map(x => {
+            let reason;
+            switch (x.code) {
+              case 'no_name': reason = $_('ui_trace.usda_confirm.reason.no_name'); break;
+              case 'no_match': reason = $_('ui_trace.usda_confirm.reason.no_match'); break;
+              case 'details_unavailable': reason = $_('ui_trace.usda_confirm.reason.details_unavailable'); break;
+              case 'unit_mismatch': reason = $_('ui_trace.usda_confirm.reason.unit_mismatch', { values: { from: x.fromUnit, to: x.toUnit } }); break;
+              case 'missing_id': reason = $_('ui_trace.usda_confirm.reason.missing_id'); break;
+              default: reason = x.reason;
+            }
+            const displayName = x.name + (x.usda_name ? ' (' + x.usda_name + ')' : '');
+            return $_('ui_trace.usda_confirm.left_item', { values: { name: displayName, reason } });
+          });
           if (!planned.length) {
             return { ok: true, date, meal: mealIdx, meal_name: mealName, replaced: [], left: fmtLeft(),
               message: 'No confident USDA matches with convertible amounts; nothing was changed.' };
           }
 
           const kcal = m => Math.round(Number(m.nutrition?.calories) || 0);
-          const message = `Replace these ${mealName} items (${date}) with USDA foods?\n\n`
-            + planned.map(p => `- ${p.old.name} → ${p.match.name} [${p.match.dataType || 'unknown'}, ${kcal(p.match)} kcal/100${p.match.unit || 'g'}], amount ${p.amount} ${p.unit}`).join('\n')
-            + (left.length ? `\n\nLeft unchanged:\n${fmtLeft().join('\n')}` : '');
-          const confirmed = await confirmDialog({ title: 'Replace with USDA foods', message,
-            confirmText: 'Replace', cancelText: 'Cancel', dangerous: true });
+          const message = $_('ui_trace.usda_confirm.question', { values: { meal: mealName, date } })
+            + '\n\n'
+            + planned.map(p => $_('ui_trace.usda_confirm.line', { values: {
+                old: p.old.name,
+                new: p.match.name,
+                type: p.match.dataType || $_('ui_trace.usda_confirm.unknown_type'),
+                kcal: kcal(p.match),
+                unit: p.match.unit || 'g',
+                amount: p.amount,
+                amountUnit: p.unit,
+              } })).join('\n')
+            + (left.length ? '\n\n' + $_('ui_trace.usda_confirm.left_unchanged', { values: { items: fmtLeftDialog().join('\n') } }) : '');
+          const confirmed = await confirmDialog({ title: $_('ui_trace.usda_confirm.title'), message,
+            confirmText: $_('ui_trace.usda_confirm.replace'), cancelText: $_('common.cancel'), dangerous: true });
           if (!confirmed) return { cancelled: true, date, meal: mealIdx, meal_name: mealName };
 
           try {
@@ -744,7 +771,7 @@
             return { error: 'nutrition.calories must be a positive number.' };
           }
           const mealIdx = args?.meal != null ? Math.max(0, Math.min(3, Math.round(Number(args.meal)))) : 3;
-          const name = typeof args?.name === 'string' ? args.name.trim().slice(0, 60) : 'Estimated meal';
+          const name = (typeof args?.name === 'string' ? args.name.trim().slice(0, 60) : '') || 'Quick Calories';
           const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
           const servingSize  = typeof args?.serving_size === 'string' ? args.serving_size.trim().slice(0, 80) : '';
           const sgRaw = Number(args?.serving_grams);
@@ -1078,7 +1105,7 @@
           const req = await SpeechRecognition.requestPermissions();
           if (req.speechRecognition !== 'granted') {
             recordingMode = false;
-            showError('Microphone permission denied — Smart Log voice needs mic access');
+            showError($_('ui_trace.voice.mic_permission_denied'));
             return;
           }
         }
@@ -1090,7 +1117,7 @@
           maxResults: 1,
           partialResults: false,
           popup: false,
-          prompt: 'Tell me what you ate',
+          prompt: $_('ui_trace.voice.prompt'),
         }).then(async (result) => {
           // Result returns when stop() is called OR speech ends naturally.
           // Skip processing if the user cancelled by sliding off the FAB.
@@ -1099,16 +1126,16 @@
           if (transcript) {
             await _processTranscript(transcript);
           } else {
-            showError("Didn't catch that — try again");
+            showError($_('ui_trace.voice.not_recognized'));
           }
         }).catch((e) => {
           console.warn('[trace-hold] native voice failed:', e?.message);
-          showError('Voice recognition failed: ' + (e?.message || 'unknown error'));
+          showError($_('ui_trace.voice.recognition_failed', { values: { error: e?.message || $_('ui_trace.unknown_error') } }));
         });
       } catch (e) {
         console.warn('[trace-hold] plugin unavailable:', e?.message);
         recordingMode = false;
-        showError('Voice plugin unavailable');
+        showError($_('ui_trace.voice.plugin_unavailable'));
       }
     } else {
       // PWA: Web Speech API
@@ -1129,12 +1156,12 @@
           if (transcript) {
             await _processTranscript(transcript);
           } else {
-            showError("Didn't catch that — try again");
+            showError($_('ui_trace.voice.not_recognized'));
           }
         };
         rec.onerror = (e) => {
           console.warn('[trace-hold] web voice error:', e.error);
-          if (_commitNextTranscript) showError('Voice error: ' + (e.error || 'unknown'));
+          if (_commitNextTranscript) showError($_('ui_trace.voice.error', { values: { error: e.error || $_('ui_trace.unknown_error') } }));
         };
         rec.onend = () => {
           // Fired even on success — but if we never got a result and
@@ -1180,7 +1207,7 @@
 
   async function _processTranscript(text) {
     if (!text || !text.trim()) {
-      showError("Didn't catch that — try again");
+      showError($_('ui_trace.voice.not_recognized'));
       return;
     }
     smartLogText = text;
@@ -1192,7 +1219,7 @@
       const parsed = await parseInput(text, names || ['Breakfast','Lunch','Dinner','Snacks']);
       if (!parsed.items || parsed.items.length === 0) {
         console.warn('[trace-hold] no items parsed from:', text);
-        showError(`Couldn't find any food in "${text}"`);
+        showError($_('ui_trace.voice.food_not_found', { values: { text } }));
         return;
       }
       const matches = await matchItems(parsed.items);
@@ -1201,7 +1228,7 @@
       showSmartLog = true;
     } catch (e) {
       console.error('[trace-hold] parse failed:', e);
-      showError('Smart Log parse failed: ' + (e.message || 'unknown error'));
+      showError($_('ui_trace.voice.smart_log_parse_failed', { values: { error: e.message || $_('ui_trace.unknown_error') } }));
     }
   }
 
@@ -1740,11 +1767,11 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     // OpenAI-compatible endpoints (Ollama etc.) don't need an API key —
     // skip the key gate for that provider only.
     if (!aiEnvLocked && !key && provider !== 'oai-compat') {
-      showError('Add your API key in Settings → AI Assistant'); return;
+      showError($_('ui_trace.chat.api_key_missing')); return;
     }
 
     const image = attachedImage;
-    const userMsg = { role: 'user', content: content || '(image)', time: fmtTime(), image: image?.preview };
+    const userMsg = { role: 'user', content: content || $_('ui_trace.chat.image_only'), time: fmtTime(), image: image?.preview };
     messages = [...messages, userMsg];
     input    = '';
     attachedImage = null;
@@ -1767,7 +1794,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     _scrollBottom();
 
     // Persist user message to server (best-effort)
-    NtApi.post('/api/ai/history', { role: 'user', content: content || '(image attached)' }).catch(() => {});
+    NtApi.post('/api/ai/history', { role: 'user', content: content || $_('ui_trace.chat.image_attached') }).catch(() => {});
 
     try {
       const ctx          = await buildContext();
@@ -1789,7 +1816,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
         const imgProvider = (aiEnvLocked || provider === 'oai-compat') ? 'openai' : provider;
         apiMessages[lastIdx] = _buildImageMessage(imgProvider, content || 'What is this?', image);
       }
-      const onToolCall = (toolName) => { _toolStatus = `Fetching ${toolName.replace(/_/g, ' ')}…`; };
+      const onToolCall = (toolName) => { _toolStatus = $_('ui_trace.chat.tool_status', { values: { tool: toolName.replace(/_/g, ' ') } }); };
       // Photo turn: REMOVE the silent-write quick-calories tool. A meal
       // photo logs through log_food per visible component so each one gets
       // full database nutrition; propose_food remains for save/review paths
@@ -1825,7 +1852,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       NtApi.post('/api/ai/history', { role: 'assistant', content: reply }).catch(() => {});
       if (!panelOpen) hasUnread = true;
     } catch (e) {
-      showError(e.message || 'AI request failed');
+      showError(e.message || $_('ui_trace.chat.ai_request_failed'));
     } finally {
       loading = false;
       _toolStatus = '';
@@ -1920,7 +1947,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     const p = _pendingProposal;
     const kcal = Math.max(0, Math.round(Number(p.nutrition?.calories) || 0));
     if (!kcal) {
-      showError('Cannot log: estimated calories is 0.');
+      showError($_('ui_trace.quick_calories.cannot_log_zero'));
       return;
     }
     const optMacro = v => {
@@ -2066,9 +2093,9 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       style={fabPos ? `left:${fabPos.x + 30}px; top:${fabPos.y - 44}px; right:auto; transform:translateX(-50%);` : ''}
     >
       {#if cancelPreview}
-        ✕ Release to cancel
+        ✕ {$_('trace.fab.release_to_cancel')}
       {:else}
-        ● Listening… release to log
+        ● {$_('ui_trace.fab.listening_release')}
       {/if}
     </div>
   {/if}
@@ -2102,7 +2129,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
           </div>
           <div>
             <div class="ai-header-name">{assistantName}</div>
-            <div class="ai-header-sub">Your AI Health & Nutrition Coach</div>
+            <div class="ai-header-sub">{$_('ui_trace.header.subtitle')}</div>
           </div>
         </div>
         <div class="ai-header-actions">
@@ -2140,20 +2167,20 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
             <div class="ai-welcome-avatar">
               <TraceFace size={48} />
             </div>
-            <p class="ai-welcome-name">Hi, I'm {assistantName}!</p>
-            <p class="ai-welcome-desc">Ask me anything — nutrition, sleep, activity, recovery, hydration, body composition. I have access to all your data from today.</p>
+            <p class="ai-welcome-name">{$_('ui_trace.welcome.greeting', { values: { name: assistantName } })}</p>
+            <p class="ai-welcome-desc">{$_('ui_trace.welcome.description')}</p>
             <div class="ai-quick-chips">
-              <button class="ai-chip" on:click={() => quickAsk("How am I doing today?")}>
-                How am I doing today?
+              <button class="ai-chip" on:click={() => quickAsk($_('ui_trace.welcome.chip_today'))}>
+                {$_('ui_trace.welcome.chip_today')}
               </button>
-              <button class="ai-chip" on:click={() => quickAsk("What should I eat for my next meal?")}>
-                Meal suggestion
+              <button class="ai-chip" on:click={() => quickAsk($_('ui_trace.welcome.chip_meal_prompt'))}>
+                {$_('ui_trace.welcome.chip_meal')}
               </button>
-              <button class="ai-chip" on:click={() => quickAsk("How was my sleep and recovery?")}>
-                Sleep & recovery
+              <button class="ai-chip" on:click={() => quickAsk($_('ui_trace.welcome.chip_sleep_prompt'))}>
+                {$_('ui_trace.welcome.chip_sleep')}
               </button>
-              <button class="ai-chip" on:click={() => quickAsk("Am I on track with my goals?")}>
-                Goal progress
+              <button class="ai-chip" on:click={() => quickAsk($_('ui_trace.welcome.chip_goals_prompt'))}>
+                {$_('ui_trace.welcome.chip_goals')}
               </button>
             </div>
           </div>
@@ -2176,7 +2203,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
               {/if}
               <div class="ai-msg-body">
                 {#if msg.image}
-                  <img src={msg.image} alt="Attached" class="ai-msg-image" />
+                  <img src={msg.image} alt={$_('ui_trace.chat.attached_alt')} class="ai-msg-image" />
                 {/if}
                 <div class="ai-bubble">{msg.content}</div>
                 {#if msg.time}
@@ -2201,7 +2228,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
               <div class="ai-msg-body" style="width:100%">
                 {#if !_proposalCommitted}
                   <div class="proposal-header">
-                    <div class="proposal-name">{_pendingProposal.name}</div>
+                    <div class="proposal-name">{_pendingProposal.name === 'Quick Calories' ? $_('diary.quick_calories.default_name') : _pendingProposal.name}</div>
                     {#if _pendingProposal.serving_grams || _pendingProposal.serving_size}
                       <div class="proposal-serving">
                         {#if _pendingProposal.serving_grams}
@@ -2214,11 +2241,11 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
                   </div>
                   <NutritionFactsBox
                     nutrition={_pendingProposal.nutrition}
-                    servingDescription={_pendingProposal.serving_grams ? `${_pendingProposal.serving_grams} g${_pendingProposal.serving_size ? ' (' + _pendingProposal.serving_size + ')' : ''}` : (_pendingProposal.serving_size || 'per serving')}
+                    servingDescription={_pendingProposal.serving_grams ? `${_pendingProposal.serving_grams} g${_pendingProposal.serving_size ? ' (' + _pendingProposal.serving_size + ')' : ''}` : (_pendingProposal.serving_size || $_('foods.detail.per_serving'))}
                     forceShowAll={true} />
                   <div class="proposal-meal-picker">
                     <label>
-                      Meal
+                      {$_('ui_trace.food_card.meal')}
                       <select bind:value={_pendingProposal.meal}>
                         {#each (mealNames.get() || ['Breakfast','Lunch','Dinner','Snacks']) as mn, mi}
                           <option value={mi}>{mn}</option>
@@ -2228,17 +2255,20 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
                   </div>
                   <div class="proposal-actions">
                     <button class="btn btn-secondary btn-sm" on:click={_discardProposal}>
-                      Discard
+                      {$_('meal_editor.draft_discard')}
                     </button>
                     <button class="btn btn-primary btn-sm" on:click={_commitProposal}>
                       <span class="material-symbols-rounded" style="font-size:16px">add</span>
-                      Add to Diary
+                      {$_('diary.activity.add_to_diary')}
                     </button>
                   </div>
                 {:else}
                   <div class="proposal-committed">
                     <span class="material-symbols-rounded" style="font-size:18px;color:var(--accent)">check_circle</span>
-                    Logged {_proposalCommittedKcal} kcal to {(mealNames.get() || ['Breakfast','Lunch','Dinner','Snacks'])[_pendingProposal.meal] || 'meal'}
+                    {$_('ui_trace.quick_calories.logged', { values: {
+                      kcal: _proposalCommittedKcal,
+                      meal: (mealNames.get() || ['Breakfast','Lunch','Dinner','Snacks'])[_pendingProposal.meal] || $_('ui_trace.meal_fallback'),
+                    } })}
                   </div>
                 {/if}
               </div>
@@ -2260,7 +2290,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
                       {_pendingFoodProposal.name}{#if _pendingFoodProposal.brand} <span class="proposal-brand">— {_pendingFoodProposal.brand}</span>{/if}
                     </div>
                     <div class="proposal-serving">
-                      Per {_pendingFoodProposal.portion} {_pendingFoodProposal.unit}
+                      {$_('ui_trace.food_card.per_serving', { values: { portion: _pendingFoodProposal.portion, unit: _pendingFoodProposal.unit } })}
                     </div>
                   </div>
                   <NutritionFactsBox
@@ -2280,25 +2310,28 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
                   </div>
                   <div class="proposal-actions proposal-actions-wide">
                     <button class="btn btn-secondary btn-sm" on:click={_discardFoodProposal}>
-                      Discard
+                      {$_('food_editor.draft_discard')}
                     </button>
                     <button class="btn btn-secondary btn-sm" on:click={_commitFoodCatalogOnly}>
                       <span class="material-symbols-rounded" style="font-size:16px">bookmark_add</span>
-                      Save to Foods
+                      {$_('ui_trace.food_card.save_to_foods')}
                     </button>
                     <button class="btn btn-primary btn-sm" on:click={_commitFoodAndLog}
                       disabled={_foodProposalCommittedMealIdx == null}>
                       <span class="material-symbols-rounded" style="font-size:16px">add</span>
-                      Save & Add to Diary
+                      {$_('ui_trace.food_card.save_and_add')}
                     </button>
                   </div>
                 {:else}
                   <div class="proposal-committed">
                     <span class="material-symbols-rounded" style="font-size:18px;color:var(--accent)">check_circle</span>
                     {#if _foodProposalCommittedKind === 'logged'}
-                      Saved {_pendingFoodProposal.name} to your foods + logged to {(mealNames.get() || ['Breakfast','Lunch','Dinner','Snacks'])[_foodProposalCommittedMealIdx] || 'meal'}
+                      {$_('ui_trace.food_card.saved_and_logged', { values: {
+                        name: _pendingFoodProposal.name,
+                        meal: (mealNames.get() || ['Breakfast','Lunch','Dinner','Snacks'])[_foodProposalCommittedMealIdx] || $_('ui_trace.meal_fallback'),
+                      } })}
                     {:else}
-                      Saved {_pendingFoodProposal.name} to your food catalog
+                      {$_('ui_trace.food_card.saved_catalog', { values: { name: _pendingFoodProposal.name } })}
                     {/if}
                   </div>
                 {/if}
@@ -2332,7 +2365,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       <!-- Input bar -->
       {#if attachedImage}
         <div class="ai-image-preview">
-          <img src={attachedImage.preview} alt="Attached" />
+          <img src={attachedImage.preview} alt={$_('ui_trace.chat.attached_alt')} />
           <button class="ai-image-remove" on:click={_removeImage}>
             <span class="material-symbols-rounded" style="font-size:16px">close</span>
           </button>

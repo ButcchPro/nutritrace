@@ -86,7 +86,7 @@
     try {
       const { notify } = await import('../../lib/notifications.js');
       const hours = ((_active.goal_hours) || 16).toFixed(1);
-      await notify('fastingNotifyOnGoal', 'Fast goal reached', `You've hit your ${hours}h fast goal.`, 5);
+      await notify('fastingNotifyOnGoal', $_('ui_diary_widgets.fasting.goal_reached_title'), $_('ui_diary_widgets.fasting.goal_reached_body', { values: { hours } }), 5);
     } catch {}
   }
 
@@ -119,8 +119,8 @@
     const diffDays = Math.round((target - today) / 86400000);
     const time = _fmtTime(d);
     if (diffDays === 0) return time;
-    if (diffDays === 1) return `Tomorrow ${time}`;
-    if (diffDays === -1) return `Yesterday ${time}`;
+    if (diffDays === 1) return $_('ui_diary_widgets.fasting.tomorrow_at', { values: { time } });
+    if (diffDays === -1) return $_('ui_diary_widgets.fasting.yesterday_at', { values: { time } });
     // Beyond ±1 day, render the date in the user's chosen format.
     const fmt = $dateFormat || 'natural';
     const m  = String(d.getMonth() + 1).padStart(2, '0');
@@ -136,17 +136,17 @@
 
   function _fmtAgo(ms) {
     const min = Math.floor(ms / 60000);
-    if (min < 60) return min <= 1 ? 'just now' : `${min}m ago`;
+    if (min < 60) return min <= 1 ? $_('ui_diary_widgets.fasting.ago.just_now') : $_('ui_diary_widgets.fasting.ago.minutes', { values: { count: min } });
     const h = Math.floor(min / 60);
-    if (h < 24) return `${h}h ago`;
+    if (h < 24) return $_('ui_diary_widgets.fasting.ago.hours', { values: { count: h } });
     const d = Math.floor(h / 24);
-    return d === 1 ? 'yesterday' : `${d}d ago`;
+    return d === 1 ? $_('ui_diary_widgets.fasting.ago.yesterday') : $_('ui_diary_widgets.fasting.ago.days', { values: { count: d } });
   }
 
   async function _onStart() {
     const hrs = _showCustom ? parseDecimal(_customHours) : _selectedHours;
     if (!Number.isFinite(hrs) || hrs <= 0) {
-      showError('Enter a goal between 1 and 168 hours.');
+      showError($_('ui_diary_widgets.fasting.error_goal_range'));
       return;
     }
     fastingDefaultHours.set(hrs);
@@ -157,9 +157,10 @@
 
   async function _onEnd() {
     const ok = await confirmDialog({
-      title: 'End your fast?',
-      message: `You've been fasting for ${_fmtElapsed($elapsedMs)}.`,
-      confirmText: 'End Fast',
+      title: $_('ui_diary_widgets.fasting.end_confirm_title'),
+      message: $_('ui_diary_widgets.fasting.end_confirm_message', { values: { duration: _fmtElapsed($elapsedMs) } }),
+      confirmText: $_('fasting.end_fast'),
+      cancelText: $_('fasting.cancel'),
     });
     if (!ok) return;
     await endFast();
@@ -168,14 +169,14 @@
   function _saveCustomPreset() {
     const hrs = parseDecimal(_customHours);
     if (!Number.isFinite(hrs) || hrs <= 0 || hrs > 168) {
-      showError('Enter a valid goal between 1 and 168 hours.');
+      showError($_('ui_diary_widgets.fasting.error_goal_invalid'));
       return;
     }
     const name = (_customName || `${hrs}h`).trim().slice(0, 20);
     const next = [...($fastingCustomPresets || []), { name, hours: hrs }].slice(-3);
     fastingCustomPresets.set(next);
     _customName = '';
-    showSuccess(`Saved "${name}" as a preset`);
+    showSuccess($_('ui_diary_widgets.fasting.preset_saved', { values: { name } }));
   }
 
   async function _removeCustomPreset(idx) {
@@ -198,17 +199,17 @@
     const [yy, mm, dd] = _editStartDate.split('-').map(n => parseInt(n));
     const [hh, mi]     = _editStartTime.split(':').map(n => parseInt(n));
     const newStart = new Date(yy, mm - 1, dd, hh, mi, 0, 0);
-    if (isNaN(newStart.getTime())) { showError('Invalid date/time'); return; }
-    if (newStart.getTime() > Date.now()) { showError('Start time can\'t be in the future'); return; }
+    if (isNaN(newStart.getTime())) { showError($_('ui_diary_widgets.fasting.error_invalid_datetime')); return; }
+    if (newStart.getTime() > Date.now()) { showError($_('ui_diary_widgets.fasting.error_start_future')); return; }
     if (newStart.getTime() < Date.now() - 7 * 24 * 3600 * 1000) {
-      showError('Start time too far in the past (max 7 days ago)'); return;
+      showError($_('ui_diary_widgets.fasting.error_start_too_old')); return;
     }
     try {
       await NtApi.patch(`/api/fasts/${_active.id}`, { start_at: newStart.toISOString() });
       await loadFasting();
       _editingStart = false;
-      showSuccess('Start time updated');
-    } catch (e) { showError(e?.message || 'Could not update'); }
+      showSuccess($_('ui_diary_widgets.fasting.start_updated'));
+    } catch (e) { showError(e?.message || $_('ui_diary_widgets.fasting.error_update')); }
   }
 </script>
 
@@ -221,7 +222,9 @@
         <div class="fast-idle-title">{$_('fasting.start_fasting')}</div>
         {#if _lastFast}
           <div class="fast-last-hint">
-            Last fast: <strong>{_lastFastDuration.toFixed(1)}h</strong> · ended {_lastFastAgo}
+            {$_('ui_diary_widgets.fasting.last_fast_label')}
+            <strong>{_lastFastDuration.toFixed(1)}h</strong>
+            {$_('ui_diary_widgets.fasting.last_fast_ended', { values: { ago: _lastFastAgo } })}
           </div>
         {/if}
         <div class="fast-idle-presets">
@@ -236,29 +239,34 @@
               class:active={!_showCustom && _selectedHours === p.hours}
               on:click={() => { _showCustom = false; _selectedHours = p.hours; }}
               on:contextmenu|preventDefault={async () => {
-                if (await confirmDialog({ title: `Remove "${p.name}"?`, confirmText: 'Remove', dangerous: true })) {
+                if (await confirmDialog({
+                  title: $_('ui_diary_widgets.fasting.preset_remove_title', { values: { name: p.name } }),
+                  confirmText: $_('ui_diary_widgets.common.remove'),
+                  cancelText: $_('common.cancel'),
+                  dangerous: true,
+                })) {
                   _removeCustomPreset(i);
                 }
               }}
-              title="Long-press to remove">
+              title={$_('ui_diary_widgets.fasting.long_press_remove')}>
               {p.name}
             </button>
           {/each}
           <button class="fast-preset" class:active={_showCustom}
             on:click={() => { _showCustom = true; if (!_customHours) _customHours = String(_selectedHours); }}>
-            Custom
+            {$_('ui_diary_widgets.fasting.custom')}
           </button>
         </div>
         {#if _showCustom}
           <div class="fast-custom" transition:slide={{ duration: 140 }}>
             <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={_customHours}
               placeholder={$_('fasting.hours_ph')} />
-            <span class="fast-custom-suffix">hours</span>
+            <span class="fast-custom-suffix">{$_('ui_diary_widgets.fasting.hours_suffix')}</span>
             {#if ($fastingCustomPresets || []).length < 3}
               <input class="input fast-custom-name" type="text" maxlength="20"
                 placeholder={$_('fasting.name_ph')} bind:value={_customName} />
               <button class="btn-icon fast-custom-save" on:click={_saveCustomPreset}
-                title="Save as preset" aria-label="Save as preset">
+                title={$_('ui_diary_widgets.fasting.save_as_preset')} aria-label={$_('ui_diary_widgets.fasting.save_as_preset')}>
                 <span class="material-symbols-rounded">bookmark_add</span>
               </button>
             {/if}
@@ -274,15 +282,15 @@
         <span class="material-symbols-rounded fast-icon">{_reached ? 'check_circle' : 'timer'}</span>
         <div class="fast-active-main">
           <div class="fast-active-title">
-            {_reached ? 'Goal Reached' : 'Fasting'} · <strong>{_fmtElapsed($elapsedMs)}</strong>
+            {_reached ? $_('ui_diary_widgets.fasting.state_goal_reached') : $_('ui_diary_widgets.fasting.state_fasting')} · <strong>{_fmtElapsed($elapsedMs)}</strong>
           </div>
           <div class="fast-active-meta">
             <button class="fast-edit-start" on:click={_openEditStart}
-              title="Edit start time" aria-label="Edit start time">
-              Started: {_fmtDateTime(_startedAt)}
+              title={$_('ui_diary_widgets.fasting.edit_start_time')} aria-label={$_('ui_diary_widgets.fasting.edit_start_time')}>
+              {$_('ui_diary_widgets.fasting.started_at', { values: { when: _fmtDateTime(_startedAt) } })}
               <span class="material-symbols-rounded">edit</span>
             </button>
-            · Goal: {_active.goal_hours}h · Target: {_fmtDateTime(_targetEnd)}
+            {$_('ui_diary_widgets.fasting.active_meta', { values: { hours: _active.goal_hours, target: _fmtDateTime(_targetEnd) } })}
           </div>
         </div>
         <button class="btn btn-secondary fast-end-btn" on:click={_onEnd}>{$_('fasting.end_fast')}</button>
@@ -298,7 +306,7 @@
           </div>
           <div class="fast-edit-actions">
             <button class="btn btn-secondary" on:click={() => _editingStart = false}>{$_('fasting.cancel')}</button>
-            <button class="btn btn-primary" on:click={_saveEditStart}>Save</button>
+            <button class="btn btn-primary" on:click={_saveEditStart}>{$_('common.save')}</button>
           </div>
         </div>
       {/if}

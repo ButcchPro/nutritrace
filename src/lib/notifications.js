@@ -9,6 +9,20 @@ import { settingPrefix } from './setting-key.js';
 import { isNative, resolveAssetUrl } from './platform.js';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
+// Build notification copy at scheduling/send time in the current locale.
+// Fall back to the English source if svelte-i18n has not loaded yet.
+async function _say(key, fallback, values) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // Verbose notification logs gated on dev OR opt-in verbose mode
 // (Settings → Diagnostics → Verbose diagnostic logging).
 const _dlog = import.meta.env.DEV
@@ -37,7 +51,7 @@ async function _ensureChannel() {
     await LN.createChannel({
       id: 'nutritrace',
       name: 'NutriTrace',
-      description: 'NutriTrace notifications',
+      description: await _say('ui_js.notifications.channel_description', 'NutriTrace notifications'),
       importance: 4, // HIGH
       visibility: 1, // PUBLIC
       sound: 'default',
@@ -61,8 +75,8 @@ async function _ensureUpdateChannel() {
   try {
     await LN.createChannel({
       id: 'nutritrace-updates',
-      name: 'App updates',
-      description: 'Notifies you when a new app version is available.',
+      name: await _say('ui_js.notifications.update_channel_name', 'App updates'),
+      description: await _say('ui_js.notifications.update_channel_description', 'Notifies you when a new app version is available.'),
       importance: 2, // LOW: no sound, no vibration, no heads-up
       visibility: 1, // PUBLIC
     });
@@ -151,6 +165,8 @@ export async function scheduleWaterReminders(intervalMin = 120) {
   const notifications = [];
   const startHour = 8, endHour = 22;
   let id = 1000;
+  const title = await _say('ui_js.notifications.water_title', '💧 Hydration Reminder');
+  const body = await _say('ui_js.notifications.water_body', 'Time to drink some water! Stay hydrated.');
   for (let min = startHour * 60; min < endHour * 60; min += intervalMin) {
     const h = Math.floor(min / 60);
     const m = min % 60;
@@ -160,8 +176,8 @@ export async function scheduleWaterReminders(intervalMin = 120) {
     if (at <= new Date()) at.setDate(at.getDate() + 1);
     notifications.push({
       id: id++,
-      title: '💧 Hydration Reminder',
-      body: 'Time to drink some water! Stay hydrated.',
+      title,
+      body,
       schedule: { at, every: 'day', allowWhileIdle: true },
     });
   }
@@ -192,18 +208,24 @@ export async function scheduleMealReminders(times = ['08:00', '12:00', '18:00'],
   await cancelMealReminders();
 
   const notifications = [];
-  times.forEach((time, i) => {
+  const title = await _say('ui_js.notifications.meal_title', '🍽️ Meal Reminder');
+  for (let i = 0; i < times.length; i++) {
+    const time = times[i];
     const [h, m] = time.split(':').map(Number);
     const at = new Date();
     at.setHours(h, m, 0, 0);
     if (at <= new Date()) at.setDate(at.getDate() + 1);
+    const mealName = mealNames[i];
+    const body = mealName
+      ? await _say('ui_js.notifications.meal_body_with_meal', `Time to log your ${mealName}!`, { meal: mealName })
+      : await _say('ui_js.notifications.meal_body_generic', 'Time to log a meal!');
     notifications.push({
       id: 2000 + i,
-      title: '🍽️ Meal Reminder',
-      body: `Time to log your ${mealNames[i] || 'meal'}!`,
+      title,
+      body,
       schedule: { at, every: 'day', allowWhileIdle: true },
     });
-  });
+  }
 
   if (notifications.length) {
     await LN.schedule({ notifications });
@@ -304,6 +326,16 @@ const GOAL_LABELS = {
   distance_km: 'Distance', calories_out: 'Calories Burned',
 };
 
+const GOAL_LABEL_KEYS = {
+  calories: 'calories', proteins: 'proteins', carbohydrates: 'carbohydrates', fat: 'fat',
+  fiber: 'fiber', sodium: 'sodium', sugars: 'sugars', 'saturated-fat': 'saturated_fat',
+  cholesterol: 'cholesterol', potassium: 'potassium', calcium: 'calcium',
+  iron: 'iron', 'vitamin-c': 'vitamin_c', 'vitamin-a': 'vitamin_a',
+  'vitamin-d': 'vitamin_d', 'epa-dha': 'epa_dha', ala: 'ala', water_ml: 'water_ml',
+  sleep_duration_min: 'sleep_duration_min', steps: 'steps', active_minutes: 'active_minutes',
+  distance_km: 'distance_km', calories_out: 'calories_out',
+};
+
 const GOAL_UNITS = {
   calories: 'kcal', proteins: 'g', carbohydrates: 'g', fat: 'g',
   fiber: 'g', sodium: 'mg', sugars: 'g', 'saturated-fat': 'g',
@@ -357,12 +389,20 @@ export async function checkGoals(goals, values) {
       _persistCelebrations();
       const serverClaimed = await _claimCelebrationServer(key);
       if (!serverClaimed) { _dlog(`[notifications] ${key} already celebrated on another device`); continue; }
-      const label = GOAL_LABELS[key] || key;
+      const fallbackLabel = GOAL_LABELS[key] || key;
+      const labelKey = GOAL_LABEL_KEYS[key];
+      const label = labelKey
+        ? await _say('ui_js.notifications.goal_labels.' + labelKey, fallbackLabel)
+        : fallbackLabel;
       const unit = GOAL_UNITS[key] || '';
       const tgt = goal.min ?? goal.max;
+      const valueText = `${Math.round(val).toLocaleString()}${unit ? ' ' + unit : ''}`;
+      const target = Math.round(tgt);
+      const targetText = target.toLocaleString();
       _dlog(`[notifications] FIRING goal celebration for ${key}: ${val} >= ${tgt}`);
-      await notify('notifGoalCelebrations', '🎯 Goal Reached!',
-        `You hit your ${label} goal: ${Math.round(val).toLocaleString()} ${unit} (target: ${Math.round(tgt).toLocaleString()})`, 5);
+      await notify('notifGoalCelebrations',
+        await _say('ui_js.notifications.goal_reached_title', '🎯 Goal Reached!'),
+        await _say('ui_js.notifications.goal_reached_body', `You hit your ${label} goal: ${valueText} (target: ${targetText})`, { label, value: valueText, target }), 5);
     }
 
     // Calorie goal specific
@@ -372,8 +412,13 @@ export async function checkGoals(goals, values) {
         _persistCelebrations();
         const serverClaimed = await _claimCelebrationServer('cal_max');
         if (!serverClaimed) continue;
-        await notify('notifCalorieGoal', '🔥 Calorie Target Reached',
-          `You've hit ${Math.round(val).toLocaleString()} kcal — your daily target is ${Math.round(goal.max).toLocaleString()} kcal`, 6);
+        const value = Math.round(val);
+        const target = Math.round(goal.max);
+        const valueText = value.toLocaleString();
+        const targetText = target.toLocaleString();
+        await notify('notifCalorieGoal',
+          await _say('ui_js.notifications.calorie_target_title', '🔥 Calorie Target Reached'),
+          await _say('ui_js.notifications.calorie_target_body', `You've hit ${valueText} kcal — your daily target is ${targetText} kcal`, { value, target }), 6);
       }
     }
   }
@@ -393,8 +438,9 @@ export async function checkStepGoal(steps, goal) {
     _persistCelebrations();
     const serverClaimed = await _claimCelebrationServer('steps_hit');
     if (!serverClaimed) return;
-    await notify('notifStepGoal', '👟 Step Goal Reached!',
-      `You've walked ${steps.toLocaleString()} steps — goal was ${goal.toLocaleString()}!`, 5);
+    await notify('notifStepGoal',
+      await _say('ui_js.notifications.step_goal_title', '👟 Step Goal Reached!'),
+      await _say('ui_js.notifications.step_goal_body', `You've walked ${steps.toLocaleString()} steps — goal was ${goal.toLocaleString()}!`, { steps, goal }), 5);
   } else if (!_celebratedToday.has('steps_midday')) {
     const hour = new Date().getHours();
     if (hour >= 12 && hour <= 14 && steps < goal * 0.5) {
@@ -403,8 +449,9 @@ export async function checkStepGoal(steps, goal) {
       const serverClaimed = await _claimCelebrationServer('steps_midday');
       if (!serverClaimed) return;
       const remaining = goal - steps;
-      await notify('notifStepGoal', '🚶 Step Goal Progress',
-        `You're at ${steps.toLocaleString()} steps — ${remaining.toLocaleString()} to go!`, 4);
+      await notify('notifStepGoal',
+        await _say('ui_js.notifications.step_progress_title', '🚶 Step Goal Progress'),
+        await _say('ui_js.notifications.step_progress_body', `You're at ${steps.toLocaleString()} steps — ${remaining.toLocaleString()} to go!`, { steps, remaining }), 4);
     }
   }
 }
@@ -435,7 +482,7 @@ export async function sendPush(service, title, message, priority = 5) {
 }
 
 export async function sendNtfy(url, topic, token, title, message, priority = 5) {
-  if (!topic) throw new Error('ntfy topic required');
+  if (!topic) throw new Error(await _say('ui_js.notifications.ntfy_topic_required', 'ntfy topic required'));
   const endpoint = `${(url || 'https://ntfy.sh').replace(/\/+$/, '')}/${encodeURIComponent(topic)}`;
   const headers = { 'Title': title, 'Priority': String(Math.min(5, priority)) };
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -458,7 +505,7 @@ export async function sendNtfy(url, topic, token, title, message, priority = 5) 
 }
 
 export async function sendApprise(url, tag, title, message, priority = 5) {
-  if (!url) throw new Error('Apprise URL required');
+  if (!url) throw new Error(await _say('ui_js.notifications.apprise_url_required', 'Apprise URL required'));
   const body = { title, body: message, type: priority >= 7 ? 'warning' : 'info' };
   if (tag) body.tag = tag;
   const endpoint = `${url.replace(/\/+$/, '')}/notify`;
@@ -480,7 +527,7 @@ export async function sendApprise(url, tag, title, message, priority = 5) {
 }
 
 export async function sendGotify(url, token, title, message, priority = 5) {
-  if (!url || !token) throw new Error('Gotify URL and token required');
+  if (!url || !token) throw new Error(await _say('ui_js.notifications.gotify_required', 'Gotify URL and token required'));
   const endpoint = `${url.replace(/\/+$/, '')}/message?token=${encodeURIComponent(token)}`;
 
   if (isNative) {
@@ -511,7 +558,7 @@ export async function sendGotify(url, token, title, message, priority = 5) {
 /** Test Gotify connection */
 export async function testGotify(url, token) {
   try {
-    await sendGotify(url, token, 'NutriTrace', 'Test notification — Gotify is connected!', 5);
+    await sendGotify(url, token, 'NutriTrace', await _say('ui_js.notifications.test_notification_body', 'Test notification — Gotify is connected!'), 5);
     return true;
   } catch {
     return false;
@@ -534,8 +581,8 @@ export async function scheduleWeighInReminder(timeStr = '07:00') {
 
   await LN.schedule({ notifications: [{
     id: 4000,
-    title: '⚖️ Weigh-in Reminder',
-    body: 'Time to step on the scale!',
+    title: await _say('ui_js.notifications.weigh_in_title', '⚖️ Weigh-in Reminder'),
+    body: await _say('ui_js.notifications.weigh_in_body', 'Time to step on the scale!'),
     schedule: { at, every: 'day', allowWhileIdle: true },
     channelId: 'nutritrace',
   }]});
@@ -583,12 +630,14 @@ export async function showUpdateNotification(latest) {
   if (perm.display !== 'granted') return false;
   await _ensureUpdateChannel();
   try {
+    const title = await _say('ui_js.notifications.update_title', 'NutriTrace update available');
+    const body = await _say('ui_js.notifications.update_body', `${latest.version} is ready. Tap to install.`, { version: latest.version });
     await LN.schedule({
       notifications: [{
         id: UPDATE_NOTIFICATION_ID,
         channelId: 'nutritrace-updates',
-        title: 'NutriTrace update available',
-        body: `${latest.version} is ready. Tap to install.`,
+        title,
+        body,
         // Extras ride along so the tap handler knows which version to
         // install without re-fetching from GitHub.
         extra: { version: latest.version, notesUrl: latest.notesUrl || '' },

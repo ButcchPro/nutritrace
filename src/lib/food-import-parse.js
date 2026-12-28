@@ -12,8 +12,23 @@
  */
 import { NUTRIMENTS } from './nutrition.js';
 import { FIXED_COLUMNS } from './food-import-template.js';
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
 
 const NUTRIENT_IDS = new Set(NUTRIMENTS.map(n => n.id));
+
+// Parser results are built synchronously and rendered by the bulk-import
+// modal, so read the current locale at call time. Keep English fallbacks
+// for when the dictionary has not loaded.
+function _say(key, fallback, values) {
+  try {
+    const t = get(_);
+    const value = t && t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function _coerceNumber(v) {
   if (v == null || v === '') return null;
@@ -23,10 +38,10 @@ function _coerceNumber(v) {
 
 function _normalizeFood(raw, rowNum) {
   const name = (raw.name || '').toString().trim();
-  if (!name) return { ok: false, error: { row: rowNum, message: 'Missing required field: name', raw } };
+  if (!name) return { ok: false, error: { row: rowNum, message: _say('ui_js.bulk_import.missing_name', 'Missing required field: name'), raw } };
 
   const calories = _coerceNumber(raw.nutrition?.calories ?? raw.calories);
-  if (calories == null) return { ok: false, error: { row: rowNum, message: 'Missing or invalid calories', raw } };
+  if (calories == null) return { ok: false, error: { row: rowNum, message: _say('ui_js.bulk_import.missing_calories', 'Missing or invalid calories'), raw } };
 
   const nutrition = { calories };
   for (const n of NUTRIMENTS) {
@@ -54,17 +69,17 @@ export function parseJson(text) {
   try {
     data = JSON.parse(text);
   } catch (e) {
-    out.errors.push({ row: 0, message: `Invalid JSON: ${e.message}`, raw: null });
+    out.errors.push({ row: 0, message: _say('ui_js.bulk_import.invalid_json', `Invalid JSON: ${e.message}`, { error: e.message }), raw: null });
     return out;
   }
   const foods = Array.isArray(data) ? data : Array.isArray(data?.foods) ? data.foods : null;
   if (!foods) {
-    out.errors.push({ row: 0, message: 'Expected an array of foods or { foods: [...] }', raw: data });
+    out.errors.push({ row: 0, message: _say('ui_js.bulk_import.expected_array', 'Expected an array of foods or an object with a foods array'), raw: data });
     return out;
   }
   foods.forEach((raw, i) => {
     if (!raw || typeof raw !== 'object') {
-      out.errors.push({ row: i + 1, message: 'Row is not an object', raw });
+      out.errors.push({ row: i + 1, message: _say('ui_js.bulk_import.row_not_object', 'Row is not an object'), raw });
       return;
     }
     const r = _normalizeFood(raw, i + 1);
@@ -122,14 +137,14 @@ export function parseCsv(text) {
   const out = { valid: [], errors: [] };
   const lines = _splitCsvLines(text);
   if (lines.length < 2) {
-    out.errors.push({ row: 0, message: 'CSV must have a header row plus at least one data row', raw: null });
+    out.errors.push({ row: 0, message: _say('ui_js.bulk_import.csv_header_and_row', 'CSV must have a header row plus at least one data row'), raw: null });
     return out;
   }
   const headers = _splitCsvRow(lines[0]).map(h => h.trim());
   const hasName = headers.includes('name');
   const hasCalories = headers.includes('calories');
   if (!hasName || !hasCalories) {
-    out.errors.push({ row: 0, message: `CSV header must include "name" and "calories" (got: ${headers.join(', ')})`, raw: headers });
+    out.errors.push({ row: 0, message: _say('ui_js.bulk_import.csv_header_required', `CSV header must include "name" and "calories" (got: ${headers.join(', ')})`, { headers: headers.join(', ') }), raw: headers });
     return out;
   }
   for (let i = 1; i < lines.length; i++) {

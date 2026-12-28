@@ -30,7 +30,7 @@
   let selectedEngine = localStorage.getItem('wl_scanEngine') || 'zxing';
   let selectedCamId  = localStorage.getItem('wl_scanCamId')  || '';
   let cameras = [];
-  let status = 'Requesting camera…';
+  let status = $_('ui_foods.scanner.requesting_camera');
   let torchVisible = false;
   let torchOn = false;
   let manualCode = '';
@@ -122,12 +122,12 @@
 
   async function startCamera(deviceId) {
     if (detected || !deviceId || !scannerDiv) return;
-    status = 'Starting camera…';
+    status = $_('ui_foods.scanner.starting_camera');
     torchVisible = false;
     torchOn = false;
 
     if (selectedEngine === 'zxing') {
-      if (!window.ZXing || !ZXing.BrowserMultiFormatReader) { status = 'ZXing not loaded.'; return; }
+      if (!window.ZXing || !ZXing.BrowserMultiFormatReader) { status = $_('ui_foods.scanner.library_not_loaded', { values: { library: 'ZXing' } }); return; }
       scannerDiv.innerHTML = '';
       const videoEl = document.createElement('video');
       videoEl.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;position:absolute;top:0;left:0';
@@ -140,7 +140,7 @@
           videoEl.srcObject = stream;
           return videoEl.play().then(() => reader.decodeFromStream(stream, videoEl, async r => { if (r) await onCode(r.getText()); }));
         }).then(() => {
-          if (!detected) status = 'Align Barcode';
+          if (!detected) status = $_('ui_foods.scanner.align_barcode');
           try {
             const t = videoEl.srcObject && videoEl.srcObject.getVideoTracks()[0];
             if (t) {
@@ -154,10 +154,10 @@
               }
             }
           } catch(e) {}
-        }).catch(err => { console.error('[ZXing]', err); status = 'Camera error — try another engine.'; });
+        }).catch(err => { console.error('[ZXing]', err); status = $_('ui_foods.scanner.camera_error'); });
 
     } else if (selectedEngine === 'html5qr') {
-      if (!window.Html5Qrcode) { status = 'html5-qrcode not loaded.'; return; }
+      if (!window.Html5Qrcode) { status = $_('ui_foods.scanner.library_not_loaded', { values: { library: 'html5-qrcode' } }); return; }
       scannerDiv.innerHTML = '';
       const hId = readerId + 'h';
       const inner = document.createElement('div');
@@ -200,7 +200,7 @@
       reader.start(deviceId, { fps: 10 }, async t => await onCode(t), () => {})
         .then(() => {
           engine.running = true;
-          if (!detected) status = 'Align Barcode';
+          if (!detected) status = $_('ui_foods.scanner.align_barcode');
           try {
             inner.querySelectorAll('div,img,button,span').forEach(el => _hideEl(el));
             const shaded = document.getElementById('qr-shaded-region');
@@ -228,10 +228,10 @@
               }
             }
           } catch(e) {}
-        }).catch(err => { console.error('[html5qr]', err); status = 'Camera error — try another engine.'; });
+        }).catch(err => { console.error('[html5qr]', err); status = $_('ui_foods.scanner.camera_error'); });
 
     } else if (selectedEngine === 'quagga2') {
-      if (!window.Quagga) { status = 'Quagga2 not loaded.'; return; }
+      if (!window.Quagga) { status = $_('ui_foods.scanner.library_not_loaded', { values: { library: 'Quagga2' } }); return; }
       scannerDiv.innerHTML = '';
       engine = { _type: 'quagga2', torchOn: false };
       Quagga.init({
@@ -239,9 +239,9 @@
         decoder: { readers: ['ean_reader','ean_8_reader','upc_reader','upc_e_reader','code_128_reader','code_39_reader'] },
         locate: true
       }, err => {
-        if (err) { console.error('[Quagga2]', err); status = 'Quagga2 error — try another engine.'; return; }
+        if (err) { console.error('[Quagga2]', err); status = $_('ui_foods.scanner.quagga_error'); return; }
         Quagga.start();
-        if (!detected) status = 'Align Barcode';
+        if (!detected) status = $_('ui_foods.scanner.align_barcode');
         setTimeout(() => {
           try {
             const t = window.Quagga && Quagga.CameraAccess && Quagga.CameraAccess.getActiveTrack && Quagga.CameraAccess.getActiveTrack();
@@ -318,11 +318,11 @@
   async function startScanner() {
     detected = false;
     scanning = true;
-    status = 'Loading scanner…';
+    status = $_('ui_foods.scanner.loading_scanner');
     try {
       await _loadBarcodeLibs();
     } catch (e) {
-      status = 'Failed to load scanner libraries.';
+      status = $_('ui_foods.scanner.load_failed');
       scanning = false;
       return;
     }
@@ -339,9 +339,9 @@
       .then(devices => {
         if (detected) return;
         cameras = devices.filter(d => d.kind === 'videoinput').map((d, i) => ({
-          deviceId: d.deviceId, label: d.label || ('Camera ' + (i + 1))
+          deviceId: d.deviceId, label: d.label || $_('ui_foods.scanner.camera_fallback', { values: { n: i + 1 } })
         }));
-        if (!cameras.length) { status = 'No camera found.'; return; }
+        if (!cameras.length) { status = $_('ui_foods.scanner.no_camera'); return; }
         const preferred = (selectedCamId && cameras.find(d => d.deviceId === selectedCamId))
                        || cameras.find(d => /back|rear|environment/i.test(d.label))
                        || cameras[0];
@@ -349,7 +349,7 @@
         localStorage.setItem('wl_scanCamId', selectedCamId);
         startCamera(selectedCamId);
       })
-      .catch(() => { status = 'Camera access denied.'; });
+      .catch(() => { status = $_('barcode_scanner.toast.cam_denied'); });
   }
 
   // Native mode: use ML Kit bundled scanner. Runs camera BEHIND the
@@ -360,13 +360,13 @@
   let _nativeListener = null;
   let _nativeBarcodeScannerRef = null;
   let nativeScannerActive = false;
-  let nativeStatus = 'Starting camera…';
+  let nativeStatus = $_('ui_foods.scanner.starting_camera');
   let nativeTorchOn = false;
 
   async function startNativeScanner() {
     detected = false;  // reset detected guard so re-opening after a prior scan works
     scanning = true;
-    nativeStatus = 'Requesting camera…';
+    nativeStatus = $_('ui_foods.scanner.requesting_camera');
     try {
       const { BarcodeScanner } = await import('@capacitor-mlkit/barcode-scanning');
       _nativeBarcodeScannerRef = BarcodeScanner;
@@ -384,7 +384,7 @@
       // bottom of this file. App-wide global CSS opt-in is in main.js.
       document.body.classList.add('barcode-scanner-active');
       nativeScannerActive = true;
-      nativeStatus = 'Align Barcode';
+      nativeStatus = $_('ui_foods.scanner.align_barcode');
 
       _nativeListener = await BarcodeScanner.addListener('barcodeScanned', (event) => {
         const code = event?.barcode?.rawValue;
@@ -554,7 +554,7 @@
           <label class="sc-label">{$_('barcode_scanner.camera')}</label>
           <select class="sc-select" bind:value={selectedCamId} on:change={onCamChange}>
             {#if cameras.length === 0}
-              <option>Loading…</option>
+              <option>{$_('foods.loading_library')}</option>
             {:else}
               {#each cameras as cam}
                 <option value={cam.deviceId}>{cam.label}</option>
@@ -587,12 +587,12 @@
       <div class="scanner-actions">
         <button class="sc-btn" on:click={refresh}>
           <span class="material-symbols-rounded">refresh</span>
-          Refresh
+          {$_('meal_editor.ct_refresh.refresh')}
         </button>
         {#if torchVisible}
           <button class="sc-btn" class:sc-btn-torch={torchOn} on:click={toggleTorch}>
             <span class="material-symbols-rounded">{torchOn ? 'flash_on' : 'flash_off'}</span>
-            {torchOn ? 'Flash On' : 'Flash Off'}
+            {torchOn ? $_('ui_foods.scanner.flash_on') : $_('ui_foods.scanner.flash_off')}
           </button>
         {/if}
       </div>

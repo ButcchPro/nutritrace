@@ -179,7 +179,7 @@
 
   async function testConnection() {
     if (!canTest && !envLocks.ai) {
-      testError = 'Fill in provider, API key, and model first';
+      testError = $_('ui_settings_general.trace.fill_required');
       return;
     }
     testing   = true;
@@ -212,10 +212,18 @@
     }
   }
 
-  // Provider label for the connection badge.
+  // Provider label for the connection badge. Resolve the translation key
+  // through $_ so the label follows the live locale; label stays as the
+  // English fallback if the dictionary entry is not available.
+  $: _aiProviderEntry = AI_PROVIDERS.find(p => p.value === aiProviderVal);
+  $: _aiProviderTranslated = _aiProviderEntry?.labelKey ? $_(`${_aiProviderEntry.labelKey}`) : '';
   $: _providerLabel = envLocks.ai
     ? $_('settings_trace.provider_env_locked')
-    : (AI_PROVIDERS.find(p => p.value === aiProviderVal)?.label || aiProviderVal || '');
+    : (_aiProviderEntry
+        ? (_aiProviderTranslated && _aiProviderTranslated !== _aiProviderEntry.labelKey
+            ? _aiProviderTranslated
+            : _aiProviderEntry.label)
+        : (aiProviderVal || ''));
 
   // (No shim needed — the reactive `_hasAll` derivation above gives
   // legacy users an immediate green banner whenever the required
@@ -253,7 +261,8 @@
         <span class="setting-label">{$_('settings_trace.labels.provider')}</span>
         <select class="select sel-sm" style="width:auto" bind:value={aiProviderVal} on:change={_onProviderChange} disabled={envLocks.ai}>
           {#each AI_PROVIDERS as p}
-            <option value={p.value}>{p.label}</option>
+            {@const _pLabel = $_(p.labelKey)}
+            <option value={p.value}>{_pLabel && _pLabel !== p.labelKey ? _pLabel : p.label}</option>
           {/each}
         </select>
       </div>
@@ -291,7 +300,8 @@
           <span class="setting-label">{$_('settings_trace.labels.model')}</span>
           <select class="select sel-sm" style="width:auto" bind:value={aiModelSelectVal} on:change={_syncModelFromSelect} disabled={envLocks.ai}>
             {#each (AI_MODELS[aiProviderVal] || []) as m}
-              <option value={m.value}>{m.label}</option>
+              {@const _mLabel = $_(m.labelKey)}
+              <option value={m.value}>{_mLabel && _mLabel !== m.labelKey ? _mLabel : m.label}</option>
             {/each}
           </select>
         </div>

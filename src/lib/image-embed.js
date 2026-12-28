@@ -14,6 +14,18 @@
  *  - A drawing or a screenshot can have transparency, which JPEG cannot
  *    keep, so an image with any see-through pixel is written as a PNG.
  */
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
+
+/** Look up translated copy at call time; the English source is the fallback. */
+function _say(key, fallback) {
+  try {
+    const value = get(_)(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 const MAX_DIM = 1600;
 const QUALITY = 0.82;
@@ -37,14 +49,14 @@ const KNOWN = /^image\/(jpeg|png|webp|gif|avif)$/i;
 const _readAsDataUrl = (file) => new Promise((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(String(reader.result || ''));
-  reader.onerror = () => reject(new Error('Could not read that photo.'));
+  reader.onerror = () => reject(new Error(_say('ui_js2.image.read_failed', 'Could not read that photo.')));
   reader.readAsDataURL(file);
 });
 
 const _load = (dataUrl) => new Promise((resolve, reject) => {
   const img = new Image();
   img.onload = () => resolve(img);
-  img.onerror = () => reject(new Error('Could not read that photo.'));
+  img.onerror = () => reject(new Error(_say('ui_js2.image.read_failed', 'Could not read that photo.')));
   img.src = dataUrl;
 });
 
@@ -83,7 +95,7 @@ export async function embeddableDataUrl(file) {
   } catch {
     // A picture this browser cannot open. Embedding it would mean the server
     // quietly refusing it later, so say so now while it can be retaken.
-    throw _needsConnection('That picture needs a connection. Try again once you are back online.');
+    throw _needsConnection(_say('ui_js2.image.needs_connection', 'That picture needs a connection. Try again once you are back online.'));
   }
 
   const { naturalWidth: w, naturalHeight: h } = img;
@@ -92,7 +104,7 @@ export async function embeddableDataUrl(file) {
   // first, so it travels as it is or not at all.
   if (/^image\/gif$/i.test(declared)) {
     if (original.length > MAX_EMBEDDED_BYTES) {
-      throw _needsConnection('That animation is too large to keep until you are back online.');
+      throw _needsConnection(_say('ui_js2.image.animation_too_large', 'That animation is too large to keep until you are back online.'));
     }
     return original;
   }
@@ -118,7 +130,7 @@ export async function embeddableDataUrl(file) {
     if (out.length <= MAX_EMBEDDED_BYTES) return out;
   }
 
-  throw _needsConnection('That picture is too large to keep until you are back online. Take it again once you have a connection.');
+  throw _needsConnection(_say('ui_js2.image.picture_too_large', 'That picture is too large to keep until you are back online. Take it again once you have a connection.'));
 }
 
 /** Is this an image kept in a row rather than a path to one? */

@@ -99,8 +99,8 @@
 <div class="section-body">
 
   <!-- Group: Visible Nutrients -->
-  <p class="settings-group-heading">Visible Nutrients</p>
-  <p class="settings-group-sub">Drag to reorder. Toggle off any nutrient you don't want shown in the diary and food editor.</p>
+  <p class="settings-group-heading">{$_('ui_food_editor.nutrients.visible_title')}</p>
+  <p class="settings-group-sub">{$_('ui_food_editor.nutrients.visible_desc')}</p>
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div class="card settings-card drag-list"
     on:pointermove={onNutDragMove}
@@ -118,7 +118,7 @@
           : ''}>
         <!-- svelte-ignore a11y-no-static-element-interactions -->
         <span class="drag-handle material-symbols-rounded" on:pointerdown={e => onNutDragDown(e, i)}>drag_indicator</span>
-        <span class="setting-label">{n.label} <span class="text-3 text-sm">({n.unit})</span></span>
+        <span class="setting-label">{n.id.startsWith('custom_') ? n.label : $_(`nutriments.${n.id}`)} <span class="text-3 text-sm">({n.unit})</span></span>
         <Toggle checked={isNutrientVisible(n.id)} on:change={() => toggleNutrientVisible(n.id)} />
       </div>
     {/each}
@@ -126,14 +126,14 @@
 
   <!-- Group: Custom Nutrients -->
   <p class="settings-group-heading">{$_('settings_stats.custom_nutrients')}</p>
-  <p class="settings-group-sub">Track nutrients not covered by the built-in list (e.g. Omega-3).</p>
+  <p class="settings-group-sub">{$_('ui_food_editor.nutrients.custom_desc')}</p>
   <div class="card settings-card">
     {#each ($customNutriments || []) as cn, i}
       {#if i > 0}<div class="setting-divider"></div>{/if}
       <div class="setting-row">
         <span class="setting-label">{cn.label} ({cn.unit})</span>
         <button class="btn-icon" style="width:32px;height:32px;color:var(--danger)"
-          on:click={() => removeCustomNutrient(cn.id)} title="Remove nutrient">
+          on:click={() => removeCustomNutrient(cn.id)} title={$_('ui_food_editor.nutrients.remove')}>
           <span class="material-symbols-rounded" style="font-size:18px">delete</span>
         </button>
       </div>
@@ -146,21 +146,21 @@
       <button class="btn btn-secondary" style="height:36px;font-size:13px"
         on:click={() => showNutrientSheet = true}>
         <span class="material-symbols-rounded" style="font-size:18px">add</span>
-        Add custom nutrient
+        {$_('ui_food_editor.nutrients.add_button')}
       </button>
     </div>
   </div>
 </div>
 
 <!-- Custom nutrient sheet -->
-<Sheet bind:open={showNutrientSheet} title="Add Custom Nutrient">
+<Sheet bind:open={showNutrientSheet} title={$_('ui_food_editor.nutrients.sheet_title')}>
   <div style="display:flex;flex-direction:column;gap:16px;padding-top:8px">
     <div class="form-group">
       <label class="form-label" for="cn-label">{$_('settings_custom_nutrient.name')}</label>
-      <input id="cn-label" class="input" placeholder="e.g. Omega-3" bind:value={newNutrient.label} />
+      <input id="cn-label" class="input" placeholder={$_('ui_food_editor.nutrients.name_placeholder')} bind:value={newNutrient.label} />
     </div>
     <div class="form-group">
-      <label class="form-label" for="cn-unit">Unit</label>
+      <label class="form-label" for="cn-unit">{$_('food_editor.field_unit')}</label>
       <div class="select-wrap">
         <select id="cn-unit" class="select" bind:value={newNutrient.unit}>
           <option value="g">g</option>

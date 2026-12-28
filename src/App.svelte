@@ -449,7 +449,7 @@
             } else {
               lastBack = now;
               import('./stores/toast.js').then(({ showSuccess }) => {
-                showSuccess('Tap again to exit');
+                showSuccess($_('ui_misc.app.tap_again_exit'));
               });
             }
           }
@@ -482,14 +482,14 @@
                   idTokenHint = data.id_token_hint || null;
                   providerId = data.provider_id != null ? String(data.provider_id) : null;
                 } catch (e) {
-                  import('./stores/toast.js').then(({ showError }) => showError(e?.message || 'Sign-in failed'));
+                  import('./stores/toast.js').then(({ showError }) => showError(e?.message || $_('ui_misc.app.sign_in_failed')));
                   return;
                 }
               }
               if (errMsg) {
                 import('./stores/toast.js').then(({ showError }) => showError(decodeURIComponent(errMsg)));
               } else if (linked) {
-                import('./stores/toast.js').then(({ showSuccess }) => showSuccess('Linked'));
+                import('./stores/toast.js').then(({ showSuccess }) => showSuccess($_('common.linked')));
                 await loadAuthState();
               } else if (token) {
                 const { setAuthToken } = await import('./lib/platform.js');
@@ -507,7 +507,7 @@
                     }));
                   } catch {}
                 }
-                import('./stores/toast.js').then(({ showSuccess }) => showSuccess('Signed in'));
+                import('./stores/toast.js').then(({ showSuccess }) => showSuccess($_('common.signed_in')));
                 await loadAuthState();
                 // Re-evaluate the NativeSetup gate. Without this the user
                 // completes OIDC from NativeSetup, gets a valid token, and
@@ -532,7 +532,7 @@
                 params.get('withings')      ? 'withings' : 'garmin';
               const label = provider === 'google_health' ? 'Google Health' :
                             provider.charAt(0).toUpperCase() + provider.slice(1);
-              import('./stores/toast.js').then(({ showSuccess }) => showSuccess(`${label} connected!`));
+              import('./stores/toast.js').then(({ showSuccess }) => showSuccess($_('ui_misc.app.provider_connected', { values: { provider: label } })));
               // Navigate to Wellness page to pick up new connection
               window.location.hash = '#/wellness';
             } else if (
@@ -541,7 +541,7 @@
               params.get('withings')      === 'error' ||
               params.get('garmin')        === 'error'
             ) {
-              const msg = params.get('msg') || 'Authorization failed';
+              const msg = params.get('msg') || $_('ui_misc.app.authorization_failed');
               import('./stores/toast.js').then(({ showError }) => showError(msg));
               window.location.hash = '#/wellness';
             }
@@ -886,7 +886,7 @@
     <button
       class="hamburger"
       on:click={() => sidebarOpen = !sidebarOpen}
-      aria-label="Open menu"
+      aria-label={$_('ui_misc.app.open_menu')}
     >
       <span class="material-symbols-rounded">menu</span>
       {#if (_syncModeActive && !_serverReachable) || _webOffline}

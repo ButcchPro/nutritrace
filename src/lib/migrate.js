@@ -36,6 +36,18 @@ import { dbGetFoods, dbGetMeals, dbGetAllDiary, getDb, dbInstallId, createKeyOf 
 import { DB } from './db.js';
 import { isNative, getServerUrl, getAuthToken } from './platform.js';
 
+async function _say(key, fallback, values) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /**
  * Count local rows that would be uploaded. Returns
  * `{ foods, meals, recipes, diary, settings, total }`.
@@ -79,9 +91,9 @@ export async function countLocalData() {
  * 'diary', 'settings'.
  */
 export async function uploadLocalToServer({ serverUrl, authToken, onProgress } = {}) {
-  if (!isNative)   throw new Error('uploadLocalToServer only runs on Capacitor');
-  if (!serverUrl)  throw new Error('Server URL required');
-  if (!authToken)  throw new Error('Auth token required');
+  if (!isNative)   throw new Error(await _say('ui_js.migrate.capacitor_only', 'uploadLocalToServer only runs on Capacitor'));
+  if (!serverUrl)  throw new Error(await _say('ui_js.migrate.server_url_required', 'Server URL required'));
+  if (!authToken)  throw new Error(await _say('ui_js.migrate.auth_token_required', 'Auth token required'));
 
   const summary = {
     success: { foods: 0, meals: 0, recipes: 0, diary: 0, settings: 0, activity: 0, fasts: 0, wellness: 0, workouts: 0 },
@@ -117,7 +129,7 @@ export async function uploadLocalToServer({ serverUrl, authToken, onProgress } =
       }
     }
   } catch (e) {
-    summary.errors.push({ stage: 'settings', name: '(load)', message: e.message });
+    summary.errors.push({ stage: 'settings', name: await _say('ui_js.migrate.settings_load_name', '(load)'), message: e.message });
   }
 
   // Local id -> the server's id for what went up, so diary items logged
@@ -141,7 +153,7 @@ export async function uploadLocalToServer({ serverUrl, authToken, onProgress } =
       summary.uploaded.foods.push(id);
       summary.success.foods++;
     } catch (e) {
-      summary.errors.push({ stage: 'foods', name: food.name || `food #${food.id}`, message: e.message });
+      summary.errors.push({ stage: 'foods', name: food.name || await _say('ui_js.migrate.food_fallback_name', `food #${food.id}`, { id: food.id }), message: e.message });
     }
   }
 
@@ -169,7 +181,7 @@ export async function uploadLocalToServer({ serverUrl, authToken, onProgress } =
     } catch (e) {
       summary.errors.push({
         stage: isRecipe ? 'recipes' : 'meals',
-        name: meal.name || `meal #${meal.id}`,
+        name: meal.name || await _say('ui_js.migrate.meal_fallback_name', `meal #${meal.id}`, { id: meal.id }),
         message: e.message,
       });
     }
@@ -250,7 +262,7 @@ export async function uploadLocalToServer({ serverUrl, authToken, onProgress } =
         for (const r of part) summary.uploaded[t.table].push(r.id);
         summary.success[t.stage] += part.length;
       } catch (e) {
-        summary.errors.push({ stage: t.stage, name: `${part.length} rows`, message: e.message });
+        summary.errors.push({ stage: t.stage, name: await _say('ui_js.migrate.rows_fallback_name', `${part.length} rows`, { count: part.length }), message: e.message });
       }
     }
   }

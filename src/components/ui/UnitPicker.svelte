@@ -14,6 +14,7 @@
    */
   import { onMount, onDestroy, tick, createEventDispatcher } from 'svelte';
   import { get } from 'svelte/store';
+  import { _, locale } from 'svelte-i18n';
   import { fold } from '../../lib/fold.js';
   import { placeAnchoredMenu } from '../../lib/fold-core.js';
   import { fade } from 'svelte/transition';
@@ -25,7 +26,7 @@
 
   /** Stored abbreviation. Must be a member of the merged catalog. */
   export let value = '';
-  export let placeholder = 'unit';
+  export let placeholder = $_('ui_misc.unit_picker.placeholder');
   export let disabled = false;
 
   const dispatch = createEventDispatcher();
@@ -41,6 +42,8 @@
   let _query = '';
 
   $: orderedGroups = unitGroupsWithCustoms($customUnits);
+  // units.js catalog labels are resolved lazily; recompute when the locale changes.
+  $: if ($locale) orderedGroups = unitGroupsWithCustoms($customUnits);
 
   $: filteredGroups = _query
     ? orderedGroups
@@ -176,7 +179,7 @@
   <div use:portal class="popover" bind:this={popoverEl} role="listbox"
     style={popStyle} transition:fade={{ duration: 80 }}>
     {#if filteredGroups.length === 0}
-      <p class="empty-line">No matches. Add custom units in Settings → Foods → Custom Units.</p>
+      <p class="empty-line">{$_('ui_misc.unit_picker.no_matches')}</p>
     {:else}
       {#each filteredGroups as group}
         <p class="group-label">{group.label}</p>

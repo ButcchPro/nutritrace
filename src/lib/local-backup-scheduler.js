@@ -25,6 +25,18 @@ import {
   localBackupLastRun, localBackupLastError,
 } from '../stores/settings.js';
 
+async function _say(key, fallback) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t && t(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // Interval-since-last-run gate. Mirrors server-side semantics so the
 // daily/weekly/monthly behavior is consistent across the two modes.
 const INTERVAL_MS = {
@@ -180,6 +192,6 @@ async function _pruneAutoBackups(retention) {
  *  Settings UI's "Run now" button if/when we add one — keeps the same
  *  filename prefix + retention behavior as the scheduled path. */
 export async function runLocalBackupNow() {
-  if (!_isLocalMode()) throw new Error('Not in local mode');
+  if (!_isLocalMode()) throw new Error(await _say('ui_js.local_backup.not_local_mode', 'Not in local mode'));
   await _runAutoBackup();
 }

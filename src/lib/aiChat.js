@@ -11,6 +11,21 @@
 import { NUTRIMENTS } from './nutrition.js';
 import { getOpenAIChatParams } from './openai-chat-params.js';
 
+// Errors shown in the Trace chat are built at call time in the current
+// locale. Raw provider/server error payloads are passed through untouched;
+// only client-authored copy is translated, with English fallbacks.
+async function _say(key, fallback, values) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // Nutrition schema for the propose_* tools — generated from the canonical
 // NUTRIMENTS list so adding a new nutrient anywhere in the app automatically
 // makes it estimable by Trace, without a second place to edit. Mini-class
@@ -300,18 +315,18 @@ export async function callAI({ provider, apiKey, model, messages, systemPrompt, 
   // Local endpoints don't need an API key; cloud ones do. Other providers
   // still require a key.
   if (!apiKey && provider !== 'oai-compat') {
-    throw new Error('No API key configured. Add one in Settings → AI Assistant.');
+    throw new Error(await _say('ui_js.ai_chat.no_api_key', 'No API key configured. Add one in Settings → AI Assistant.'));
   }
   switch (provider) {
     case 'claude':     return _callClaudeWithTools(apiKey, model, messages, systemPrompt, tools, onToolCall);
     case 'openai':     return _callOpenAIWithTools(apiKey, renamedModel(model), messages, systemPrompt, tools, onToolCall, 'https://api.openai.com');
     case 'gemini':     return _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools, onToolCall);
     case 'oai-compat': {
-      if (!baseUrl) throw new Error('OpenAI Compatible provider needs a Base URL. Set one in Settings → AI Assistant.');
-      if (!model)   throw new Error('OpenAI Compatible provider needs a model name. Set one in Settings → AI Assistant.');
+      if (!baseUrl) throw new Error(await _say('ui_js.ai_chat.oai_base_url_required', 'OpenAI Compatible provider needs a Base URL. Set one in Settings → AI Assistant.'));
+      if (!model)   throw new Error(await _say('ui_js.ai_chat.oai_model_required', 'OpenAI Compatible provider needs a model name. Set one in Settings → AI Assistant.'));
       return _callOpenAIWithTools(apiKey || 'no-key', model, messages, systemPrompt, tools, onToolCall, baseUrl.replace(/\/+$/, ''));
     }
-    default: throw new Error(`Unknown AI provider: ${provider}`);
+    default: throw new Error(await _say('ui_js.ai_chat.unknown_provider', `Unknown AI provider: ${provider}`, { provider }));
   }
 }
 
@@ -357,8 +372,8 @@ export async function callAIProxy({ messages, systemPrompt, tools, onToolCall })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (res.status === 401) throw new Error('Not signed in — sign in again to use AI features.');
-      throw new Error(data.error || `AI proxy error ${res.status}`);
+      if (res.status === 401) throw new Error(await _say('ui_js.ai_chat.proxy_unauthorized', 'Not signed in — sign in again to use AI features.'));
+      throw new Error(data.error || await _say('ui_js.ai_chat.proxy_error', `AI proxy error ${res.status}`, { status: res.status }));
     }
 
     // No tools fired — final reply, return it.
@@ -383,15 +398,15 @@ export async function callAIProxy({ messages, systemPrompt, tools, onToolCall })
     }
   }
 
-  throw new Error('Too many tool call rounds');
+  throw new Error(await _say('ui_js.ai_chat.too_many_rounds', 'Too many tool call rounds'));
 }
 
 // ── Default models per provider ───────────────────────────────────────────────
 export const AI_PROVIDERS = [
-  { value: 'claude',     label: 'Anthropic Claude' },
-  { value: 'openai',     label: 'OpenAI'           },
-  { value: 'gemini',     label: 'Google Gemini'    },
-  { value: 'oai-compat', label: 'OpenAI Compatible' },
+  { value: 'claude',     label: 'Anthropic Claude',  labelKey: 'ui_js.ai_chat.providers.claude' },
+  { value: 'openai',     label: 'OpenAI',            labelKey: 'ui_js.ai_chat.providers.openai' },
+  { value: 'gemini',     label: 'Google Gemini',     labelKey: 'ui_js.ai_chat.providers.gemini' },
+  { value: 'oai-compat', label: 'OpenAI Compatible', labelKey: 'ui_js.ai_chat.providers.oai_compat' },
 ];
 
 // Checked against the vendors' model and deprecation pages on 2026-10-09
@@ -401,35 +416,35 @@ export const AI_PROVIDERS = [
 // shows it as a custom model.
 export const AI_MODELS = {
   claude: [
-    { value: 'claude-haiku-5-5',  label: 'Claude Haiku 5.5 (fast, cheapest)'  },
-    { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (balanced)'       },
-    { value: 'claude-opus-5-5',   label: 'Claude Opus 5.5 (smarter)'          },
-    { value: 'claude-fable-5-1',  label: 'Claude Fable 5.1 (most capable)'    },
-    { value: 'claude-sonnet-5',   label: 'Claude Sonnet 5 (previous)'         },
-    { value: 'claude-opus-5',     label: 'Claude Opus 5 (previous)'           },
-    { value: 'claude-fable-5',    label: 'Claude Fable 5 (previous)'          },
-    { value: 'claude-opus-4-8',   label: 'Claude Opus 4.8 (previous)'         },
-    { value: '__custom__',        label: 'Custom…'                            },
+    { value: 'claude-haiku-5-5',  label: 'Claude Haiku 5.5 (fast, cheapest)',  labelKey: 'ui_js.ai_chat.models.claude_haiku_5_5'  },
+    { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (balanced)',       labelKey: 'ui_js.ai_chat.models.claude_sonnet_5_5' },
+    { value: 'claude-opus-5-5',   label: 'Claude Opus 5.5 (smarter)',          labelKey: 'ui_js.ai_chat.models.claude_opus_5_5'   },
+    { value: 'claude-fable-5-1',  label: 'Claude Fable 5.1 (most capable)',    labelKey: 'ui_js.ai_chat.models.claude_fable_5_1'  },
+    { value: 'claude-sonnet-5',   label: 'Claude Sonnet 5 (previous)',         labelKey: 'ui_js.ai_chat.models.claude_sonnet_5'   },
+    { value: 'claude-opus-5',     label: 'Claude Opus 5 (previous)',           labelKey: 'ui_js.ai_chat.models.claude_opus_5'     },
+    { value: 'claude-fable-5',    label: 'Claude Fable 5 (previous)',          labelKey: 'ui_js.ai_chat.models.claude_fable_5'    },
+    { value: 'claude-opus-4-8',   label: 'Claude Opus 4.8 (previous)',         labelKey: 'ui_js.ai_chat.models.claude_opus_4_8'   },
+    { value: '__custom__',        label: 'Custom…',                             labelKey: 'ui_js.ai_chat.models.custom'            },
   ],
   // GPT-6.1 Sol and GPT-6 Astra are left out: Trace calls tools through
   // Chat Completions, which those two don't support (only the Responses
   // API does, per their model pages).
   openai: [
-    { value: 'gpt-6-luna',    label: 'GPT-6 Luna (fast, cheapest)'   },
-    { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra (balanced)'      },
-    { value: 'gpt-5.6-sol',   label: 'GPT-5.6 Sol (most capable)'    },
-    { value: 'gpt-5.6-luna',  label: 'GPT-5.6 Luna (previous)'       },
-    { value: 'gpt-4o-mini',   label: 'GPT-4o mini (previous)'        },
-    { value: 'gpt-4o',        label: 'GPT-4o (previous)'             },
-    { value: '__custom__',    label: 'Custom…'                       },
+    { value: 'gpt-6-luna',    label: 'GPT-6 Luna (fast, cheapest)',   labelKey: 'ui_js.ai_chat.models.gpt_6_luna'    },
+    { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra (balanced)',      labelKey: 'ui_js.ai_chat.models.gpt_5_6_terra' },
+    { value: 'gpt-5.6-sol',   label: 'GPT-5.6 Sol (most capable)',    labelKey: 'ui_js.ai_chat.models.gpt_5_6_sol'   },
+    { value: 'gpt-5.6-luna',  label: 'GPT-5.6 Luna (previous)',       labelKey: 'ui_js.ai_chat.models.gpt_5_6_luna'  },
+    { value: 'gpt-4o-mini',   label: 'GPT-4o mini (previous)',        labelKey: 'ui_js.ai_chat.models.gpt_4o_mini'   },
+    { value: 'gpt-4o',        label: 'GPT-4o (previous)',             labelKey: 'ui_js.ai_chat.models.gpt_4o'        },
+    { value: '__custom__',    label: 'Custom…',                          labelKey: 'ui_js.ai_chat.models.custom'        },
   ],
   gemini: [
-    { value: 'gemini-3.1-flash-lite',  label: 'Gemini 3.1 Flash Lite (cheapest)'      },
-    { value: 'gemini-3.5-flash-lite',  label: 'Gemini 3.5 Flash Lite (cheap)'         },
-    { value: 'gemini-3.8-flash',       label: 'Gemini 3.8 Flash (fast)'               },
-    { value: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview (most capable)' },
-    { value: 'gemini-3.6-flash',       label: 'Gemini 3.6 Flash (previous)'           },
-    { value: '__custom__',             label: 'Custom…'                               },
+    { value: 'gemini-3.1-flash-lite',  label: 'Gemini 3.1 Flash Lite (cheapest)',      labelKey: 'ui_js.ai_chat.models.gemini_3_1_flash_lite'  },
+    { value: 'gemini-3.5-flash-lite',  label: 'Gemini 3.5 Flash Lite (cheap)',         labelKey: 'ui_js.ai_chat.models.gemini_3_5_flash_lite'  },
+    { value: 'gemini-3.8-flash',       label: 'Gemini 3.8 Flash (fast)',               labelKey: 'ui_js.ai_chat.models.gemini_3_8_flash'       },
+    { value: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview (most capable)', labelKey: 'ui_js.ai_chat.models.gemini_3_1_pro_preview' },
+    { value: 'gemini-3.6-flash',       label: 'Gemini 3.6 Flash (previous)',           labelKey: 'ui_js.ai_chat.models.gemini_3_6_flash'       },
+    { value: '__custom__',             label: 'Custom…',                                labelKey: 'ui_js.ai_chat.models.custom'                 },
   ],
 };
 
@@ -483,7 +498,7 @@ async function _callClaudeWithTools(apiKey, model, messages, systemPrompt, tools
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || `Claude API error ${res.status}`);
+    if (!res.ok) throw new Error(data.error?.message || await _say('ui_js.ai_chat.claude_error', `Claude API error ${res.status}`, { status: res.status }));
 
     // Check if response contains tool use
     const toolUses = (data.content || []).filter(b => b.type === 'tool_use');
@@ -505,7 +520,7 @@ async function _callClaudeWithTools(apiKey, model, messages, systemPrompt, tools
     currentMessages.push({ role: 'user', content: toolResults });
   }
 
-  throw new Error('Too many tool call rounds');
+  throw new Error(await _say('ui_js.ai_chat.too_many_rounds', 'Too many tool call rounds'));
 }
 
 // ── OpenAI (with function calling) ──────────────────────────────────────────
@@ -547,7 +562,7 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || `AI API error ${res.status}`);
+    if (!res.ok) throw new Error(data.error?.message || await _say('ui_js.ai_chat.openai_error', `AI API error ${res.status}`, { status: res.status }));
 
     const choice = data.choices[0];
     const msg = choice.message;
@@ -566,7 +581,7 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
     }
   }
 
-  throw new Error('Too many tool call rounds');
+  throw new Error(await _say('ui_js.ai_chat.too_many_rounds', 'Too many tool call rounds'));
 }
 
 // ── Google Gemini (with function calling) ────────────────────────────────────
@@ -627,7 +642,7 @@ async function _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || `Gemini API error ${res.status}`);
+    if (!res.ok) throw new Error(data.error?.message || await _say('ui_js.ai_chat.gemini_error', `Gemini API error ${res.status}`, { status: res.status }));
 
     const candidate = data.candidates?.[0];
     const parts = candidate?.content?.parts || [];
@@ -649,7 +664,7 @@ async function _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools
     contents.push({ role: 'user', parts: responseParts });
   }
 
-  throw new Error('Too many tool call rounds');
+  throw new Error(await _say('ui_js.ai_chat.too_many_rounds', 'Too many tool call rounds'));
 }
 
 // ── Tool execution ───────────────────────────────────────────────────────────
@@ -660,10 +675,10 @@ let _toolHandler = null;
 export function setToolHandler(handler) { _toolHandler = handler; }
 
 async function _executeTool(name, args) {
-  if (!_toolHandler) return { error: 'Tool handler not registered' };
+  if (!_toolHandler) return { error: await _say('ui_js.ai_chat.tool_handler_missing', 'Tool handler not registered') };
   try {
     return await _toolHandler(name, args);
   } catch (e) {
-    return { error: e.message || 'Tool execution failed' };
+    return { error: e.message || await _say('ui_js.ai_chat.tool_execution_failed', 'Tool execution failed') };
   }
 }

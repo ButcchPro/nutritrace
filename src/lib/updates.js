@@ -28,11 +28,25 @@
  *            Instead we list /releases, filter to prerelease=true with
  *            a numbered -dev.N tag, and pick the newest.
  */
-import { writable } from 'svelte/store';
+import { writable, get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
 import { APP_VERSION } from './version.js';
 import { isNative } from './platform.js';
 import { pickApkAsset } from './apk-asset.js';
 import { DB } from './db.js';
+
+// Install errors and relative timestamps are shown in Settings → Updates.
+// They are synchronous, so read the current locale at call time and keep
+// English fallbacks for a missing dictionary.
+function _say(key, fallback, values) {
+  try {
+    const t = get(_);
+    const value = t && t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 const GH_OWNER = 'TraceApps';
 const GH_REPO  = 'nutritrace';
@@ -489,8 +503,8 @@ export async function isApkStaged(latest) {
  *      Native download streams straight to disk.
  */
 export async function downloadAndInstallApk(latest, onProgress) {
-  if (!isNative) throw new Error('APK install only available in the Android app');
-  if (!latest?.apkAsset) throw new Error('No APK asset in this release');
+  if (!isNative) throw new Error(_say('ui_js.updates.apk_only_android', 'APK install only available in the Android app'));
+  if (!latest?.apkAsset) throw new Error(_say('ui_js.updates.no_apk_asset', 'No APK asset in this release'));
   const { Filesystem, Directory } = await import('@capacitor/filesystem');
 
   const path = `updates/${latest.apkAsset.name}`;
@@ -551,7 +565,7 @@ export async function downloadAndInstallApk(latest, onProgress) {
       headers: { 'User-Agent': UA },
     });
   } catch (e) {
-    throw new Error(e?.message || 'Download failed');
+    throw new Error(e?.message || _say('ui_js.updates.download_failed', 'Download failed'));
   } finally {
     if (progressHandle && typeof progressHandle.remove === 'function') {
       try { await progressHandle.remove(); } catch {}
@@ -575,7 +589,8 @@ export async function downloadAndInstallApk(latest, onProgress) {
       contentType: 'application/vnd.android.package-archive',
     });
   } catch (e) {
-    throw new Error(`Could not open installer: ${e?.message || e}`);
+    const error = e?.message || String(e);
+    throw new Error(_say('ui_js.updates.open_installer_failed', `Could not open installer: ${error}`, { error }));
   }
 }
 
@@ -584,13 +599,13 @@ export function formatAgo(dateOrIso) {
   if (!dateOrIso) return '';
   const d = dateOrIso instanceof Date ? dateOrIso : new Date(dateOrIso);
   const s = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
-  if (s < 60) return `${s}s ago`;
+  if (s < 60) return _say('ui_js.updates.seconds_ago', `${s}s ago`, { count: s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return _say('ui_js.updates.minutes_ago', `${m}m ago`, { count: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return _say('ui_js.updates.hours_ago', `${h}h ago`, { count: h });
   const days = Math.floor(h / 24);
-  return `${days}d ago`;
+  return _say('ui_js.updates.days_ago', `${days}d ago`, { count: days });
 }
 
 /**

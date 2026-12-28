@@ -18,6 +18,18 @@ import {
 } from './db-native.js';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
+async function _say(key, fallback, values) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // ── Field mapping helpers (mirror server-side NtApi in api.js) ─────────────
 
 import { resolveAssetUrl } from './platform.js';
@@ -243,7 +255,7 @@ export const NtApiNative = {
       return uri; // native file URI (file:///...)
     } catch (e) {
       console.error('[NtApiNative] uploadImage failed:', e);
-      throw new Error('Image upload failed');
+      throw new Error(await _say('ui_js.api.image_upload_failed', 'Image upload failed'));
     }
   },
 

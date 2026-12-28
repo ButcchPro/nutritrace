@@ -1,13 +1,14 @@
 <script>
+  import { _ } from 'svelte-i18n';
   import { DB } from '../../lib/db.js';
   import Toggle from '../../components/settings/Toggle.svelte';
   import { bodyStatsOrder, hiddenBodyStats } from '../../stores/settings.js';
 
-  const BODY_STATS = [
-    { id:'weight', label:'Weight' }, { id:'neck', label:'Neck' }, { id:'waist', label:'Waist' },
-    { id:'hips', label:'Hips' }, { id:'chest', label:'Chest' }, { id:'thighs', label:'Thighs' },
-    { id:'biceps', label:'Biceps' }, { id:'calves', label:'Calves' },
-    { id:'body_fat', label:'Body Fat %' }, { id:'body_water', label:'Body Water %' },
+  $: BODY_STATS = [
+    { id:'weight', label: $_('ui_leftovers.body_stats.weight') }, { id:'neck', label: $_('ui_goals_stats.body.neck') }, { id:'waist', label: $_('ui_goals_stats.body.waist') },
+    { id:'hips', label: $_('ui_goals_stats.body.hips') }, { id:'chest', label: $_('ui_goals_stats.body.chest') }, { id:'thighs', label: $_('ui_goals_stats.body.thighs') },
+    { id:'biceps', label: $_('ui_goals_stats.body.biceps') }, { id:'calves', label: $_('ui_goals_stats.body.calves') },
+    { id:'body_fat', label: $_('ui_goals_stats.metrics.body_fat_pct') }, { id:'body_water', label: $_('ui_goals_stats.metrics.body_water_pct') },
   ];
 
   $: orderedBodyStats = (() => {

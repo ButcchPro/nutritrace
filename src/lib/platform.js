@@ -6,6 +6,8 @@
  */
 
 import { Capacitor } from '@capacitor/core';
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
 import { originalUrlForCachedImage } from './image-cache-map.js';
 
 /**
@@ -131,21 +133,24 @@ export function bootMirrorAuth() {
  * instead of leaving them staring at a generic failure.
  */
 export function explainConnectError(rawError, serverUrl) {
-  const msg = (rawError?.message || String(rawError) || '').toLowerCase();
+  const rawMessage = rawError?.message || (rawError != null ? String(rawError) : '');
+  const msg = rawMessage.toLowerCase();
   const isHttp = typeof serverUrl === 'string' && serverUrl.toLowerCase().startsWith('http://');
   const looksLikeCleartextBlock =
     msg.includes('cleartext') ||
     msg.includes('err_cleartext') ||
     (isNative && isHttp && (msg.includes('network') || msg.includes('not reachable') || msg.includes('failed to fetch')));
   if (isHttp && looksLikeCleartextBlock) {
-    return 'This build only allows HTTPS connections. Set up a reverse proxy (Caddy, Tailscale, Cloudflare Tunnel) or install a debug APK. See DEPLOY.md → Connecting from Android.';
+    return get(_)('ui_followup.connect.https_only');
   }
-  if (isHttp && isNative) {
-    // Plain http on native — even if it succeeded, surface the warning so
-    // users on debug builds know release builds will reject this URL.
-    return rawError?.message || 'Could not reach server';
+  // The health check in NativeSetup/ServerConnection throws this internal
+  // marker. It stays in English so the cleartext detection above is stable;
+  // only the message shown to the user is translated.
+  if (msg.trim() === 'server not reachable') {
+    return get(_)('ui_followup.connect.unreachable');
   }
-  return rawError?.message || 'Could not reach server';
+  // Preserve raw server/network error bodies; only replace a missing message.
+  return rawMessage || get(_)('ui_followup.connect.unreachable');
 }
 
 /**

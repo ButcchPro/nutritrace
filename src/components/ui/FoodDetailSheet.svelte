@@ -81,7 +81,12 @@
   // one-action commit so a suggestion adds noise without speeding the
   // common case.
   let _mealPickerOpen = false;
-  $: _mealActions = (($mealNames || ['Breakfast','Lunch','Dinner','Snacks'])
+  $: _mealActions = (($mealNames || [
+    $_('ui_foods.meals.defaults.breakfast'),
+    $_('ui_foods.meals.defaults.lunch'),
+    $_('ui_foods.meals.defaults.dinner'),
+    $_('ui_foods.meals.defaults.snacks'),
+  ])
     .map((label, value) => ({ label, value })));
 
   // Image URL: NT foods carry `imgUrl` (camelCase). OFF / USDA picker rows
@@ -196,8 +201,8 @@
         {#if onDismiss}
           <button type="button" class="detail-embedded-close"
             on:click={onDismiss}
-            aria-label="Clear detail preview"
-            title="Clear preview">
+            aria-label={$_('ui_foods.detail.clear_preview_aria')}
+            title={$_('ui_foods.detail.clear_preview')}>
             <span class="material-symbols-rounded">close</span>
           </button>
         {/if}
@@ -280,7 +285,7 @@
            we just prompt the user to select something. -->
       <div class="detail-embedded-empty">
         <span class="material-symbols-rounded">restaurant_menu</span>
-        <p>Pick a food from the list to preview.</p>
+        <p>{$_('ui_foods.detail.empty')}</p>
       </div>
     {/if}
   </div>

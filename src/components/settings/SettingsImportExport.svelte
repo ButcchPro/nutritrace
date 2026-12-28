@@ -31,7 +31,7 @@
       reader.readAsDataURL(blob);
     });
     await Filesystem.writeFile({ path: `Download/${filename}`, data: base64, directory: Directory.ExternalStorage, recursive: true });
-    showSuccess(`Saved to Downloads/${filename}`);
+    showSuccess($_('ui_settings_general.import_export.saved_to_downloads', { values: { filename } }));
   }
 
   function _downloadBlob(blob, filename) {
@@ -314,7 +314,7 @@
 <div class="section-body">
   <!-- Import card -->
   <p class="settings-group-heading">{$_('settings_import_export.sections.import')}</p>
-  <p class="settings-group-sub">Pull data in: bulk-add foods by barcode list, or restore a NutriTrace JSON export.</p>
+  <p class="settings-group-sub">{$_('ui_settings_general.import_export.import_group_desc')}</p>
   <div class="card settings-card">
     <button class="setting-row setting-action" on:click={openBulkImport}>
       <span class="material-symbols-rounded si" style="color:var(--accent)">playlist_add</span>
@@ -337,7 +337,7 @@
 
   <!-- Export card -->
   <p class="settings-group-heading">{$_('settings_import_export.sections.export')}</p>
-  <p class="settings-group-sub">Portable JSON snapshot or CSV of your diary or activity log.</p>
+  <p class="settings-group-sub">{$_('ui_settings_general.import_export.export_group_desc')}</p>
   <div class="card settings-card">
     <button class="setting-row setting-action" on:click={exportBackup}>
       <span class="material-symbols-rounded si" style="color:var(--accent)">download</span>

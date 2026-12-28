@@ -129,12 +129,12 @@
     set('appriseUrl', _appriseUrl); set('appriseTag', _appriseTag);
     try {
       const { sendPush } = await import('../../lib/notifications.js');
-      await sendPush(_notifPushService, 'NutriTrace', 'Test notification, push service connected', 5);
+      await sendPush(_notifPushService, 'NutriTrace', $_('ui_settings_general.notifications.test_push_body'), 5);
       _pushTestResult = 'ok';
       showSuccess($_('settings_notifications.toast.test_sent'));
     } catch (e) {
       _pushTestResult = 'fail';
-      showError($_('settings_notifications.toast.test_failed', { values: { error: e.message || 'unknown error' } }));
+      showError($_('settings_notifications.toast.test_failed', { values: { error: e.message || $_('settings_import_export.toast.unknown_error') } }));
     }
     _gotifyTesting = false;
   }
@@ -144,7 +144,7 @@
 
   <!-- Delivery setup -->
   <p class="settings-group-heading">{$_('settings_notifications.sections.delivery')}</p>
-  <p class="settings-group-sub">How notifications reach you: on-device pop-ups and optional third-party push service.</p>
+  <p class="settings-group-sub">{$_('ui_settings_general.notifications.delivery_desc')}</p>
   <div class="card settings-card">
     {#if _notifPushService !== 'none'}
       <ConnectionStatus
@@ -241,7 +241,7 @@
 
   {#if _anyNotifEnabled}
     <p class="settings-group-heading">{$_('settings_notifications.sections.scheduled_reminders')}</p>
-    <p class="settings-group-sub">Recurring reminders at set times of day: water, meals, weigh-in, bedtime.</p>
+    <p class="settings-group-sub">{$_('ui_settings_general.notifications.reminders_desc')}</p>
     <div class="card settings-card">
       <div class="setting-row">
         <div>
@@ -356,7 +356,7 @@
     </div>
 
     <p class="settings-group-heading">{$_('settings_notifications.sections.alerts_summaries')}</p>
-    <p class="settings-group-sub">Milestone alerts and periodic summary reports.</p>
+    <p class="settings-group-sub">{$_('ui_settings_general.notifications.alerts_desc')}</p>
     <div class="card settings-card">
       <div class="setting-row">
         <div>

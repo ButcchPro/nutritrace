@@ -149,6 +149,8 @@
   }
 
   $: oidcPreset = _getPreset(oidcSelectedPreset);
+  $: _presetName = (p) => p.id === 'custom' ? $_('ui_settings_general.auth.presets.custom_name') : p.name;
+  $: _presetHelp = (p) => $_(`ui_settings_general.auth.presets.help.${p.id}`);
 
   function applyPreset() {
     if (!oidcEditing || oidcEditing.id) return;
@@ -441,21 +443,21 @@
                       class="oidc-preset-card"
                       class:selected={oidcSelectedPreset === preset.id}
                       on:click={() => oidcSelectedPreset = preset.id}
-                      title={preset.name}
+                      title={_presetName(preset)}
                     >
                       {#if preset.defaults.logo_url}
                         <img src={resolveAssetUrl(preset.defaults.logo_url)} alt="" class="oidc-preset-logo" />
                       {:else}
                         <span class="material-symbols-rounded oidc-preset-icon">{preset.icon}</span>
                       {/if}
-                      <span class="oidc-preset-name">{preset.name}</span>
+                      <span class="oidc-preset-name">{_presetName(preset)}</span>
                     </button>
                   {/each}
                 </div>
-                {#if oidcPreset.help}
+                {#if _presetHelp(oidcPreset)}
                   <div class="text-3 text-sm" style="margin-top:8px;line-height:1.4">
                     <span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle">info</span>
-                    {oidcPreset.help}
+                    {_presetHelp(oidcPreset)}
                   </div>
                 {/if}
               </div>

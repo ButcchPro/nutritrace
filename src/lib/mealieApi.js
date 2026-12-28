@@ -8,6 +8,18 @@
 import { DB } from './db.js';
 import { apiUrl, isNative, getServerUrl, getAuthToken } from './platform.js';
 import { Nutrition } from './nutrition.js';
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
+
+/** Look up translated copy at call time; the English source is the fallback. */
+function _say(key, fallback) {
+  try {
+    const value = get(_)(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function _cfg() {
   const baseUrl = (DB.getSetting('mealieBaseUrl', '') || '').replace(/\/$/, '');
@@ -116,7 +128,7 @@ const Mealie = {
     }
 
     return {
-      name:      recipe.name || 'Unnamed Recipe',
+      name:      recipe.name || _say('ui_js2.recipes.unnamed', 'Unnamed Recipe'),
       brand,
       portion:   100,
       unit:      'serving',

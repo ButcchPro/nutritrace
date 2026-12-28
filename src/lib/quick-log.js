@@ -19,6 +19,20 @@ import { callAI, callAIProxy } from './aiChat.js';
 import { envLocks } from '../stores/settings.js';
 import { foldText } from './search-text.js';
 
+// Failure messages and generated display names are shown in the Smart Log
+// modal, so build them in the current locale. Keep English fallbacks for
+// when svelte-i18n has not loaded.
+async function _say(key, fallback, values) {
+  try {
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // ── Step 1: AI parses the input string into structured items ──────────────
 
 /**
@@ -115,7 +129,7 @@ export async function parseInput(text, userMealNames) {
   const envLocked = !!locks.ai;
   // OpenAI-compatible endpoints (Ollama etc.) don't need an API key.
   if (!apiKey && provider !== 'oai-compat' && !envLocked) {
-    throw new Error('AI provider not configured. Set up the AI Assistant in Settings first.');
+    throw new Error(await _say('ui_js.quick_log.ai_not_configured', 'AI provider not configured. Set up the AI Assistant in Settings first.'));
   }
 
   const waterContainers = DB.getSetting('waterContainers', []);
@@ -151,7 +165,7 @@ export async function parseInput(text, userMealNames) {
     return { meal, items };
   } catch (e) {
     console.warn('[quick-log] AI returned non-JSON:', jsonText.slice(0, 200));
-    throw new Error('AI parser returned invalid JSON. Try rephrasing your input.');
+    throw new Error(await _say('ui_js.quick_log.invalid_json', 'AI parser returned invalid JSON. Try rephrasing your input.'));
   }
 }
 
@@ -399,8 +413,9 @@ async function _matchYesterday(parsedItem) {
     if (yesterdayItems.length === 0) return out;
 
     // Build a synthetic meal-like record so the modal renders it nicely
+    const mealName = names[slot];
     out.best = {
-      name: `Yesterday's ${names[slot]}`,
+      name: await _say('ui_js.quick_log.yesterday_meal', `Yesterday's ${mealName}`, { meal: mealName }),
       items: yesterdayItems,
       _yesterdaySlot: slot,
       _yesterdayDate: yDateStr,
@@ -470,7 +485,7 @@ async function _matchWater(parsedItem) {
     amountMl = Math.round(defaultMl * qty);
   }
 
-  out.best = { _waterMl: amountMl, name: name || 'water' };
+  out.best = { _waterMl: amountMl, name: name || await _say('ui_js.quick_log.water_fallback', 'water') };
   out.candidates = [out.best];
   return out;
 }

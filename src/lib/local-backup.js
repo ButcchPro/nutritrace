@@ -25,6 +25,19 @@
 
 import JSZip from 'jszip';
 import { isNative } from './platform.js';
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
+
+/** Look up translated copy at call time; the English source is the fallback. */
+function _say(key, fallback, values) {
+  try {
+    const t = get(_);
+    const value = values ? t(key, { values }) : t(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -96,7 +109,7 @@ function _imageFilename(prefix, id, ext) {
 export async function exportLocalBackup(opts = {}) {
   const onProgress = opts.onProgress || (() => {});
 
-  onProgress(0, 'Reading data…');
+  onProgress(0, _say('ui_js2.backup.progress.reading_data', 'Reading data…'));
 
   // Pull everything from local DB. Use the unified API so PWA + native
   // both work — NtApi auto-routes to native SQLite or server depending on mode.
@@ -155,7 +168,7 @@ export async function exportLocalBackup(opts = {}) {
     if (!userPrefSet || userPrefSet.has(k)) settings[k] = v;
   }
 
-  onProgress(15, 'Packing data…');
+  onProgress(15, _say('ui_js2.backup.progress.packing_data', 'Packing data…'));
 
   const zip = new JSZip();
   const manifest = {
@@ -188,7 +201,11 @@ export async function exportLocalBackup(opts = {}) {
     async function embedItem(item, prefix) {
       processed++;
       if (processed % 10 === 0) {
-        onProgress(15 + (processed / totalItems) * 60, `Packing images (${processed}/${totalItems})…`);
+        onProgress(15 + (processed / totalItems) * 60, _say(
+          'ui_js2.backup.progress.packing_images',
+          `Packing images (${processed}/${totalItems})…`,
+          { processed, total: totalItems },
+        ));
       }
       const url = item.imgUrl || item.img_url;
       if (!url) return item;
@@ -204,7 +221,7 @@ export async function exportLocalBackup(opts = {}) {
     recipes = await Promise.all(recipes.map(r => embedItem(r, 'recipe')));
   }
 
-  onProgress(80, 'Writing JSON…');
+  onProgress(80, _say('ui_js2.backup.progress.writing_json', 'Writing JSON…'));
 
   zip.file('foods.json',    JSON.stringify(foods,    null, 2));
   zip.file('meals.json',    JSON.stringify(meals,    null, 2));
@@ -216,11 +233,11 @@ export async function exportLocalBackup(opts = {}) {
   zip.file('fasts.json',    JSON.stringify(fasts,    null, 2));
   zip.file('settings.json', JSON.stringify(settings, null, 2));
 
-  onProgress(90, 'Compressing…');
+  onProgress(90, _say('ui_js2.backup.progress.compressing', 'Compressing…'));
 
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
 
-  onProgress(100, 'Done');
+  onProgress(100, _say('ui_js2.backup.progress.done', 'Done'));
   return blob;
 }
 
@@ -237,7 +254,7 @@ export async function exportLocalBackup(opts = {}) {
  */
 export async function importLocalBackup(zipFile, opts = {}) {
   const onProgress = opts.onProgress || (() => {});
-  onProgress(0, 'Reading backup…');
+  onProgress(0, _say('ui_js2.backup.progress.reading_backup', 'Reading backup…'));
 
   const buf = zipFile instanceof Blob ? await zipFile.arrayBuffer() : zipFile;
   const zip = await JSZip.loadAsync(buf);
@@ -251,7 +268,11 @@ export async function importLocalBackup(zipFile, opts = {}) {
 
   const manifest = await readJson('manifest.json', { version: 1 });
   if (manifest.version !== 1) {
-    throw new Error(`Unsupported backup version ${manifest.version}`);
+    throw new Error(_say(
+      'ui_js2.backup.error.unsupported_version',
+      `Unsupported backup version ${manifest.version}`,
+      { version: manifest.version },
+    ));
   }
 
   let foods    = await readJson('foods.json', []);
@@ -264,7 +285,7 @@ export async function importLocalBackup(zipFile, opts = {}) {
   const fasts    = await readJson('fasts.json', []);
   const settings = await readJson('settings.json', {});
 
-  onProgress(20, 'Extracting images…');
+  onProgress(20, _say('ui_js2.backup.progress.extracting_images', 'Extracting images…'));
 
   // ── Restore images ───────────────────────────────────────────────────────
   // For each item with imgUrl pointing to "images/...", extract the file from
@@ -307,7 +328,7 @@ export async function importLocalBackup(zipFile, opts = {}) {
   meals   = await Promise.all(meals.map(restoreItemImage));
   recipes = await Promise.all(recipes.map(restoreItemImage));
 
-  onProgress(50, 'Importing data…');
+  onProgress(50, _say('ui_js2.backup.progress.importing_data', 'Importing data…'));
 
   // ── Write everything to the local DB ─────────────────────────────────────
   const { NtApi } = await import('./api.js');
@@ -428,6 +449,6 @@ export async function importLocalBackup(zipFile, opts = {}) {
     }
   }
 
-  onProgress(100, 'Done');
+  onProgress(100, _say('ui_js2.backup.progress.done', 'Done'));
   return { counts, manifest };
 }

@@ -1,3 +1,10 @@
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
+
+function _unitText(key) {
+  return get(_)(key);
+}
+
 /**
  * units.js — small NutriTrace unit catalog.
  *
@@ -15,41 +22,41 @@
 
 export const UNIT_GROUPS = [
   {
-    label: 'Mass — Metric',
+    get label() { return _unitText('ui_misc.units.groups.mass_metric'); },
     units: [
-      { abbr: 'g',  full: 'gram' },
-      { abbr: 'mg', full: 'milligram' },
-      { abbr: 'kg', full: 'kilogram' },
+      { abbr: 'g',  get full() { return _unitText('ui_misc.units.names.gram'); } },
+      { abbr: 'mg', get full() { return _unitText('ui_misc.units.names.milligram'); } },
+      { abbr: 'kg', get full() { return _unitText('ui_misc.units.names.kilogram'); } },
     ],
   },
   {
-    label: 'Mass — US',
+    get label() { return _unitText('ui_misc.units.groups.mass_us'); },
     units: [
-      { abbr: 'oz', full: 'ounce' },
-      { abbr: 'lb', full: 'pound' },
+      { abbr: 'oz', get full() { return _unitText('ui_misc.units.names.ounce'); } },
+      { abbr: 'lb', get full() { return _unitText('ui_misc.units.names.pound'); } },
     ],
   },
   {
-    label: 'Volume — Metric',
+    get label() { return _unitText('ui_misc.units.groups.volume_metric'); },
     units: [
-      { abbr: 'ml', full: 'milliliter' },
-      { abbr: 'l',  full: 'liter' },
+      { abbr: 'ml', get full() { return _unitText('ui_misc.units.names.milliliter'); } },
+      { abbr: 'l',  get full() { return _unitText('ui_misc.units.names.liter'); } },
     ],
   },
   {
-    label: 'Volume — US',
+    get label() { return _unitText('ui_misc.units.groups.volume_us'); },
     units: [
-      { abbr: 'tsp',   full: 'teaspoon' },
-      { abbr: 'tbsp',  full: 'tablespoon' },
-      { abbr: 'fl oz', full: 'fluid ounce' },
-      { abbr: 'cup',   full: 'cup' },
+      { abbr: 'tsp',   get full() { return _unitText('ui_misc.units.names.teaspoon'); } },
+      { abbr: 'tbsp',  get full() { return _unitText('ui_misc.units.names.tablespoon'); } },
+      { abbr: 'fl oz', get full() { return _unitText('ui_misc.units.names.fluid_ounce'); } },
+      { abbr: 'cup',   get full() { return _unitText('ui_misc.units.names.cup'); } },
     ],
   },
   {
-    label: 'Count',
+    get label() { return _unitText('ui_misc.units.groups.count'); },
     units: [
-      { abbr: 'piece', full: 'piece' },
-      { abbr: 'slice', full: 'slice' },
+      { abbr: 'piece', get full() { return _unitText('ui_misc.units.names.piece'); } },
+      { abbr: 'slice', get full() { return _unitText('ui_misc.units.names.slice'); } },
     ],
   },
 ];
@@ -94,7 +101,10 @@ export function unitGroupsWithCustoms(customs) {
   const list = Array.isArray(customs) ? customs.filter(c => c && c.abbr) : [];
   if (list.length === 0) return UNIT_GROUPS;
   return [
-    { label: 'Custom', units: list.map(c => ({ abbr: c.abbr, full: c.full || c.abbr })) },
+    {
+      get label() { return _unitText('ui_misc.units.groups.custom'); },
+      units: list.map(c => ({ abbr: c.abbr, full: c.full || c.abbr })),
+    },
     ...UNIT_GROUPS,
   ];
 }

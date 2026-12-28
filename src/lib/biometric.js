@@ -23,7 +23,19 @@
 
 import { Capacitor } from '@capacitor/core';
 import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
 import { isNative, getServerUrl } from './platform.js';
+
+/** Look up translated copy at call time; the English source is the fallback. */
+function _say(key, fallback) {
+  try {
+    const value = get(_)(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 // NB: The Capacitor plugin import has to be STATIC. Dynamic import
 // (`await import('...')`) silently fails to resolve the native bridge on
@@ -51,9 +63,13 @@ export async function isAvailable() {
  *  by the Settings toggle to surface the actual reason the user can't enable
  *  biometric (e.g. "Set up fingerprint in Android Settings first"). */
 export async function getStatus() {
-  if (!isNative) return { isAvailable: false, reason: 'PWA — biometric is Android-only', code: 'web' };
+  if (!isNative) {
+    return { isAvailable: false, reason: _say('ui_js2.biometric.web_only', 'PWA — biometric is Android-only'), code: 'web' };
+  }
   const p = _getPlugin();
-  if (!p) return { isAvailable: false, reason: 'Biometric plugin unavailable', code: 'noPlugin' };
+  if (!p) {
+    return { isAvailable: false, reason: _say('ui_js2.biometric.plugin_unavailable', 'Biometric plugin unavailable'), code: 'noPlugin' };
+  }
   try {
     const info = await p.checkBiometry();
     return {
@@ -63,18 +79,18 @@ export async function getStatus() {
       biometryType: info?.biometryType || '',
     };
   } catch (e) {
-    return { isAvailable: false, reason: e?.message || 'Probe failed', code: 'error' };
+    return { isAvailable: false, reason: e?.message || _say('ui_js2.biometric.probe_failed', 'Probe failed'), code: 'error' };
   }
 }
 
 /** Trigger the OS biometric prompt. Returns true on success, false on cancel/fail. */
-export async function authenticate(reason = 'Sign in to NutriTrace') {
+export async function authenticate(reason = _say('login.biometric.prompt', 'Sign in to NutriTrace')) {
   const p = _getPlugin();
   if (!p) return false;
   try {
     await p.authenticate({
       reason,
-      cancelTitle: 'Use Password',
+      cancelTitle: _say('ui_js2.biometric.use_password', 'Use Password'),
       androidTitle: 'NutriTrace',
       androidSubtitle: reason,
       androidConfirmationRequired: false,

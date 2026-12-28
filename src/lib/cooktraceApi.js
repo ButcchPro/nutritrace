@@ -12,6 +12,18 @@
 import { DB } from './db.js';
 import { apiUrl, isNative, getServerUrl, getAuthToken } from './platform.js';
 import { Nutrition } from './nutrition.js';
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
+
+/** Look up translated copy at call time; the English source is the fallback. */
+function _say(key, fallback) {
+  try {
+    const value = get(_)(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function _cfg() {
   const baseUrl = (DB.getSetting('cooktraceBaseUrl', '') || '').replace(/\/$/, '');
@@ -186,14 +198,17 @@ const CookTrace = {
   async testConnection() {
     try {
       const data = await _proxy('/api/v1/me');
-      if (!data || !data.user) return { ok: false, error: 'Empty response' };
+      if (!data || !data.user) return { ok: false, error: _say('ui_js2.cooktrace.empty_response', 'Empty response') };
       const scopes = Array.isArray(data.scopes) ? data.scopes : [];
       if (!scopes.includes('read:recipes')) {
-        return { ok: false, error: 'Token is valid but missing the read:recipes scope. Mint a new token on CookTrace with that scope ticked.' };
+        return { ok: false, error: _say(
+          'ui_settings_services.connected.cooktrace.scope_missing',
+          'CookTrace token is valid but lacks the read:recipes scope. Mint a new token on CookTrace with that scope ticked.',
+        ) };
       }
       return { ok: true, username: data.user.username, instance: data.instance };
     } catch (e) {
-      return { ok: false, error: e.message || 'Connection failed' };
+      return { ok: false, error: e.message || _say('ui_js2.cooktrace.connection_failed', 'Connection failed') };
     }
   },
 
@@ -242,7 +257,7 @@ const CookTrace = {
     );
 
     return {
-      name: recipe.name || 'Recipe',
+      name: recipe.name || _say('ui_js2.recipes.default_name', 'Recipe'),
       imgUrl: recipe.img_url || '',
       items,
       nutrition: totals,

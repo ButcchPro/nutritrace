@@ -86,8 +86,9 @@ test('WeekStrip pulls last 7 days from getAllDiary and shows kcal per day', () =
   assert.match(weekStripSrc, /NtApi\.getAllDiary\(\)/);
   // 7-column layout
   assert.match(weekStripSrc, /grid-template-columns:\s*repeat\(7,\s*1fr\)/);
-  // Full weekday names (not single-letter abbreviations)
-  assert.match(weekStripSrc, /'Sunday',\s*'Monday'/);
+  // Full weekday names (not single-letter abbreviations), localized at render time.
+  assert.match(weekStripSrc, /const DOW = \['sunday', 'monday'/);
+  assert.match(weekStripSrc, /ui_diary_widgets\.week_strip\.weekdays\.\$\{day\.dow\}/);
 });
 
 test('WeekStrip respects disableAnimations in the popover fade', () => {

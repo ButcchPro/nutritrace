@@ -47,6 +47,36 @@
     'Mexico','Netherlands','New Zealand','Norway','Poland','Portugal','Singapore',
     'South Africa','South Korea','Spain','Sweden','Switzerland','United Kingdom',
     'United States'];
+  // Display-only keys for the OFF selectors above. Their values are OFF
+  // language codes / country names and are sent to queries unchanged; only
+  // the visible label is translated. The country table maps each option
+  // value to the ISO code used as its ui_followup.off.countries.* key.
+  const OFF_COUNTRY_ISO = {
+    Argentina: 'AR', Australia: 'AU', Austria: 'AT', Belgium: 'BE', Brazil: 'BR',
+    Canada: 'CA', Chile: 'CL', China: 'CN', Denmark: 'DK', Finland: 'FI',
+    France: 'FR', Germany: 'DE', India: 'IN', Ireland: 'IE', Italy: 'IT',
+    Japan: 'JP', Mexico: 'MX', Netherlands: 'NL', 'New Zealand': 'NZ',
+    Norway: 'NO', Poland: 'PL', Portugal: 'PT', Singapore: 'SG',
+    'South Africa': 'ZA', 'South Korea': 'KR', Spain: 'ES', Sweden: 'SE',
+    Switzerland: 'CH', 'United Kingdom': 'GB', 'United States': 'US',
+  };
+  $: _offLanguageLabels = OFF_LANGUAGE_OPTS.map(([code, english]) => {
+    const key = `ui_followup.off.languages.${code}`;
+    const label = $_(key);
+    return [code, label && label !== key ? label : english];
+  });
+  $: _offCountryLabels = OFF_COUNTRY_OPTS.map(value => {
+    if (value === 'World') {
+      const key = 'ui_followup.off.world';
+      const label = $_(key);
+      return [value, label && label !== key ? label : value];
+    }
+    const iso = OFF_COUNTRY_ISO[value];
+    if (!iso) return [value, value];
+    const key = `ui_followup.off.countries.${iso.toLowerCase()}`;
+    const label = $_(key);
+    return [value, label && label !== key ? label : value];
+  });
   let offSearchLanguage = DB.getSetting('offSearchLanguage', 'en');
   let offSearchCountry  = DB.getSetting('offSearchCountry',  'World');
   let offUploadCountry  = DB.getSetting('offUploadCountry',  'Auto');
@@ -77,7 +107,7 @@
     : (usdaApiKey ? 'ok' : '');
 
   async function testUsdaConnection() {
-    if (!usdaApiKey) { usdaTestStatus = 'fail'; showError('USDA test failed: API key required'); return; }
+    if (!usdaApiKey) { usdaTestStatus = 'fail'; showError($_('ui_settings_services.connected.usda.test_key_required')); return; }
     usdaTestStatus = 'testing';
     try {
       // Direct call — USDA's FoodData Central API has open CORS, so the
@@ -87,16 +117,16 @@
       const res = await fetch(url);
       if (res.ok) {
         usdaTestStatus = 'ok';
-        showSuccess('USDA API key verified');
+        showSuccess($_('ui_settings_services.connected.usda.test_ok'));
       } else {
         usdaTestStatus = 'fail';
         let detail = `HTTP ${res.status}`;
         try { const j = await res.json(); if (j?.error?.message) detail = j.error.message; } catch {}
-        showError(`USDA test failed: ${detail}`);
+        showError($_('ui_settings_services.connected.usda.test_failed', { values: { detail } }));
       }
     } catch (e) {
       usdaTestStatus = 'fail';
-      showError(`USDA test failed: ${e?.message || 'network error'}`);
+      showError($_('ui_settings_services.connected.usda.test_failed', { values: { detail: e?.message || $_('settings.users.network_error') } }));
     }
   }
   function saveUsda() {
@@ -123,7 +153,7 @@
   async function testMealieConnection() {
     if (!mealieBaseUrl || !mealieApiToken) {
       mealieTestStatus = 'fail';
-      showError('Mealie test failed: URL and token both required');
+      showError($_('ui_settings_services.connected.mealie.test_required'));
       return;
     }
     mealieTestStatus = 'testing';
@@ -151,16 +181,16 @@
       });
       if (res.ok) {
         mealieTestStatus = 'ok';
-        showSuccess('Mealie connection verified');
+        showSuccess($_('ui_settings_services.connected.mealie.test_ok'));
       } else {
         mealieTestStatus = 'fail';
         let detail = `HTTP ${res.status}`;
         try { const j = await res.json(); if (j?.error) detail = j.error; } catch {}
-        showError(`Mealie test failed: ${detail}`);
+        showError($_('ui_settings_services.connected.mealie.test_failed', { values: { detail } }));
       }
     } catch (e) {
       mealieTestStatus = 'fail';
-      showError(`Mealie test failed: ${e?.message || 'network error'}`);
+      showError($_('ui_settings_services.connected.mealie.test_failed', { values: { detail: e?.message || $_('settings.users.network_error') } }));
     }
   }
   function saveMealie() {
@@ -191,7 +221,7 @@
   async function testCooktraceConnection() {
     if (!cooktraceBaseUrl || !cooktraceApiToken) {
       cooktraceTestStatus = 'fail';
-      showError('CookTrace test failed: URL and token both required');
+      showError($_('ui_settings_services.connected.cooktrace.test_required'));
       return;
     }
     cooktraceTestStatus = 'testing';
@@ -219,20 +249,20 @@
         const scopes = Array.isArray(body?.scopes) ? body.scopes : [];
         if (!scopes.includes('read:recipes')) {
           cooktraceTestStatus = 'fail';
-          showError('CookTrace token is valid but lacks the read:recipes scope. Mint a new token on CookTrace with that scope ticked.');
+          showError($_('ui_settings_services.connected.cooktrace.scope_missing'));
           return;
         }
         cooktraceTestStatus = 'ok';
-        showSuccess(body?.user?.username ? `Connected as ${body.user.username}` : 'CookTrace connection verified');
+        showSuccess(body?.user?.username ? $_('ui_settings_services.connected.cooktrace.connected_as', { values: { username: body.user.username } }) : $_('ui_settings_services.connected.cooktrace.test_ok'));
       } else {
         cooktraceTestStatus = 'fail';
         let detail = `HTTP ${res.status}`;
         try { const j = await res.json(); if (j?.error) detail = j.error; } catch {}
-        showError(`CookTrace test failed: ${detail}`);
+        showError($_('ui_settings_services.connected.cooktrace.test_failed', { values: { detail } }));
       }
     } catch (e) {
       cooktraceTestStatus = 'fail';
-      showError(`CookTrace test failed: ${e?.message || 'network error'}`);
+      showError($_('ui_settings_services.connected.cooktrace.test_failed', { values: { detail: e?.message || $_('settings.users.network_error') } }));
     }
   }
   function saveCooktrace() {
@@ -260,13 +290,13 @@
     if (ctBulkBusy) return;
     const { CookTrace } = await import('../../lib/cooktraceApi.js');
     if (!CookTrace.isConfigured()) {
-      showError('Configure and save the CookTrace connection first');
+      showError($_('ui_settings_services.connected.cooktrace.not_configured'));
       return;
     }
     // Confirm before an ambient long-running job: users with 100+ recipes
     // won't want this to kick off from a stray tap.
     const proceed = window.confirm(
-      'Import every recipe from CookTrace into your NutriTrace recipes catalog?\n\nRe-runs update existing imports in place. Any recipe you have edited on NT will still be updated with the CookTrace copy.'
+      $_('ui_settings_services.connected.cooktrace.confirm_recipes')
     );
     if (!proceed) return;
     ctBulkBusy = true;
@@ -306,7 +336,7 @@
       ctBulkProgress = { done: 0, total: ids.length };
       if (ids.length === 0) {
         ctBulkLastResult = { imported: 0, updated: 0, skipped: 0 };
-        showSuccess('No CookTrace recipes found to import');
+        showSuccess($_('ui_settings_services.connected.cooktrace.bulk_no_recipes'));
         return;
       }
 
@@ -314,7 +344,7 @@
       for (const id of ids) {
         try {
           const full = await CookTrace.getRecipe(id);
-          if (!full) { skipped++; if (!firstErrorR) firstErrorR = `Recipe ${id} could not be fetched from CookTrace`; continue; }
+          if (!full) { skipped++; if (!firstErrorR) firstErrorR = $_('ui_settings_services.connected.cooktrace.recipe_fetch_failed', { values: { id } }); continue; }
           const mapped = CookTrace.mapRecipe(full);
           if (!mapped) { skipped++; continue; }
           const wasExisting = existingSet.has(mapped.source_external_id);
@@ -359,14 +389,16 @@
         ctBulkProgress = { ...ctBulkProgress, done: ctBulkProgress.done + 1 };
       }
       ctBulkLastResult = { imported, updated, skipped };
-      const summary = `Imported ${imported}, updated ${updated}` + (skipped ? `, ${skipped} skipped` : '');
+      const summary = $_('ui_settings_services.connected.cooktrace.bulk_summary', { values: { imported, updated, skipped } });
       if (skipped && !(imported || updated)) {
-        showError(`${summary}${firstErrorR ? `. First error: ${firstErrorR}` : ''}`);
+        showError(firstErrorR
+          ? $_('ui_settings_services.connected.cooktrace.bulk_summary_with_error', { values: { summary, error: firstErrorR } })
+          : summary);
       } else {
         showSuccess(summary);
       }
     } catch (e) {
-      showError(`CookTrace bulk import failed: ${e?.message || 'unknown error'}`);
+      showError($_('ui_settings_services.connected.cooktrace.bulk_failed', { values: { error: e?.message || $_('food_editor.toast.unknown_error') } }));
     } finally {
       ctBulkBusy = false;
     }
@@ -382,11 +414,11 @@
     if (ctPantryBulkBusy) return;
     const { CookTrace } = await import('../../lib/cooktraceApi.js');
     if (!CookTrace.isConfigured()) {
-      showError('Configure and save the CookTrace connection first');
+      showError($_('ui_settings_services.connected.cooktrace.not_configured'));
       return;
     }
     const proceed = window.confirm(
-      "Import CookTrace pantry items into your NutriTrace foods library?\n\nStandalone items and variants come across. Generic parents (like 'Flour' with a Bread-flour variant) are skipped: their children carry the real nutrition. Safe to re-run."
+      $_('ui_settings_services.connected.cooktrace.confirm_pantry')
     );
     if (!proceed) return;
     ctPantryBulkBusy = true;
@@ -397,15 +429,15 @@
       const list = await CookTrace.listPantry();
       if (!list.ok) {
         if (list.reason === 'not_configured') {
-          showError('Configure and save the CookTrace connection first');
+          showError($_('ui_settings_services.connected.cooktrace.not_configured'));
         } else if (list.reason === 'scope') {
-          showError('CookTrace token is missing the read:pantry scope. Mint a new token on CookTrace, tick read:pantry, and paste it here.');
+          showError($_('ui_settings_services.connected.cooktrace.pantry_no_scope'));
         } else if (list.reason === 'not_found') {
-          showError('This CookTrace server is on an older version that does not expose /api/v1/pantry. Update CookTrace, then retry.');
+          showError($_('ui_settings_services.connected.cooktrace.pantry_old_server'));
         } else if (list.reason === 'auth') {
-          showError('CookTrace token was rejected. Re-mint it and paste the new value.');
+          showError($_('ui_settings_services.connected.cooktrace.pantry_bad_token'));
         } else {
-          showError(`CookTrace pantry request failed (HTTP ${list.status || 'unknown'}). Check the CookTrace server log.`);
+          showError($_('ui_settings_services.connected.cooktrace.pantry_request_failed', { values: { status: list.status || $_('ui_settings_services.common.unknown') } }));
         }
         return;
       }
@@ -425,7 +457,7 @@
       ctPantryBulkProgress = { done: 0, total: items.length };
       if (items.length === 0) {
         ctPantryBulkLastResult = { imported: 0, updated: 0, skipped: 0, collided: 0 };
-        showSuccess('No importable CookTrace pantry items found');
+        showSuccess($_('ui_settings_services.connected.cooktrace.pantry_no_items'));
         return;
       }
       let firstError = null;
@@ -458,20 +490,21 @@
       }
       ctPantryBulkLastResult = { imported, updated, skipped, collided };
       const summary = [
-        `Imported ${imported}`,
-        `updated ${updated}`,
-        ...(collided ? [`${collided} already in your library (matched by barcode)`] : []),
-        ...(skipped ? [`${skipped} skipped`] : []),
+        $_('ui_settings_services.connected.cooktrace.pantry_summary_main', { values: { imported, updated } }),
+        ...(collided ? [$_('ui_settings_services.connected.cooktrace.pantry_summary_collided', { values: { collided } })] : []),
+        ...(skipped ? [$_('ui_settings_services.connected.cooktrace.pantry_summary_skipped', { values: { skipped } })] : []),
       ].join(', ');
       // Systemic failure (every item errored the same way): surface the first
       // error verbatim so the user can see WHY, not just a "N skipped" count.
       if (skipped && !(imported || updated || collided)) {
-        showError(`${summary}${firstError ? `. First error: ${firstError}` : ''}`);
+        showError(firstError
+          ? $_('ui_settings_services.connected.cooktrace.bulk_summary_with_error', { values: { summary, error: firstError } })
+          : summary);
       } else {
         showSuccess(summary);
       }
     } catch (e) {
-      showError(`CookTrace pantry import failed: ${e?.message || 'unknown error'}`);
+      showError($_('ui_settings_services.connected.cooktrace.pantry_failed', { values: { error: e?.message || $_('food_editor.toast.unknown_error') } }));
     } finally {
       ctPantryBulkBusy = false;
     }
@@ -487,15 +520,15 @@
     if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(0)} MB`;
     return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
   }
-  function _fmtAge(mtimeMs) {
+  function _fmtAge(mtimeMs, translate) {
     if (!mtimeMs) return '';
     const days = (Date.now() - mtimeMs) / (24 * 60 * 60 * 1000);
     if (days < 1) {
       const h = Math.max(1, Math.round(days * 24));
-      return h === 1 ? 'Updated 1 hour ago' : `Updated ${h} hours ago`;
+      return translate('ui_settings_services.connected.off.updated_hours_ago', { values: { count: h } });
     }
     const d = Math.round(days);
-    return d === 1 ? 'Updated 1 day ago' : `Updated ${d} days ago`;
+    return translate('ui_settings_services.connected.off.updated_days_ago', { values: { count: d } });
   }
   async function _loadOffMirrorStatus() {
     try {
@@ -529,7 +562,7 @@
       _offPollCadence = 2000;
       _scheduleNextOffPoll();
     } catch (e) {
-      showError(e.message || 'Refresh failed');
+      showError(e.message || $_('ui_settings_services.connected.off.refresh_failed_fallback'));
     }
   }
   async function _setOffRefreshInterval(value) {
@@ -538,7 +571,7 @@
       await NtApi.put('/api/off-local/schedule', { interval: value });
       await _loadOffMirrorStatus();
     } catch (e) {
-      showError(e.message || 'Could not update auto-refresh');
+      showError(e.message || $_('ui_settings_services.connected.off.could_not_update_auto_refresh'));
     } finally {
       offRefreshSaving = false;
     }
@@ -565,25 +598,29 @@
                       : _offStale ? 'warn'
                       : _offReady ? 'ok'
                       : 'testing';
-  $: _offBannerOkLabel = 'Local Mirror';
-  $: _offBadgePolicy = $envLocks?.off_local_only ? 'Air-Gap' : '';
-  $: _offBadgeState = (_offFailed && _offReady) ? 'Refresh Failed'
-                     : _offStale ? 'Stale'
+  $: _offBannerOkLabel = $_('ui_settings_services.connected.off.local_mirror');
+  $: _offBadgePolicy = $envLocks?.off_local_only ? $_('ui_settings_services.connected.off.air_gap') : '';
+  $: _offBadgeState = (_offFailed && _offReady) ? $_('ui_settings_services.connected.off.refresh_failed')
+                     : _offStale ? $_('ui_settings_services.connected.off.stale')
                      : '';
   $: _offBannerBadge = [_offBadgePolicy, _offBadgeState].filter(Boolean).join(' · ');
   $: _offBannerSubtext = _offDownloading
         ? (offMirrorStatus?.size_bytes
-            ? `Downloading update… ${Math.round((_offRefresh?.progress || 0) * 100)}% (${_fmtGB(_offRefresh?.bytes_done)} / ${_offRefresh?.bytes_total ? _fmtGB(_offRefresh.bytes_total) : '?'})`
-            : `First download… ${Math.round((_offRefresh?.progress || 0) * 100)}% (${_fmtGB(_offRefresh?.bytes_done)} / ${_offRefresh?.bytes_total ? _fmtGB(_offRefresh.bytes_total) : '?'})`)
+            ? $_('ui_settings_services.connected.off.downloading_update', { values: { percent: Math.round((_offRefresh?.progress || 0) * 100), done: _fmtGB(_offRefresh?.bytes_done), total: _offRefresh?.bytes_total ? _fmtGB(_offRefresh.bytes_total) : '?' } })
+            : $_('ui_settings_services.connected.off.first_download', { values: { percent: Math.round((_offRefresh?.progress || 0) * 100), done: _fmtGB(_offRefresh?.bytes_done), total: _offRefresh?.bytes_total ? _fmtGB(_offRefresh.bytes_total) : '?' } }))
       : _offFailed
-        ? `Last refresh failed: ${_offRefresh?.last_error || 'unknown error'}${offMirrorStatus?.size_bytes ? `; currently serving ${_fmtGB(offMirrorStatus.size_bytes)} from before` : ''}`
+        ? (offMirrorStatus?.size_bytes
+            ? $_('ui_settings_services.connected.off.last_refresh_failed_serving', { values: { error: _offRefresh?.last_error || $_('food_editor.toast.unknown_error'), size: _fmtGB(offMirrorStatus.size_bytes) } })
+            : $_('ui_settings_services.connected.off.last_refresh_failed', { values: { error: _offRefresh?.last_error || $_('food_editor.toast.unknown_error') } }))
       : _offStale
-        ? `${_fmtGB(offMirrorStatus?.size_bytes)} · ${_fmtAge(offMirrorStatus?.mtime_ms)}`
+        ? $_('ui_settings_services.connected.off.ready', { values: { size: _fmtGB(offMirrorStatus?.size_bytes), age: _fmtAge(offMirrorStatus?.mtime_ms, $_) } })
       : _offReady
-        ? `${_fmtGB(offMirrorStatus?.size_bytes)} · ${_fmtAge(offMirrorStatus?.mtime_ms)}${$envLocks?.off_local_only ? ' · remote OFF API disabled' : ''}`
-        : 'Lookups fall back to public OFF API until ready';
-  $: _offRefreshBtnLabel = _offFailed ? 'Retry' : 'Refresh Now';
-  $: _offRefreshTestingLabel = (!_offReady && _offDownloading) ? 'Downloading' : 'Syncing';
+        ? ($envLocks?.off_local_only
+            ? $_('ui_settings_services.connected.off.ready_local_only', { values: { size: _fmtGB(offMirrorStatus?.size_bytes), age: _fmtAge(offMirrorStatus?.mtime_ms, $_) } })
+            : $_('ui_settings_services.connected.off.ready', { values: { size: _fmtGB(offMirrorStatus?.size_bytes), age: _fmtAge(offMirrorStatus?.mtime_ms, $_) } }))
+        : $_('ui_settings_services.connected.off.fallback_until_ready');
+  $: _offRefreshBtnLabel = _offFailed ? $_('sync.retry') : $_('ui_settings_services.connected.off.refresh_now');
+  $: _offRefreshTestingLabel = (!_offReady && _offDownloading) ? $_('ui_settings_services.connected.off.downloading') : $_('ui_settings_services.connected.off.syncing');
 </script>
 
 <div class="section-body">
@@ -612,13 +649,7 @@
         <div style="padding:12px 16px;display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,#3b82f6 6%,transparent);border-left:3px solid #3b82f6">
           <span class="material-symbols-rounded" style="font-size:18px;color:#3b82f6;flex-shrink:0;margin-top:2px">info</span>
           <div class="setting-desc" style="margin:0;line-height:1.5">
-            Local Open Food Facts mirror is active. OFF data is
-            licensed under the
-            <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener" class="about-link">Open Database License (ODbL)</a>.
-            If you serve other users from this instance, share-alike
-            obligations apply to your operation. See
-            <a href="https://github.com/TraceApps/nutritrace/blob/main/LICENSES.md" target="_blank" rel="noopener" class="about-link">LICENSES.md</a>
-            for details.
+            {@html $_('ui_settings_services.connected.off.odbl_notice')}
           </div>
         </div>
         <div class="setting-divider"></div>
@@ -661,7 +692,7 @@
         <span class="setting-label">{$_('settings.connected_services.off.search_language')}</span>
         <div class="select-wrap" style="width:120px">
           <select class="select sel-sm" bind:value={offSearchLanguage}>
-            {#each OFF_LANGUAGE_OPTS as [v,l]}<option value={v}>{l}</option>{/each}
+            {#each _offLanguageLabels as [v,l]}<option value={v}>{l}</option>{/each}
           </select>
         </div>
       </div>
@@ -670,7 +701,7 @@
         <span class="setting-label">{$_('settings.connected_services.off.search_country')}</span>
         <div class="select-wrap" style="width:150px">
           <select class="select sel-sm" bind:value={offSearchCountry}>
-            {#each OFF_COUNTRY_OPTS as c}<option value={c}>{c}</option>{/each}
+            {#each _offCountryLabels as [c,l]}<option value={c}>{l}</option>{/each}
           </select>
         </div>
       </div>
@@ -680,7 +711,7 @@
         <div class="select-wrap" style="width:150px">
           <select class="select sel-sm" bind:value={offUploadCountry}>
             <option value="Auto">{$_('settings.connected_services.off.upload_country_auto')}</option>
-            {#each OFF_COUNTRY_OPTS.filter(c => c !== 'World') as c}<option value={c}>{c}</option>{/each}
+            {#each _offCountryLabels.filter(([c]) => c !== 'World') as [c,l]}<option value={c}>{l}</option>{/each}
           </select>
         </div>
       </div>
@@ -714,12 +745,12 @@
           {:else}
             <input id="off-pass" class="input" type="password" style="flex:1" placeholder={$_('settings.connected_services.off.password_placeholder')} bind:value={offPassword} />
           {/if}
-          <button class="btn-icon" on:click={() => offShowPass = !offShowPass} title={offShowPass ? 'Hide' : 'Show'}>
+          <button class="btn-icon" on:click={() => offShowPass = !offShowPass} title={offShowPass ? $_('common.hide') : $_('settings.users.show')}>
             <span class="material-symbols-rounded">{offShowPass ? 'visibility_off' : 'visibility'}</span>
           </button>
         </div>
         <button class="btn btn-primary" style="height:36px;font-size:13px;align-self:flex-start" on:click={saveOff}>
-          {#if offSaved}<span class="material-symbols-rounded" style="font-size:16px">check</span> Saved{:else}Save{/if}
+          {#if offSaved}<span class="material-symbols-rounded" style="font-size:16px">check</span> {$_('food_editor.saved')}{:else}{$_('common.save')}{/if}
         </button>
       </div>
     {/if}
@@ -730,7 +761,7 @@
     {#if usdaEnabled}
       <ConnectionStatus
         status={usdaBannerStatus}
-        error={usdaTestStatus === 'fail' ? 'Check API key' : ''}
+        error={usdaTestStatus === 'fail' ? $_('ui_settings_services.connected.usda.check_key') : ''}
         onRetest={() => testUsdaConnection()}
         retestDisabled={usdaTestStatus === 'testing' || !usdaApiKey}
       />
@@ -739,8 +770,8 @@
       <div>
         <span class="setting-label">{$_('settings_integrations.enable_usda')}</span>
         <div class="setting-desc">
-          Search the USDA nutrition database when adding foods.
-          <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener" class="about-link">Get a free API key →</a>
+          {$_('ui_settings_services.connected.usda.desc')}
+          <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener" class="about-link">{$_('ui_settings_services.connected.usda.get_key')}</a>
         </div>
       </div>
       <Toggle checked={usdaEnabled} on:change={e => { usdaEnabled = e.detail; set('usdaEnabled', e.detail); }} />
@@ -748,7 +779,7 @@
     {#if usdaEnabled}
       <div class="setting-divider"></div>
       <div class="form-group" style="padding:10px 16px 14px">
-        <label class="form-label" for="usda-key">API Key</label>
+        <label class="form-label" for="usda-key">{$_('settings_trace.labels.api_key')}</label>
         <input id="usda-key" class="input" type="text"
           placeholder={$_('wizard_deep.usda_key_ph')}
           bind:value={usdaApiKey}
@@ -763,7 +794,7 @@
     {#if mealieEnabled}
       <ConnectionStatus
         status={mealieBannerStatus}
-        error={mealieTestStatus === 'fail' ? 'Check URL and token' : ''}
+        error={mealieTestStatus === 'fail' ? $_('ui_settings_services.connected.mealie.check_url_token') : ''}
         onRetest={() => testMealieConnection()}
         retestDisabled={mealieTestStatus === 'testing' || !mealieBaseUrl || !mealieApiToken}
       />
@@ -771,7 +802,7 @@
     <div class="setting-row">
       <div>
         <span class="setting-label">{$_('settings_integrations.enable_mealie')}</span>
-        <div class="setting-desc">Import recipes from your self-hosted Mealie instance</div>
+        <div class="setting-desc">{$_('ui_settings_services.connected.mealie.desc')}</div>
       </div>
       <Toggle checked={mealieEnabled} on:change={e => { mealieEnabled = e.detail; set('mealieEnabled', e.detail); }} />
     </div>
@@ -787,7 +818,7 @@
       </div>
       <div class="setting-divider"></div>
       <div class="form-group" style="padding:10px 16px">
-        <label class="form-label" for="mealie-api-token">API Token</label>
+        <label class="form-label" for="mealie-api-token">{$_('wizard_deep.mealie_token_ph')}</label>
         <div style="display:flex;gap:8px;align-items:center">
           {#if mealieShowToken}
             <input id="mealie-api-token" class="input" type="text"
@@ -803,7 +834,7 @@
               autocomplete="off" style="flex:1" />
           {/if}
           <button class="btn-icon" on:click={() => mealieShowToken = !mealieShowToken}
-            title={mealieShowToken ? 'Hide' : 'Show'}>
+            title={mealieShowToken ? $_('common.hide') : $_('settings.users.show')}>
             <span class="material-symbols-rounded">{mealieShowToken ? 'visibility_off' : 'visibility'}</span>
           </button>
         </div>
@@ -816,7 +847,7 @@
     {#if cooktraceEnabled}
       <ConnectionStatus
         status={cooktraceBannerStatus}
-        error={cooktraceTestStatus === 'fail' ? 'Check URL, token, and read:recipes scope' : ''}
+        error={cooktraceTestStatus === 'fail' ? $_('ui_settings_services.connected.cooktrace.check_url_token_scope') : ''}
         onRetest={() => testCooktraceConnection()}
         retestDisabled={cooktraceTestStatus === 'testing' || !cooktraceBaseUrl || !cooktraceApiToken}
       />
@@ -840,7 +871,7 @@
       </div>
       <div class="setting-divider"></div>
       <div class="form-group" style="padding:10px 16px">
-        <label class="form-label" for="cooktrace-api-token">API Token</label>
+        <label class="form-label" for="cooktrace-api-token">{$_('wizard_deep.mealie_token_ph')}</label>
         <div style="display:flex;gap:8px;align-items:center">
           {#if cooktraceShowToken}
             <input id="cooktrace-api-token" class="input" type="text"
@@ -856,12 +887,12 @@
               autocomplete="off" style="flex:1" />
           {/if}
           <button class="btn-icon" on:click={() => cooktraceShowToken = !cooktraceShowToken}
-            title={cooktraceShowToken ? 'Hide' : 'Show'}>
+            title={cooktraceShowToken ? $_('common.hide') : $_('settings.users.show')}>
             <span class="material-symbols-rounded">{cooktraceShowToken ? 'visibility_off' : 'visibility'}</span>
           </button>
         </div>
         <p class="setting-desc" style="margin-top:6px">
-          Mint on CookTrace: Settings, API Tokens, New Token, tick <code>read:recipes</code>. Copy the token immediately: it is shown once.
+          {@html $_('ui_settings_services.connected.cooktrace.token_help')}
         </p>
       </div>
       <!-- Bulk import: onboarding shortcut for someone with a lot of CT
@@ -875,8 +906,8 @@
         <div class="form-group" style="padding:10px 16px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
             <div style="min-width:0;flex:1">
-              <span class="setting-label">Import All Recipes</span>
-              <div class="setting-desc">One-tap onboarding shortcut. Pulls every CookTrace recipe into your NutriTrace catalog and stamps each one with its CookTrace source so future edits sync via the recipe's own refresh banner. Safe to re-run: existing imports update in place instead of duplicating.</div>
+              <span class="setting-label">{$_('ui_settings_services.connected.cooktrace.import_all_recipes')}</span>
+              <div class="setting-desc">{$_('ui_settings_services.connected.cooktrace.import_all_desc')}</div>
             </div>
             <button class="btn btn-primary btn-sm" on:click={_ctBulkImport} disabled={ctBulkBusy} style="flex-shrink:0">
               {#if ctBulkBusy}
@@ -884,21 +915,21 @@
                 {ctBulkProgress.done}/{ctBulkProgress.total}
               {:else}
                 <span class="material-symbols-rounded" style="font-size:16px;vertical-align:middle;margin-right:4px">download</span>
-                Import All
+                {$_('ui_settings_services.connected.cooktrace.import_all')}
               {/if}
             </button>
           </div>
           {#if !ctBulkBusy && ctBulkLastResult}
             <p class="setting-desc" style="margin-top:8px;color:var(--text-2)">
-              Last run: {ctBulkLastResult.imported} imported, {ctBulkLastResult.updated} updated, {ctBulkLastResult.skipped} skipped.
+              {$_('ui_settings_services.connected.cooktrace.last_run', { values: { imported: ctBulkLastResult.imported, updated: ctBulkLastResult.updated, skipped: ctBulkLastResult.skipped } })}
             </p>
           {/if}
         </div>
         <div class="form-group" style="padding:10px 16px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
             <div style="min-width:0;flex:1">
-              <span class="setting-label">Import Pantry Items</span>
-              <div class="setting-desc">Bring your CookTrace pantry into NutriTrace's Foods library. Individual items and variants come across; generic parents (like "Flour" with a Bread-flour variant) are skipped because their variants already carry the real nutrition. Needs the <code>read:pantry</code> scope on your CookTrace token.</div>
+              <span class="setting-label">{$_('ui_settings_services.connected.cooktrace.import_pantry_items')}</span>
+              <div class="setting-desc">{@html $_('ui_settings_services.connected.cooktrace.import_pantry_desc')}</div>
             </div>
             <button class="btn btn-primary btn-sm" on:click={_ctBulkImportPantry} disabled={ctPantryBulkBusy} style="flex-shrink:0">
               {#if ctPantryBulkBusy}
@@ -906,15 +937,15 @@
                 {ctPantryBulkProgress.done}/{ctPantryBulkProgress.total}
               {:else}
                 <span class="material-symbols-rounded" style="font-size:16px;vertical-align:middle;margin-right:4px">kitchen</span>
-                Import Pantry
+                {$_('ui_settings_services.connected.cooktrace.import_pantry')}
               {/if}
             </button>
           </div>
           {#if !ctPantryBulkBusy && ctPantryBulkLastResult}
             <p class="setting-desc" style="margin-top:8px;color:var(--text-2)">
-              Last run: {ctPantryBulkLastResult.imported} imported, {ctPantryBulkLastResult.updated} updated, {ctPantryBulkLastResult.skipped} skipped.
+              {$_('ui_settings_services.connected.cooktrace.last_run', { values: { imported: ctPantryBulkLastResult.imported, updated: ctPantryBulkLastResult.updated, skipped: ctPantryBulkLastResult.skipped } })}
               {#if ctPantryBulkLastResult.collided}
-                <br />{ctPantryBulkLastResult.collided} already in your library (matched by barcode), left as-is.
+                <br />{$_('ui_settings_services.connected.cooktrace.collided_note', { values: { collided: ctPantryBulkLastResult.collided } })}
               {/if}
             </p>
           {/if}

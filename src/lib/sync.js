@@ -29,6 +29,20 @@ import {
 import { localDataIsThisAccount, serverKeepsNotes, accountGeneration } from './local-account.js';
 import { get, writable } from 'svelte/store';
 
+// Sync errors, progress text and the failure notification are user-facing.
+// Build them in the current locale at call time, falling back to English
+// when svelte-i18n has not loaded. Technical phase ids stay untranslated.
+async function _say(key, fallback, values) {
+  try {
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /** Sync state — reactive store for UI */
 export const syncState = writable({
   syncing: false,
@@ -276,8 +290,8 @@ async function _sendCompletionOps(token, signal, gen) {
       body: JSON.stringify(body),
       signal: _deadline(signal),
     });
-    if (res.status === 401) { await _handleSyncAuthError(); throw new Error('Push failed: 401'); }
-    if (!res.ok && (res.status >= 500 || _RETRY_STATUS.has(res.status))) throw new Error(`Push failed: ${res.status}`);
+    if (res.status === 401) { await _handleSyncAuthError(); throw new Error(await _say('ui_js.sync.push_failed', 'Push failed: 401', { status: 401 })); }
+    if (!res.ok && (res.status >= 500 || _RETRY_STATUS.has(res.status))) throw new Error(await _say('ui_js.sync.push_failed', `Push failed: ${res.status}`, { status: res.status }));
     if (!live()) return true;
     await dbDeleteCompletionOp(op.id);
   }
@@ -503,7 +517,7 @@ async function pushChanges({ token = getAuthToken(), signal = null, gen = accoun
     const errText = await res.text().catch(() => '');
     console.error(`[sync] push failed: ${res.status} ${errText}`);
     if (res.status === 401) await _handleSyncAuthError();
-    throw new Error(`Push failed: ${res.status}`);
+    throw new Error(await _say('ui_js.sync.push_failed', `Push failed: ${res.status}`, { status: res.status }));
   }
   const result = await res.json();
   _learnClock(result.server_time, sentAt, 'push');
@@ -664,7 +678,7 @@ async function pullChanges({ signal = null, gen = accountGeneration() } = {}) {
 
   if (!res.ok) {
     if (res.status === 401) await _handleSyncAuthError();
-    throw new Error(`Pull failed: ${res.status}`);
+    throw new Error(await _say('ui_js.sync.pull_failed', `Pull failed: ${res.status}`, { status: res.status }));
   }
   const data = await res.json();
   _learnClock(data.clock_time, sentAt, 'pull');
@@ -815,10 +829,10 @@ async function pullChanges({ signal = null, gen = accountGeneration() } = {}) {
  * server after the sync completes).
  */
 export async function pushAllFromDevice() {
-  if (typeof window === 'undefined') throw new Error('Browser only');
+  if (typeof window === 'undefined') throw new Error(await _say('ui_js.sync.browser_only', 'Browser only'));
   const { isNative, getServerUrl } = await import('./platform.js');
-  if (!isNative) throw new Error('This action only works in the native app.');
-  if (!getServerUrl()) throw new Error('Connect to a server first.');
+  if (!isNative) throw new Error(await _say('ui_js.sync.native_only', 'This action only works in the native app.'));
+  if (!getServerUrl()) throw new Error(await _say('ui_js.sync.server_first', 'Connect to a server first.'));
   const { getDb } = await import('./db-native.js');
   const db = await getDb();
 
@@ -888,11 +902,12 @@ async function _fullSync(silent, forceCheck, showFailureBanner, signal, gen) {
   _syncing = true;
   // Keep every sync consumer (including Settings) aware of background syncs.
   // Silent controls progress copy, not whether a sync is actually in flight.
+  const pushingProgress = silent ? '' : await _say('ui_js.sync.progress_pushing', 'Pushing local changes…');
   syncState.update(s => ({
     ...s,
     syncing: true,
     error: null,
-    ...(silent ? {} : { phase: 'pushing', progress: 'Pushing local changes…' }),
+    ...(silent ? {} : { phase: 'pushing', progress: pushingProgress }),
   }));
 
   try {
@@ -916,7 +931,10 @@ async function _fullSync(silent, forceCheck, showFailureBanner, signal, gen) {
     try {
       const { DB } = await import('./db.js');
       if (DB.getSetting('healthConnectEnabled', false)) {
-        if (!silent) syncState.update(s => ({ ...s, phase: 'health', progress: 'Reading Health Connect…' }));
+        if (!silent) {
+          const reading = await _say('ui_js.sync.progress_reading_hc', 'Reading Health Connect…');
+          syncState.update(s => ({ ...s, phase: 'health', progress: reading }));
+        }
         const { syncHealthConnect } = await import('./health-connect.js');
         const today = new Date().toLocaleDateString('sv-SE');
         await syncHealthConnect(today);
@@ -925,10 +943,16 @@ async function _fullSync(silent, forceCheck, showFailureBanner, signal, gen) {
       console.warn('[sync] Health Connect read failed:', e.message);
     }
 
-    if (!silent) syncState.update(s => ({ ...s, phase: 'pushing', progress: 'Pushing local changes…' }));
+    if (!silent) {
+      const pushing = await _say('ui_js.sync.progress_pushing', 'Pushing local changes…');
+      syncState.update(s => ({ ...s, phase: 'pushing', progress: pushing }));
+    }
     const pushed = await pushChanges({ signal, gen });
 
-    if (!silent) syncState.update(s => ({ ...s, phase: 'pulling', progress: 'Downloading data…' }));
+    if (!silent) {
+      const downloading = await _say('ui_js.sync.progress_downloading', 'Downloading data…');
+      syncState.update(s => ({ ...s, phase: 'pulling', progress: downloading }));
+    }
     const pulled = await pullChanges({ signal, gen });
 
 
@@ -936,17 +960,19 @@ async function _fullSync(silent, forceCheck, showFailureBanner, signal, gen) {
 
     // Show sync bar for silent syncs only if there were actual changes
     if (silent && hadChanges) {
-      syncState.update(s => ({ ...s, syncing: true, progress: 'Synced changes' }));
+      const synced = await _say('ui_js.sync.progress_synced', 'Synced changes');
+      syncState.update(s => ({ ...s, syncing: true, progress: synced }));
     }
 
     // Cache images for offline use (only if changes or non-silent)
     if (!silent || hadChanges) {
-      syncState.update(s => ({ ...s, phase: 'images', progress: 'Caching images…' }));
+      const caching = await _say('ui_js.sync.progress_caching', 'Caching images…');
+      syncState.update(s => ({ ...s, phase: 'images', progress: caching }));
       try {
         const { cacheAllImages } = await import('./image-cache.js');
         await cacheAllImages((done, total) => {
           if (total > 0) {
-            syncState.update(s => ({ ...s, progress: `Caching images… ${done}/${total}` }));
+            syncState.update(s => ({ ...s, progress: `${caching} ${done}/${total}` }));
           }
         });
         await loadImageMap();
@@ -1008,18 +1034,21 @@ async function _fullSync(silent, forceCheck, showFailureBanner, signal, gen) {
     // exactly which push step was throwing because we didn't have a message.
     const phase = get(syncState)?.phase || '';
     console.error('[sync] error:', e?.message || String(e), '| code:', e?.code || '(none)', '| phase:', phase, '|', e?.stack || '');
+    const errorFallback = await _say('ui_js.sync.error_fallback', 'Sync failed (see console)');
     syncState.update(s => ({
       ...s,
       syncing: false,
       phase: '',
       progress: '',
-      error: e.message || 'Sync failed (see console)',
+      error: e.message || errorFallback,
       ...(showFailureBanner ? { showErrorBanner: true } : {}),
     }));
     // Notify on sync failure
     try {
       const { notify } = await import('./notifications.js');
-      await notify('notifSyncFailures', 'Sync Failed', e.message || 'Could not sync with server');
+      await notify('notifSyncFailures',
+        await _say('ui_js.sync.notify_title', 'Sync Failed'),
+        e.message || await _say('ui_js.sync.notify_body_fallback', 'Could not sync with server'));
     } catch {}
     return { ok: false, reason: 'error', error: e?.message || null };
   } finally {

@@ -12,6 +12,21 @@ import { hydrateWithoutFoods } from './diary-hydration.js';
 import { parseAltUnits } from './units.js';
 import { itemSourceRef } from './item-source.js';
 
+// Errors thrown by the local database layer can surface in toasts, so build
+// them in the current locale at call time. Fall back to English if i18n is
+// unavailable. Internal diagnostics below stay English.
+async function _say(key, fallback, values) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 const LOCAL_USER_ID = 1;
 const DB_NAME = 'nutritrace_local';
 const DB_VERSION = 1;
@@ -785,9 +800,10 @@ export async function dbBumpFoodUsage(id, date) {
 
 export async function dbCopyFood(id) {
   const original = await dbGetFood(id);
-  if (!original) throw new Error('Food not found');
+  if (!original) throw new Error(await _say('ui_js.native_db.food_not_found', 'Food not found'));
   const { id: _id, created_at: _ca, ...rest } = original;
-  return dbCreateFood({ ...rest, name: original.name + ' (copy)' });
+  const suffix = await _say('ui_js2.copy.suffix', '(copy)');
+  return dbCreateFood({ ...rest, name: original.name + ' ' + suffix });
 }
 
 function _parseFoodRow(row) {
@@ -886,9 +902,10 @@ export async function dbBumpMealUsage(id, date) {
 
 export async function dbCopyMeal(id) {
   const original = await dbGetMeal(id);
-  if (!original) throw new Error('Meal not found');
+  if (!original) throw new Error(await _say('ui_js.native_db.meal_not_found', 'Meal not found'));
   const { id: _id, created_at: _ca, ...rest } = original;
-  return dbCreateMeal({ ...rest, name: original.name + ' (copy)' });
+  const suffix = await _say('ui_js2.copy.suffix', '(copy)');
+  return dbCreateMeal({ ...rest, name: original.name + ' ' + suffix });
 }
 
 function _parseMealRow(row) {
@@ -2418,7 +2435,7 @@ export async function dbStartFast({ goal_hours = 16, start_at = null } = {}) {
   const db = await getDb();
   // Block double-start
   const active = await dbGetActiveFast();
-  if (active) throw new Error('A fast is already in progress.');
+  if (active) throw new Error(await _say('ui_js.native_db.fast_in_progress', 'A fast is already in progress.'));
   const sa = start_at || new Date().toISOString();
   const now = new Date().toISOString();
   const r = await db.run(

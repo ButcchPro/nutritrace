@@ -8,7 +8,7 @@
   import { createEventDispatcher } from 'svelte';
   import { _ } from 'svelte-i18n';
   import Sheet from '../ui/Sheet.svelte';
-  import { groupedByCategory, search as searchCompendium } from '../../lib/activity-picker.js';
+  import { groupedByCategory, search as searchCompendium, activityDisplayName, categoryDisplayName } from '../../lib/activity-picker.js';
 
   export let open = false;
 
@@ -21,7 +21,7 @@
   $: level2Items = selected
     ? (groups.find(g => g.category === selected)?.items || [])
     : [];
-  $: searchResults = searchQ.trim() ? searchCompendium(searchQ).slice(0, 40) : [];
+  $: searchResults = searchQ.trim() ? searchCompendium(searchQ, $_).slice(0, 40) : [];
 
   function drill(category) {
     selected = category;
@@ -43,7 +43,7 @@
   $: open, onOpenChange();
 </script>
 
-<Sheet bind:open title={selected || $_('diary.activity.browse.title')}>
+<Sheet bind:open title={selected ? categoryDisplayName(selected, $_) : $_('diary.activity.browse.title')}>
   <div class="bp-body">
     {#if selected}
       <button type="button" class="bp-back" on:click={back}>
@@ -64,8 +64,8 @@
           {#each searchResults as a (a.id)}
             <li>
               <button type="button" class="bp-row" on:click={() => pick(a)}>
-                <span class="bp-row-name">{a.name}</span>
-                <span class="bp-row-cat">{a.category}</span>
+                <span class="bp-row-name">{activityDisplayName(a, $_)}</span>
+                <span class="bp-row-cat">{categoryDisplayName(a.category, $_)}</span>
                 <span class="bp-row-met">MET {a.met.toFixed(1)}</span>
               </button>
             </li>
@@ -77,7 +77,7 @@
         {#each level2Items as a (a.id)}
           <li>
             <button type="button" class="bp-row" on:click={() => pick(a)}>
-              <span class="bp-row-name">{a.name}</span>
+              <span class="bp-row-name">{activityDisplayName(a, $_)}</span>
               <span class="bp-row-met">MET {a.met.toFixed(1)}</span>
             </button>
           </li>
@@ -89,7 +89,7 @@
           <li>
             <button type="button" class="bp-cat" on:click={() => drill(g.category)}>
               <span class="material-symbols-rounded bp-cat-icon">{g.icon}</span>
-              <span class="bp-cat-name">{g.category}</span>
+              <span class="bp-cat-name">{categoryDisplayName(g.category, $_)}</span>
               <span class="bp-cat-count">{g.items.length}</span>
               <span class="material-symbols-rounded bp-cat-chev">chevron_right</span>
             </button>

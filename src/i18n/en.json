@@ -2373,5 +2373,2397 @@
     "phosphorus": "Phosphorus",
     "caffeine": "Caffeine",
     "alcohol": "Alcohol"
+  },
+  "ui_activity_catalog": {
+    "categories": {
+      "running": "Running",
+      "bicycling": "Bicycling",
+      "walking": "Walking",
+      "water": "Water",
+      "winter": "Winter",
+      "sports": "Sports",
+      "conditioning": "Conditioning",
+      "dancing": "Dancing",
+      "home": "Home",
+      "occupation": "Occupation"
+    },
+    "activities": {
+      "walk-slow": "Walking, slow (3 km/h)",
+      "walk-leisure": "Walking, leisurely (4 km/h)",
+      "walk-moderate": "Walking, moderate (5 km/h)",
+      "walk-brisk": "Walking, brisk (6 km/h)",
+      "walk-very-brisk": "Walking, very brisk (7 km/h)",
+      "walk-uphill": "Walking, uphill",
+      "hiking": "Hiking, cross-country",
+      "backpacking": "Backpacking",
+      "race-walking": "Race walking",
+      "run-6": "Running, 6 km/h (jog)",
+      "run-8": "Running, 8 km/h",
+      "run-9_7": "Running, 9.7 km/h",
+      "run-11_3": "Running, 11.3 km/h",
+      "run-12_9": "Running, 12.9 km/h",
+      "run-14_5": "Running, 14.5 km/h",
+      "run-16_1": "Running, 16.1 km/h",
+      "run-uphill": "Running, uphill (5% grade)",
+      "run-trail": "Running, cross-country / trail",
+      "run-treadmill": "Running, treadmill (moderate)",
+      "bike-leisure": "Bicycling, leisurely (<16 km/h)",
+      "bike-light": "Bicycling, light (16-19 km/h)",
+      "bike-moderate": "Bicycling, moderate (19-22 km/h)",
+      "bike-vigorous": "Bicycling, vigorous (22-25 km/h)",
+      "bike-racing": "Bicycling, racing (25-30 km/h)",
+      "bike-racing-fast": "Bicycling, racing (>30 km/h)",
+      "bike-mountain": "Mountain biking",
+      "bike-bmx": "BMX / trick riding",
+      "bike-commute": "Bicycling, commuting",
+      "spinning-light": "Stationary bike, light",
+      "spinning-mod": "Stationary bike, moderate",
+      "spinning-vig": "Stationary bike, vigorous",
+      "spinning-class": "Spinning class",
+      "swim-leisure": "Swimming, leisurely",
+      "swim-laps-mod": "Swimming, laps, moderate",
+      "swim-laps-vig": "Swimming, laps, vigorous",
+      "swim-backstroke": "Swimming, backstroke",
+      "swim-breast": "Swimming, breaststroke",
+      "swim-butterfly": "Swimming, butterfly",
+      "swim-free-slow": "Swimming, freestyle, slow",
+      "swim-free-fast": "Swimming, freestyle, fast",
+      "water-aerobics": "Water aerobics",
+      "water-polo": "Water polo",
+      "kayak": "Kayaking",
+      "canoe": "Canoeing, leisurely",
+      "row-crew": "Rowing (crew)",
+      "row-machine-mod": "Rowing machine, moderate",
+      "row-machine-vig": "Rowing machine, vigorous",
+      "surf": "Surfing",
+      "sup": "Stand-up paddleboarding",
+      "water-ski": "Water skiing",
+      "ski-downhill-mod": "Skiing, downhill, moderate",
+      "ski-downhill-vig": "Skiing, downhill, vigorous",
+      "ski-xc-mod": "Cross-country skiing, moderate",
+      "ski-xc-vig": "Cross-country skiing, vigorous",
+      "snowshoe": "Snowshoeing",
+      "ice-skating": "Ice skating",
+      "ice-hockey": "Ice hockey",
+      "snowboard": "Snowboarding",
+      "sled": "Sledding",
+      "basketball": "Basketball, general",
+      "basketball-game": "Basketball, game",
+      "soccer-casual": "Soccer, casual",
+      "soccer-comp": "Soccer, competitive",
+      "tennis-singles": "Tennis, singles",
+      "tennis-doubles": "Tennis, doubles",
+      "football-comp": "Football, competitive",
+      "volleyball-casual": "Volleyball, casual",
+      "volleyball-comp": "Volleyball, competitive",
+      "baseball": "Baseball / softball",
+      "golf-walking": "Golf, walking, carrying clubs",
+      "golf-cart": "Golf, cart",
+      "racquetball": "Racquetball",
+      "squash": "Squash",
+      "table-tennis": "Table tennis",
+      "badminton": "Badminton",
+      "boxing-spar": "Boxing, sparring",
+      "boxing-bag": "Boxing, punching bag",
+      "martial-arts": "Martial arts (karate, judo, MMA)",
+      "wrestling": "Wrestling",
+      "fencing": "Fencing",
+      "ultimate": "Ultimate frisbee",
+      "cricket": "Cricket",
+      "rugby": "Rugby",
+      "lacrosse": "Lacrosse",
+      "climbing-rock": "Rock climbing",
+      "climbing-indoor": "Rock climbing, indoor",
+      "horse-riding": "Horseback riding",
+      "weights-light": "Weight lifting, light-moderate",
+      "weights-vig": "Weight lifting, vigorous",
+      "circuit": "Circuit training",
+      "crossfit": "CrossFit / HIIT",
+      "kettlebell": "Kettlebell workout",
+      "aerobics-low": "Aerobics, low impact",
+      "aerobics-high": "Aerobics, high impact",
+      "aerobics-step": "Step aerobics",
+      "yoga-hatha": "Yoga, hatha",
+      "yoga-power": "Yoga, power / vinyasa",
+      "yoga-hot": "Yoga, hot / Bikram",
+      "pilates": "Pilates",
+      "tai-chi": "Tai chi / qigong",
+      "stretch": "Stretching / flexibility",
+      "calisthenics-mod": "Calisthenics, moderate",
+      "calisthenics-vig": "Calisthenics, vigorous",
+      "elliptical-mod": "Elliptical, moderate",
+      "elliptical-vig": "Elliptical, vigorous",
+      "stairclimb-slow": "Stair climber, slow",
+      "stairclimb-mod": "Stair climber, moderate",
+      "stairclimb-fast": "Stair climber, fast",
+      "jump-rope-slow": "Jump rope, slow (< 100/min)",
+      "jump-rope-fast": "Jump rope, fast (> 100/min)",
+      "dance-ballet": "Ballet",
+      "dance-salsa": "Salsa / tango / merengue",
+      "dance-zumba": "Zumba",
+      "dance-aerobic": "Aerobic dance",
+      "dance-ballroom-s": "Ballroom, slow (waltz, foxtrot)",
+      "dance-ballroom-f": "Ballroom, fast (swing, quickstep)",
+      "dance-belly": "Belly dancing",
+      "dance-line": "Line dancing",
+      "dance-hiphop": "Hip-hop dance",
+      "home-clean-gen": "Cleaning, general household",
+      "home-vacuum": "Vacuuming",
+      "home-clean-heavy": "Cleaning, heavy (scrubbing)",
+      "home-mop": "Mopping",
+      "home-cooking": "Cooking",
+      "home-laundry": "Laundry",
+      "home-shopping": "Grocery shopping",
+      "home-garden": "Gardening, general",
+      "home-garden-heavy": "Gardening, heavy (digging)",
+      "home-mow-push": "Mowing lawn, push mower",
+      "home-mow-ride": "Mowing lawn, ride-on",
+      "home-rake": "Raking leaves",
+      "home-shovel-snow": "Shoveling snow",
+      "home-chop-wood": "Chopping / splitting wood",
+      "home-paint": "Painting, interior",
+      "home-repair": "Home repair, general",
+      "home-move-furn": "Moving furniture",
+      "home-childcare": "Childcare, active",
+      "occ-desk": "Desk work / sitting",
+      "occ-standing": "Standing work / meeting",
+      "occ-warehouse": "Warehouse work",
+      "occ-construction": "Construction, general",
+      "occ-roofing": "Roofing",
+      "occ-farming": "Farming, general",
+      "occ-firefight": "Firefighting",
+      "occ-nurse": "Nursing / healthcare",
+      "occ-retail": "Retail (standing)",
+      "occ-loading": "Warehouse loading / lifting"
+    }
+  },
+  "ui_diary": {
+    "ring": {
+      "of_goal": "of {goal}"
+    },
+    "toast": {
+      "positive_energy": "Enter a positive {unit} value.",
+      "cant_copy_same_day": "Can't copy a meal onto the same day.",
+      "saved_to_meals": "Saved \"{name}\" to Meals",
+      "already_in_meal": "Already in that meal",
+      "moved_items": "Moved {count, plural, one {# item} other {# items}} to {meal}",
+      "cleared_items": "Cleared {count, plural, one {# item} other {# items}} from {meal}",
+      "items_removed": "{count, plural, one {# item removed} other {# items removed}}",
+      "copied_items_to_meal": "Copied {count, plural, one {# item} other {# items}} to {meal}",
+      "copied_items_to_meal_on": "Copied {count, plural, one {# item} other {# items}} to {meal} on {date}",
+      "copied_to_meal": "Copied to {meal}",
+      "copied_to_meal_on": "Copied to {meal} on {date}",
+      "nothing_to_copy": "Nothing to copy",
+      "recipe_split": "Recipe split into ingredients",
+      "recipe_split_failed": "Couldn't split — no ingredients found on this item",
+      "moved_to_meal": "Moved to {meal}",
+      "item_replaced": "Item replaced",
+      "action_failed": "Action failed",
+      "copy_failed": "Copy failed",
+      "clear_failed": "Clear failed"
+    },
+    "actions": {
+      "replace": "Replace",
+      "move_to_meal": "Move to Meal",
+      "copy": "Copy",
+      "select_multiple": "Select Multiple",
+      "split_recipe": "Split Recipe",
+      "move_items_to": "Move Items to…",
+      "save_as_meal": "Save as Meal…",
+      "clear_all_items": "Clear All Items",
+      "toggle_selection": "Toggle selection",
+      "collapse_ingredients": "Collapse ingredients",
+      "expand_ingredients": "Expand ingredients"
+    },
+    "edit": {
+      "serving_size": "Edit serving size",
+      "named_entry": "Edit {name}",
+      "entry": "Edit entry"
+    },
+    "quick_calories": {
+      "multiple_name": "Quick Calories × {count}",
+      "edit_entry": "Edit Quick Calories entry",
+      "collapse_entries": "Collapse Quick Calorie entries",
+      "expand_entries": "Expand Quick Calorie entries",
+      "tap_to_collapse": "tap to collapse",
+      "tap_to_expand": "tap to expand"
+    },
+    "meal": {
+      "actions": "Meal actions",
+      "actions_for": "Meal actions for {meal}",
+      "quick_calories_for": "Quick calories for {meal}",
+      "add_food_to": "Add food to {meal}",
+      "mark_complete": "Mark {meal} complete",
+      "unmark_complete": "Unmark {meal} complete",
+      "show_nutrition_totals": "Show nutrition totals",
+      "show_nutrition_totals_for": "Show {meal} nutrition totals",
+      "sheet_title_with_items": "{meal} · {count, plural, one {# item} other {# items}}",
+      "sheet_title_empty": "{meal} · empty",
+      "totals_title": "{meal} totals",
+      "item_count": "{count, plural, one {# item} other {# items}}"
+    },
+    "macro": {
+      "percent_title": "{name} {value}%",
+      "toggle_aria": "Toggle macro display between percent and grams",
+      "toggle_title": "Toggle percent / grams",
+      "abbr_protein": "P",
+      "abbr_carbs": "C",
+      "abbr_fat": "F"
+    },
+    "bar": {
+      "calories_title": "Calories: {value}%",
+      "water_title": "Water: {value}%",
+      "collapse_panel": "Collapse nutrition panel",
+      "expand_panel": "Expand nutrition panel",
+      "adjusted_for_activity": "Adjusted for activity",
+      "energy_left": "{unit} left",
+      "energy_eaten": "{unit} eaten",
+      "protein_grams": "g Protein",
+      "carbs_grams": "g Carbs",
+      "fat_grams": "g Fat",
+      "water_left": "{amount} left",
+      "goal_value": "Goal {value}",
+      "activity_value": "+ Activity {value}",
+      "total_value": "= {value} {unit}",
+      "toggle_mode": "Toggle consumed/remaining"
+    },
+    "water": {
+      "bottle_aria": "Water bottle, {percent}% full",
+      "amount_placeholder": "Amount ({unit})",
+      "todays_log": "Today's Log",
+      "tap_to_edit": "Tap to edit"
+    },
+    "body_stats": {
+      "weight": "Weight ({unit})",
+      "body_fat": "Body Fat %",
+      "body_water": "Body Water %",
+      "neck": "Neck ({unit})",
+      "waist": "Waist ({unit})",
+      "hips": "Hips ({unit})",
+      "chest": "Chest ({unit})",
+      "thighs": "Thighs ({unit})",
+      "biceps": "Biceps ({unit})",
+      "calves": "Calves ({unit})"
+    },
+    "notes": {
+      "characters": "{count, plural, one {# character} other {# characters}}"
+    },
+    "rail": {
+      "overview": "Overview",
+      "hide_panel": "Hide widget panel",
+      "hide_widgets_title": "Hide widgets (edge tab reopens)",
+      "pin_panel": "Pin widget panel",
+      "pin_widgets": "Pin widgets",
+      "close_panel": "Close widget panel",
+      "open_panel": "Open widget panel",
+      "close_widgets": "Close widgets",
+      "show_widgets": "Show widgets"
+    },
+    "selection": {
+      "selected": "{count} selected"
+    },
+    "date": {
+      "has_notes": "Has notes",
+      "day_complete": "Day marked complete"
+    },
+    "confirm": {
+      "remove_message": "This will remove it from your diary.",
+      "delete_items_title": "Delete {count, plural, one {# item} other {# items}}?",
+      "delete_items_message": "This will permanently remove the selected items from your diary.",
+      "clear_meal_message": "This will remove every item in this meal from your diary for {date}. This can't be undone."
+    },
+    "copy": {
+      "title": "Copy \"{name}\" to…",
+      "date": "Date",
+      "meal": "Meal",
+      "copying": "Copying…"
+    },
+    "save_meal": {
+      "title": "Save {meal} to library",
+      "name_placeholder": "e.g. Usual breakfast",
+      "items_will_be_saved": "{count, plural, one {# item will be saved} other {# items will be saved}}"
+    },
+    "contributors": {
+      "item_fallback": "Item",
+      "all": "All Contributors",
+      "top": "Top Contributors",
+      "none": "No items contribute to this nutrient.",
+      "quick_entry": "(Quick entry)",
+      "more": "+ {count} more {count, plural, one {item} other {items}}",
+      "tap_to_expand": "(tap to expand)",
+      "show_top_5": "Show top 5"
+    },
+    "activity": {
+      "estimated_title": "Estimated by Trace"
+    }
+  },
+  "ui_diary_widgets": {
+    "common": {
+      "remove": "Remove"
+    },
+    "activity_impact": {
+      "title": "Activity impact",
+      "mode_dynamic_hint": "Dynamic goal moves with your wearable's burn",
+      "mode_adaptive_hint": "Adaptive goal is learned from your weight trend",
+      "wearable_burn_yesterday": "Wearable burn (yesterday)",
+      "base_goal": "Base goal",
+      "todays_active": "Today's active",
+      "adjusted_goal": "Adjusted goal",
+      "learned_tdee": "Learned TDEE (35-day)",
+      "todays_active_kcal": "Today's active kcal"
+    },
+    "add_activity": {
+      "distance_placeholder": "e.g. 10 {unit}"
+    },
+    "body_stats": {
+      "open_sheet": "Open Body Stats sheet",
+      "edit_weight": "Edit today's weight",
+      "weight_not_logged": "Weight not logged",
+      "log": "Log",
+      "no_measurements": "No measurements logged today",
+      "log_stats": "Log Stats",
+      "rows": {
+        "waist": "Waist",
+        "hips": "Hips",
+        "chest": "Chest",
+        "neck": "Neck",
+        "thighs": "Thighs",
+        "biceps": "Biceps",
+        "calves": "Calves"
+      }
+    },
+    "day_summary": {
+      "toggle_macro_aria": "Toggle macro display between percent and grams",
+      "toggle_percent_grams": "Toggle percent / grams",
+      "view_trend": "View trend",
+      "open_full_summary": "Open full nutrition summary"
+    },
+    "fasting_insights": {
+      "remove_confirm_title": "Remove this fast?",
+      "remove_confirm_message": "{hours}h fast on {day} will be deleted from your history. This can't be undone.",
+      "caption": "Last 14 days · {count, plural, one {# fast} other {# fasts}} logged",
+      "show_recent": "Show Recent Fasts",
+      "hide_recent": "Hide Recent Fasts",
+      "goal_hours": "Goal {hours}h",
+      "remove_label": "Remove this fast"
+    },
+    "fasting": {
+      "last_fast_label": "Last fast:",
+      "last_fast_ended": "· ended {ago}",
+      "goal_reached_title": "Fast goal reached",
+      "goal_reached_body": "You've hit your {hours}h fast goal.",
+      "tomorrow_at": "Tomorrow {time}",
+      "yesterday_at": "Yesterday {time}",
+      "ago": {
+        "just_now": "just now",
+        "minutes": "{count}m ago",
+        "hours": "{count}h ago",
+        "yesterday": "yesterday",
+        "days": "{count}d ago"
+      },
+      "error_goal_range": "Enter a goal between 1 and 168 hours.",
+      "end_confirm_title": "End your fast?",
+      "end_confirm_message": "You've been fasting for {duration}.",
+      "error_goal_invalid": "Enter a valid goal between 1 and 168 hours.",
+      "preset_saved": "Saved \"{name}\" as a preset",
+      "error_invalid_datetime": "Invalid date/time",
+      "error_start_future": "Start time can't be in the future",
+      "error_start_too_old": "Start time too far in the past (max 7 days ago)",
+      "start_updated": "Start time updated",
+      "error_update": "Could not update",
+      "preset_remove_title": "Remove \"{name}\"?",
+      "long_press_remove": "Long-press to remove",
+      "custom": "Custom",
+      "hours_suffix": "hours",
+      "save_as_preset": "Save as preset",
+      "edit_start_time": "Edit start time",
+      "started_at": "Started: {when}",
+      "active_meta": "· Goal: {hours}h · Target: {target}",
+      "state_goal_reached": "Goal Reached",
+      "state_fasting": "Fasting"
+    },
+    "quick_calories": {
+      "help": "Log just the {unit} when you don't have full nutrition info, or when you don't want to model the food. Optional macros are stored only when you fill them in. Adds straight to the diary; no food entry is created.",
+      "positive_energy": "Enter a positive {unit} value.",
+      "save_failed": "Could not save quick calories."
+    },
+    "water": {
+      "of_goal": "of {goal}",
+      "open_sheet": "Open water sheet",
+      "remove_this_entry": "Remove this entry"
+    },
+    "week_strip": {
+      "aria": "Week strip",
+      "switch_to": "Switch diary to {date}",
+      "macro_protein": "P",
+      "macro_carbs": "C",
+      "macro_fat": "F",
+      "items_logged": "{count, plural, one {# food logged} other {# foods logged}}",
+      "weekdays": {
+        "sunday": "Sunday",
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday"
+      }
+    }
+  },
+  "ui_followup": {
+    "connect": {
+      "https_only": "This build only allows HTTPS connections. Set up a reverse proxy (Caddy, Tailscale, Cloudflare Tunnel) or install a debug APK. See DEPLOY.md → Connecting from Android.",
+      "unreachable": "Could not reach server"
+    },
+    "off": {
+      "world": "World",
+      "languages": {
+        "en": "English",
+        "fr": "French",
+        "de": "German",
+        "es": "Spanish",
+        "it": "Italian",
+        "pt": "Portuguese",
+        "nl": "Dutch",
+        "pl": "Polish",
+        "ru": "Russian",
+        "ja": "Japanese",
+        "zh": "Chinese",
+        "ar": "Arabic",
+        "ko": "Korean"
+      },
+      "countries": {
+        "ar": "Argentina",
+        "au": "Australia",
+        "at": "Austria",
+        "be": "Belgium",
+        "br": "Brazil",
+        "ca": "Canada",
+        "cl": "Chile",
+        "cn": "China",
+        "dk": "Denmark",
+        "fi": "Finland",
+        "fr": "France",
+        "de": "Germany",
+        "in": "India",
+        "ie": "Ireland",
+        "it": "Italy",
+        "jp": "Japan",
+        "mx": "Mexico",
+        "nl": "Netherlands",
+        "nz": "New Zealand",
+        "no": "Norway",
+        "pl": "Poland",
+        "pt": "Portugal",
+        "sg": "Singapore",
+        "za": "South Africa",
+        "kr": "South Korea",
+        "es": "Spain",
+        "se": "Sweden",
+        "ch": "Switzerland",
+        "gb": "United Kingdom",
+        "us": "United States"
+      }
+    }
+  },
+  "ui_food_editor": {
+    "title": {
+      "shared_by": "Shared by {name}",
+      "edit_food": "Edit Food",
+      "new_meal": "New Meal",
+      "edit_meal": "Edit Meal",
+      "new_recipe": "New Recipe",
+      "edit_recipe": "Edit Recipe"
+    },
+    "favorite": {
+      "favorite": "Favorite",
+      "add_title": "Add to favorites",
+      "unfavorite": "Unfavorite"
+    },
+    "readonly": {
+      "banner": "Shared by {name} — read only",
+      "save_to_catalog": "Save to My Catalog",
+      "copying": "Copying…"
+    },
+    "photo": {
+      "alt_food": "Food",
+      "alt_meal": "Food",
+      "upload": "Upload",
+      "url": "URL",
+      "get": "Get",
+      "capture": "Capture"
+    },
+    "field": {
+      "name_required": "Name *",
+      "density": "Density (g/ml)"
+    },
+    "basis": {
+      "per_100g": "Per 100 g",
+      "per_100ml": "Per 100 ml",
+      "hint": "Defaults the unit picker when logging to the diary. Leave both off if unknown; math behaves like today's default."
+    },
+    "serving_units": {
+      "abbr_placeholder": "e.g. slice",
+      "grams_placeholder": "grams",
+      "add": "Add serving unit",
+      "hint": "Lets you log \"1 slice\", \"1 cookie\", \"1 bottle\" etc. with the right gram conversion."
+    },
+    "density": {
+      "hint": "Only used when the picked unit's system (mass vs volume) doesn't match the nutrition basis. Common values: water 1.00, milk 1.03, olive oil 0.91, honey 1.42."
+    },
+    "scale": {
+      "linked": "All fields scale proportionally",
+      "independent": "Fields are independent"
+    },
+    "barcode": {
+      "duplicate_prefix": "You already have a food with this barcode:",
+      "open_existing": "Open existing →"
+    },
+    "off": {
+      "uploading": "Uploading…",
+      "submitted": "Submitted!",
+      "view": "View on OFF",
+      "share": "Share to OFF",
+      "loading": "Loading…",
+      "updated": "Updated!",
+      "refresh": "Refresh from OFF",
+      "verifying": "Verifying on Open Food Facts…",
+      "confirmed_live": "Confirmed live on Open Food Facts",
+      "submitted_pending": "Submitted — may take a few minutes to appear",
+      "view_full": "View on Open Food Facts"
+    },
+    "scan": {
+      "aria": "Scan nutrition label",
+      "scanning": "Scanning…",
+      "label": "Scan Label"
+    },
+    "nutrient": {
+      "auto_from_salt": "Auto-calculated from salt (× 400 mg/g)",
+      "auto_from_sodium": "Auto-calculated from sodium (÷ 400)",
+      "show_less": "Show less"
+    },
+    "toast": {
+      "camera_unavailable": "Camera not available",
+      "saved_to_catalog": "Saved to your catalog",
+      "save_to_catalog_failed": "Could not save to catalog: {error}",
+      "scan_no_local_off_disabled": "Scan: no local match, and OFF is disabled in Settings.",
+      "scan_barcode_not_found": "Scan: barcode not found.",
+      "scan_failed": "Scan failed: {error}",
+      "copy_no_food": "Copy returned no food",
+      "create_no_food": "Create returned no food"
+    },
+    "confirm": {
+      "unlink_cooktrace": "Unlink this recipe from CookTrace?\n\nThe recipe stays in NutriTrace but stops trying to sync with CookTrace. You can safely delete the CookTrace copy after unlinking.",
+      "delete_cooktrace": "Delete this recipe from NutriTrace?\n\nThis removes the local copy. Any diary entries referencing it stay logged with their captured nutrition."
+    },
+    "picker": {
+      "tab_foods": "Foods",
+      "tab_meals": "Meals",
+      "tab_recipes": "Recipes",
+      "add_selected": "Add selected",
+      "type_to_search": "Type to search {source}.",
+      "no_results": "No {source} results for \"{query}\".",
+      "no_shared_foods": "No foods shared with you yet.",
+      "no_results_found": "No results found",
+      "no_items": "No items yet. Add some in the Foods tab first.",
+      "select": "Select"
+    },
+    "source": {
+      "from": "From {source}",
+      "open_original": "Open original"
+    },
+    "ingredients": {
+      "header_foods": "Foods",
+      "header_foods_recipes": "Foods & Recipes",
+      "total": "— {energy} {unit} total",
+      "add": "+ Add",
+      "empty": "No ingredients yet. Tap + to add.",
+      "edit": "Edit ingredient",
+      "footer": "{energy} {unit} · {count, plural, one {# item} other {# items}}"
+    },
+    "portion": {
+      "set_title": "Set Portion",
+      "qty": "Qty",
+      "add_count": "Add {count, plural, one {# Ingredient} other {# Ingredients}}"
+    },
+    "facts": {
+      "servings_per_container": "{count, plural, one {# serving per container} other {# servings per container}}",
+      "one_of": "1 of {count}",
+      "one_of_yield": "1 of {count} ({yield})",
+      "daily_value_header": "% Daily Value*",
+      "includes": "Includes {amount} {label}",
+      "derived_from": "Derived from {nutrient}",
+      "footnote": "* The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice."
+    },
+    "nutrients": {
+      "visible_title": "Visible Nutrients",
+      "visible_desc": "Drag to reorder. Toggle off any nutrient you don't want shown in the diary and food editor.",
+      "custom_desc": "Track nutrients not covered by the built-in list (e.g. Omega-3).",
+      "remove": "Remove nutrient",
+      "add_button": "Add custom nutrient",
+      "sheet_title": "Add Custom Nutrient",
+      "name_placeholder": "e.g. Omega-3"
+    }
+  },
+  "ui_foods": {
+    "tabs": {
+      "meals": "Meals",
+      "recipes": "Recipes"
+    },
+    "meals": {
+      "defaults": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "snacks": "Snacks"
+      }
+    },
+    "favorite": "Favorite",
+    "unnamed": "Unnamed",
+    "toast": {
+      "load_shared_failed": "Could not load shared items",
+      "copy_failed": "Could not copy item: {error}",
+      "recipe_load_failed": "Could not load recipe from {source}",
+      "recipe_import_failed": "Failed to import from {source}",
+      "saved_to_catalog": "Saved to your catalog",
+      "saved_to_my_foods": "Saved to My Foods",
+      "save_failed": "Could not save: {error}",
+      "added_meals": "{count, plural, one {Added # meal to diary} other {Added # meals to diary}}",
+      "added_items": "{count, plural, one {Added # item to diary} other {Added # items to diary}}",
+      "deleted_items": "{count, plural, one {Deleted # item} other {Deleted # items}}",
+      "delete_partial": "Deleted {ok} of {total}; {failed} failed",
+      "not_in_off": "Not in Open Food Facts — enter the food and contribute it back if you want",
+      "lookup_failed": "Lookup failed — opening editor so you can enter manually",
+      "added_meal": "Added {meal}"
+    },
+    "clone": {
+      "copy_of": "Copy of {name}"
+    },
+    "actions": {
+      "cancel_selection": "Cancel selection",
+      "select_all_visible": "Select all visible",
+      "select_all": "Select all",
+      "select_none": "Select none",
+      "select": "Select",
+      "show_items": "Show items",
+      "show_items_in": "Show items in {name}",
+      "add_to_today": "Add to today",
+      "add_meal_to_today": "Add {meal} to today",
+      "save_to_catalog": "Save to My Catalog",
+      "save_to_my_foods": "Save to My Foods",
+      "clone": "Clone",
+      "select_multiple": "Select Multiple",
+      "add_this_meal": "Add this meal",
+      "add_this_recipe": "Add this recipe"
+    },
+    "filters": {
+      "sources": "Sources",
+      "none": "No filters available for this tab."
+    },
+    "tier": {
+      "off_active": "OFF tier filter active",
+      "filter_off_aria": "Filter OFF results by quality tier",
+      "usda_active": "USDA tier filter active",
+      "filter_usda_aria": "Filter USDA results by data type",
+      "hidden_results": "{count, plural, one {# result hidden by the {source} tier filter. Widen your selection in the dropdown next to the source chip.} other {# results hidden by the {source} tier filter. Widen your selection in the dropdown next to the source chip.}}"
+    },
+    "yesterday": {
+      "title": "Yesterday's Meals",
+      "items_energy": "{count, plural, one {# item} other {# items}} · {energy} {unit}",
+      "sheet_title": "Yesterday: {meal}"
+    },
+    "origin": {
+      "made_in": "Made in {country}",
+      "aria": "Origin: {country}"
+    },
+    "off_completeness": {
+      "title": "OFF data completeness: {percent}%",
+      "aria": "Data completeness {percent}%"
+    },
+    "usda_badge": {
+      "title": "USDA {type}",
+      "aria": "USDA data type {type}"
+    },
+    "shared": {
+      "by": "by {name}"
+    },
+    "sources": {
+      "of_total": "{shown} of {total}"
+    },
+    "empty": {
+      "no_foods": "No foods yet",
+      "no_meals": "No meals yet",
+      "no_recipes": "No recipes yet",
+      "add_food": "Add Food",
+      "add_meal": "Add Meal",
+      "add_recipe": "Add Recipe"
+    },
+    "list": {
+      "per_100": "per 100 {basis}"
+    },
+    "cooktrace": {
+      "servings": "{count, plural, one {# serving} other {# servings}}"
+    },
+    "add_items_to_diary": "{count, plural, one {Add # Item to Diary} other {Add # Items to Diary}}",
+    "nutrition": {
+      "per_100": "Nutrition per 100 {basis}"
+    },
+    "units": {
+      "grams": "grams",
+      "milliliters": "milliliters"
+    },
+    "unit_warning_before": "Nutrition is per 100 {basis}. Converting from {from} uses 1 ml ≈ 1 g, rough for oils, honey, etc. Add a ",
+    "unit_warning_strong": "Density (g/ml)",
+    "unit_warning_after": " value to the food for accurate conversion.",
+    "info": {
+      "recipe_title": "Recipe: {name}",
+      "meal_title": "Meal: {name}"
+    },
+    "delete_dialog": {
+      "title": "Delete item?",
+      "message": "This will permanently delete this item."
+    },
+    "bulk_delete": {
+      "title": "{count, plural, one {Delete # item?} other {Delete # items?}}",
+      "message": "Diary entries that reference these will keep their nutrition snapshot but lose the link to the source. This can't be undone."
+    },
+    "scanner": {
+      "requesting_camera": "Requesting camera…",
+      "starting_camera": "Starting camera…",
+      "align_barcode": "Align Barcode",
+      "library_not_loaded": "{library} not loaded.",
+      "camera_error": "Camera error — try another engine.",
+      "quagga_error": "Quagga2 error — try another engine.",
+      "loading_scanner": "Loading scanner…",
+      "load_failed": "Failed to load scanner libraries.",
+      "camera_fallback": "Camera {n}",
+      "no_camera": "No camera found.",
+      "flash_on": "Flash On",
+      "flash_off": "Flash Off"
+    },
+    "bulk_import": {
+      "hint": "Paste or upload a {format} file. Each row needs at minimum a <code>name</code> and <code>calories</code>; other nutrients are optional.",
+      "csv_upload_note": "CSV files don't paste cleanly. Use the upload button.",
+      "loaded": "Loaded: {fileName}",
+      "pasted": "pasted",
+      "upload_file": "Upload file",
+      "ready": "{count} ready",
+      "duplicate_barcodes": "{count, plural, one {# duplicate barcode} other {# duplicate barcodes}}",
+      "errors_count": "{count, plural, one {# error} other {# errors}}",
+      "skipped": "Skipped (barcode already in your catalog)",
+      "barcode": "barcode {barcode}",
+      "errors_title": "Errors (fix or remove these rows before importing)",
+      "row": "Row {row}: {message}",
+      "import_n": "Import {count}"
+    },
+    "detail": {
+      "clear_preview_aria": "Clear detail preview",
+      "clear_preview": "Clear preview",
+      "empty": "Pick a food from the list to preview."
+    }
+  },
+  "ui_goals_stats": {
+    "goals": {
+      "tab_yours": "Your Goals",
+      "tab_all_fields": "All Fields",
+      "rail_navigate": "Navigate",
+      "connect_wearable_first": "Connect a wearable in Wellness first",
+      "learned_tdee": "Learned TDEE",
+      "weight_source_wellness": "Wellness",
+      "weight_source_manual": "Manual",
+      "weight_source_mixed": "Mixed",
+      "adaptive_days": "{available} / {required} {required, plural, one {day} other {days}}",
+      "reset_all": "Reset all",
+      "macros": "Macros",
+      "preset_balanced": "Balanced",
+      "preset_keto": "Keto",
+      "preset_high_protein": "High-Protein",
+      "preset_custom": "Custom",
+      "preset_chip_balanced": "Balanced 30/40/30",
+      "preset_chip_keto": "Keto 25/5/70",
+      "preset_chip_high_protein": "High-Protein 40/30/30",
+      "preset_match_tip": "Ratio matches this preset (±2% tolerance)",
+      "preset_currently": "Currently: <strong>{preset}</strong>",
+      "filter_placeholder": "Filter nutrients…",
+      "view_trend": "View trend",
+      "view_trend_aria": "View trend in Statistics",
+      "macro_split_title": "Macro split by kcal",
+      "macro_title": "{name} {pct}%",
+      "preview_macro_sum": "P {p}g · C {c}g · F {f}g",
+      "macro_short_protein": "P",
+      "macro_short_carbs": "C",
+      "macro_short_fat": "F",
+      "as_of": "as of {date}",
+      "remove_confirm": "Remove goal for {name}?",
+      "remove_all_confirm": "Remove ALL goals? This clears every configured goal and cannot be undone.",
+      "macros_set_toast": "Macros set",
+      "goals_cleared_toast": "Goals cleared",
+      "warning_extreme_low": "Extreme calorie target ({kcal} kcal). Most guidelines suggest 1,200 kcal minimum.",
+      "warning_extreme_high": "Extreme calorie target ({kcal} kcal). Double-check this is intentional.",
+      "warning_macros_sum": "Macros sum to {sum} kcal, calorie goal is {goal} kcal.",
+      "warning_no_macros": "Set protein / carbs / fat goals to see the macro breakdown."
+    },
+    "body": {
+      "neck": "Neck",
+      "waist": "Waist",
+      "hips": "Hips",
+      "chest": "Chest",
+      "thighs": "Thighs",
+      "biceps": "Biceps",
+      "calves": "Calves",
+      "body_fat": "Body Fat",
+      "body_water": "Body Water"
+    },
+    "wellness": {
+      "daily_steps": "Daily Steps",
+      "active_minutes": "Active Minutes",
+      "floors_climbed": "Floors Climbed",
+      "sleep_duration": "Sleep Duration",
+      "sleep_efficiency": "Sleep Efficiency",
+      "hrv_rmssd": "HRV (RMSSD)",
+      "target_body_fat": "Target Body Fat",
+      "target_muscle_mass": "Target Muscle Mass"
+    },
+    "metrics": {
+      "active_min_short": "Active Min.",
+      "muscle_mass": "Muscle Mass",
+      "body_fat_pct": "Body Fat %",
+      "body_water_pct": "Body Water %"
+    },
+    "stats": {
+      "heading_metrics": "Metrics",
+      "filter_placeholder": "Filter metrics…",
+      "custom_range": "Custom",
+      "toggle_chart_type": "Toggle chart type",
+      "export_csv": "Export CSV",
+      "range_1w": "1W",
+      "range_2w": "2W",
+      "range_1m": "1M",
+      "range_3m": "3M",
+      "range_6m": "6M",
+      "range_1y": "1Y",
+      "rail_group_nutrition": "Nutrition",
+      "rail_group_body": "Body",
+      "summary_heading": "Summary",
+      "marked_complete": "Marked complete",
+      "marked_complete_tip": "Days marked complete over the viewed range. Purely how consistently you closed the day, not whether goals were hit.",
+      "weekly_trend": "Weekly trend",
+      "weekly_trend_tip": "Last 7-day average vs the previous 7 days. Deep trend analysis lives on the chart itself — this is the quick pulse.",
+      "overlays": "Overlays",
+      "goal": "Goal",
+      "base_goal": "Base Goal",
+      "trend": "Trend",
+      "pick_date": "Pick date",
+      "open_day_wellness": "Open this day in Wellness",
+      "open_day_diary": "Open this day in Diary",
+      "open_day_wellness_aria": "Open Wellness for {date}",
+      "open_day_diary_aria": "Open Diary for {date}",
+      "try_alt": "Try",
+      "alt_may_have_data": ". You may have data there.",
+      "cal_title_from": "From date",
+      "cal_title_to": "To date",
+      "prev_month": "Previous month",
+      "next_month": "Next month"
+    },
+    "weekdays": {
+      "su": "Su",
+      "mo": "Mo",
+      "tu": "Tu",
+      "we": "We",
+      "th": "Th",
+      "fr": "Fr",
+      "sa": "Sa"
+    },
+    "months": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mar": "Mar",
+      "apr": "Apr",
+      "may": "May",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Dec"
+    },
+    "settings_stats": {
+      "chart_options": "Chart Options",
+      "chart_options_desc": "Default chart type and overlays applied across the Statistics page.",
+      "bar": "Bar",
+      "line": "Line",
+      "lock_y_axis": "Lock Y-Axis To Zero",
+      "lock_y_axis_desc": "Body stats (weight, HRV, RHR, etc.) always auto-fit. This toggle applies to nutrient and counted-metric charts.",
+      "include_today_desc": "For cumulative metrics (calories, water, steps, etc.) today is partial until the day ends. Off by default — the chart looks cleaner. Statistics page also has an inline toggle for one-off overrides.",
+      "show_empty_days_desc": "Keep every date in the chart's range visible even when nothing was logged that day. Lets gaps in logging show up rather than collapsing into a denser chart that hides them. Applies to both bar and line charts.",
+      "no_metrics": "No metrics available."
+    },
+    "profile": {
+      "avatar_alt": "avatar",
+      "last_sign_in": "last sign-in {date}",
+      "biometric_prompt_title": "Enable biometric sign-in",
+      "biometric_verification_failed": "Biometric verification was canceled or failed.",
+      "biometric_desc": "Use fingerprint or face unlock instead of typing your password each time. Your password is still required on the first sign-in. Sign-in sessions stay valid for up to a year by default — admins can change this in <strong>Settings → Users → Session Duration</strong>.",
+      "biometric_setup_hint": "Set up a fingerprint or face unlock in <strong>Android Settings → Security</strong> first, then come back here.",
+      "unlink_confirm": "Unlink this provider? You won't be able to sign in with it again until you re-link.",
+      "gender_male": "Male",
+      "gender_female": "Female",
+      "gender_non_binary": "Non-binary",
+      "password_error_min_length": "Password must be at least 8 characters",
+      "password_error_lowercase": "Password must include a lowercase letter",
+      "password_error_uppercase": "Password must include an uppercase letter",
+      "password_error_number": "Password must include a number",
+      "password_error_special": "Password must include a special character",
+      "password_strength_too_weak": "Too weak",
+      "password_strength_weak": "Weak",
+      "password_strength_fair": "Fair",
+      "password_strength_strong": "Strong",
+      "password_strength_very_strong": "Very strong"
+    },
+    "settings_goals": {
+      "fixed_note": "Uses the calorie target from your goal templates as the daily goal.",
+      "lose_20": "Lose −20%",
+      "gain_20": "Gain +20%",
+      "dynamic_note": "Uses yesterday's final calorie burn from your wearable, multiplied by the factor. Falls back to your fixed goal if no data is available."
+    }
+  },
+  "ui_js": {
+    "validation": {
+      "password_min_length": "Password must be at least 8 characters",
+      "password_lowercase": "Password must include a lowercase letter",
+      "password_uppercase": "Password must include an uppercase letter",
+      "password_number": "Password must include a number",
+      "password_special": "Password must include a special character",
+      "strength_too_weak": "Too weak",
+      "strength_weak": "Weak",
+      "strength_fair": "Fair",
+      "strength_strong": "Strong",
+      "strength_very_strong": "Very strong"
+    },
+    "notifications": {
+      "channel_description": "NutriTrace notifications",
+      "update_channel_name": "App updates",
+      "update_channel_description": "Notifies you when a new app version is available.",
+      "water_title": "💧 Hydration Reminder",
+      "water_body": "Time to drink some water! Stay hydrated.",
+      "meal_title": "🍽️ Meal Reminder",
+      "meal_body_with_meal": "Time to log your {meal}!",
+      "meal_body_generic": "Time to log a meal!",
+      "weigh_in_title": "⚖️ Weigh-in Reminder",
+      "weigh_in_body": "Time to step on the scale!",
+      "goal_reached_title": "🎯 Goal Reached!",
+      "goal_reached_body": "You hit your {label} goal: {value} (target: {target, number})",
+      "goal_labels": {
+        "calories": "Calorie",
+        "proteins": "Protein",
+        "carbohydrates": "Carbs",
+        "fat": "Fat",
+        "fiber": "Fiber",
+        "sodium": "Sodium",
+        "sugars": "Sugar",
+        "saturated_fat": "Saturated Fat",
+        "cholesterol": "Cholesterol",
+        "potassium": "Potassium",
+        "calcium": "Calcium",
+        "iron": "Iron",
+        "vitamin_c": "Vitamin C",
+        "vitamin_a": "Vitamin A",
+        "vitamin_d": "Vitamin D",
+        "epa_dha": "Omega-3 (EPA+DHA)",
+        "ala": "Omega-3 ALA",
+        "water_ml": "Water",
+        "sleep_duration_min": "Sleep",
+        "steps": "Steps",
+        "active_minutes": "Active Minutes",
+        "distance_km": "Distance",
+        "calories_out": "Calories Burned"
+      },
+      "calorie_target_title": "🔥 Calorie Target Reached",
+      "calorie_target_body": "You've hit {value, number} kcal — your daily target is {target, number} kcal",
+      "step_goal_title": "👟 Step Goal Reached!",
+      "step_goal_body": "{steps, plural, one {You've walked # step — goal was {goal, number}!} other {You've walked # steps — goal was {goal, number}!}}",
+      "step_progress_title": "🚶 Step Goal Progress",
+      "step_progress_body": "{steps, plural, one {You're at # step — {remaining, number} to go!} other {You're at # steps — {remaining, number} to go!}}",
+      "update_title": "NutriTrace update available",
+      "update_body": "{version} is ready. Tap to install.",
+      "test_notification_body": "Test notification — Gotify is connected!",
+      "ntfy_topic_required": "ntfy topic required",
+      "apprise_url_required": "Apprise URL required",
+      "gotify_required": "Gotify URL and token required"
+    },
+    "quick_log": {
+      "ai_not_configured": "AI provider not configured. Set up the AI Assistant in Settings first.",
+      "invalid_json": "AI parser returned invalid JSON. Try rephrasing your input.",
+      "yesterday_meal": "Yesterday's {meal}",
+      "water_fallback": "water"
+    },
+    "trace_diary": {
+      "uuid_required": "uuid is required. Read it from get_diary for that date.",
+      "read_failed": "Could not read the diary for {date}: {error}",
+      "item_not_found": "No diary item with uuid {uuid} on {date}. Read get_diary again for the current ids.",
+      "reread_failed": "Could not re-read the diary: {error}",
+      "already_removed_delete": "That diary item was already removed; nothing was deleted.",
+      "delete_failed": "Failed to delete the diary item: {error}",
+      "already_removed_edit": "That diary item was already removed; nothing was edited.",
+      "edit_failed": "Failed to edit the diary item: {error}",
+      "name_empty": "name cannot be empty.",
+      "meal_numeric": "meal must be a numeric index.",
+      "meal_index_range": "meal index must be between 0 and {max}.",
+      "quick_entry_no_portion": "This is a Quick Calories entry: it has no portion or unit. Use calories to change its kcal.",
+      "calories_positive": "calories must be a positive number.",
+      "only_quick_can_set_calories": "Only a Quick Calories entry can set calories directly. For a food, change portion/quantity or replace it with log_food / replace_meal_with_usda.",
+      "portion_positive": "portion must be a positive number.",
+      "unit_empty": "unit cannot be empty.",
+      "quantity_positive": "quantity must be a positive number.",
+      "no_changes": "No actual changes. Pass at least one field with a new value.",
+      "quick_calories_label": "quick calories",
+      "meal_fallback": "Meal {index}",
+      "delete_title": "Delete diary item?",
+      "delete_message": "Delete from {meal} on {date}?\n- {name} ({amount}, {calories} kcal)",
+      "edit_title": "Edit diary item?",
+      "edit_message": "Edit {name} in {meal} on {date}?\n{changes}\nResult: {resultName} ({resultMeal}), {resultAmount}, {resultCalories} kcal.",
+      "change_name": "name: {from} → {to}",
+      "change_meal": "meal: {from} → {to}",
+      "notes_value": "notes: {value}",
+      "notes_cleared": "notes: cleared",
+      "change_calories": "calories: {from} → {to}",
+      "change_amount": "amount: {from} → {to}",
+      "change_quantity": "quantity: {from} → {to}"
+    },
+    "bulk_import": {
+      "missing_name": "Missing required field: name",
+      "missing_calories": "Missing or invalid calories",
+      "invalid_json": "Invalid JSON: {error}",
+      "expected_array": "Expected an array of foods or an object with a foods array",
+      "row_not_object": "Row is not an object",
+      "csv_header_and_row": "CSV must have a header row plus at least one data row",
+      "csv_header_required": "CSV header must include \"name\" and \"calories\" (got: {headers})"
+    },
+    "ai_chat": {
+      "no_api_key": "No API key configured. Add one in Settings → AI Assistant.",
+      "oai_base_url_required": "OpenAI Compatible provider needs a Base URL. Set one in Settings → AI Assistant.",
+      "oai_model_required": "OpenAI Compatible provider needs a model name. Set one in Settings → AI Assistant.",
+      "unknown_provider": "Unknown AI provider: {provider}",
+      "proxy_unauthorized": "Not signed in — sign in again to use AI features.",
+      "proxy_error": "AI proxy error {status}",
+      "too_many_rounds": "Too many tool call rounds",
+      "claude_error": "Claude API error {status}",
+      "openai_error": "AI API error {status}",
+      "gemini_error": "Gemini API error {status}",
+      "tool_handler_missing": "Tool handler not registered",
+      "tool_execution_failed": "Tool execution failed",
+      "providers": {
+        "claude": "Anthropic Claude",
+        "openai": "OpenAI",
+        "gemini": "Google Gemini",
+        "oai_compat": "OpenAI Compatible"
+      },
+      "models": {
+        "claude_haiku_5_5": "Claude Haiku 5.5 (fast, cheapest)",
+        "claude_sonnet_5_5": "Claude Sonnet 5.5 (balanced)",
+        "claude_opus_5_5": "Claude Opus 5.5 (smarter)",
+        "claude_fable_5_1": "Claude Fable 5.1 (most capable)",
+        "claude_sonnet_5": "Claude Sonnet 5 (previous)",
+        "claude_opus_5": "Claude Opus 5 (previous)",
+        "claude_fable_5": "Claude Fable 5 (previous)",
+        "claude_opus_4_8": "Claude Opus 4.8 (previous)",
+        "gpt_6_luna": "GPT-6 Luna (fast, cheapest)",
+        "gpt_5_6_terra": "GPT-5.6 Terra (balanced)",
+        "gpt_5_6_sol": "GPT-5.6 Sol (most capable)",
+        "gpt_5_6_luna": "GPT-5.6 Luna (previous)",
+        "gpt_4o_mini": "GPT-4o mini (previous)",
+        "gpt_4o": "GPT-4o (previous)",
+        "gemini_3_1_flash_lite": "Gemini 3.1 Flash Lite (cheapest)",
+        "gemini_3_5_flash_lite": "Gemini 3.5 Flash Lite (cheap)",
+        "gemini_3_8_flash": "Gemini 3.8 Flash (fast)",
+        "gemini_3_1_pro_preview": "Gemini 3.1 Pro Preview (most capable)",
+        "gemini_3_6_flash": "Gemini 3.6 Flash (previous)",
+        "custom": "Custom…"
+      }
+    },
+    "api": {
+      "name_barcode_required": "Name and barcode required",
+      "off_disabled_airgap": "OFF contributions are disabled on this server (air-gap mode).",
+      "upload_failed": "Upload failed",
+      "api_error": "API error {status}",
+      "image_upload_failed": "Image upload failed"
+    },
+    "clipboard": {
+      "unavailable": "Copying is not available in this browser"
+    },
+    "native_db": {
+      "food_not_found": "Food not found",
+      "meal_not_found": "Meal not found",
+      "fast_in_progress": "A fast is already in progress."
+    },
+    "migrate": {
+      "capacitor_only": "uploadLocalToServer only runs on Capacitor",
+      "server_url_required": "Server URL required",
+      "auth_token_required": "Auth token required",
+      "settings_load_name": "(load)",
+      "food_fallback_name": "food #{id}",
+      "meal_fallback_name": "meal #{id}",
+      "rows_fallback_name": "{count, plural, one {# row} other {# rows}}"
+    },
+    "local_backup": {
+      "not_local_mode": "Not in local mode"
+    },
+    "sync": {
+      "push_failed": "Push failed: {status}",
+      "pull_failed": "Pull failed: {status}",
+      "browser_only": "Browser only",
+      "native_only": "This action only works in the native app.",
+      "server_first": "Connect to a server first.",
+      "progress_pushing": "Pushing local changes…",
+      "progress_reading_hc": "Reading Health Connect…",
+      "progress_downloading": "Downloading data…",
+      "progress_synced": "Synced changes",
+      "progress_caching": "Caching images…",
+      "error_fallback": "Sync failed (see console)",
+      "notify_title": "Sync Failed",
+      "notify_body_fallback": "Could not sync with server"
+    },
+    "updates": {
+      "apk_only_android": "APK install only available in the Android app",
+      "no_apk_asset": "No APK asset in this release",
+      "download_failed": "Download failed",
+      "open_installer_failed": "Could not open installer: {error}",
+      "seconds_ago": "{count, plural, one {# second ago} other {# seconds ago}}",
+      "minutes_ago": "{count, plural, one {# minute ago} other {# minutes ago}}",
+      "hours_ago": "{count, plural, one {# hour ago} other {# hours ago}}",
+      "days_ago": "{count, plural, one {# day ago} other {# days ago}}"
+    },
+    "fasting": {
+      "started": "Fasting started · goal {hours}h",
+      "start_failed": "Could not start fast",
+      "ended": "Fast ended · {hours}h logged",
+      "end_failed": "Could not end fast",
+      "removed": "Fast removed",
+      "remove_failed": "Could not remove fast"
+    },
+    "diary": {
+      "quick_calories_positive": "Quick Calories requires a positive kcal value."
+    }
+  },
+  "ui_js2": {
+    "biometric": {
+      "web_only": "PWA — biometric is Android-only",
+      "plugin_unavailable": "Biometric plugin unavailable",
+      "probe_failed": "Probe failed",
+      "use_password": "Use Password"
+    },
+    "confirm": {
+      "title": "Are you sure?"
+    },
+    "image": {
+      "read_failed": "Could not read that photo.",
+      "needs_connection": "That picture needs a connection. Try again once you are back online.",
+      "animation_too_large": "That animation is too large to keep until you are back online.",
+      "picture_too_large": "That picture is too large to keep until you are back online. Take it again once you have a connection."
+    },
+    "backup": {
+      "progress": {
+        "reading_data": "Reading data…",
+        "packing_data": "Packing data…",
+        "packing_images": "Packing images ({processed}/{total})…",
+        "writing_json": "Writing JSON…",
+        "compressing": "Compressing…",
+        "done": "Done",
+        "reading_backup": "Reading backup…",
+        "extracting_images": "Extracting images…",
+        "importing_data": "Importing data…"
+      },
+      "error": {
+        "unsupported_version": "Unsupported backup version {version}"
+      }
+    },
+    "recipes": {
+      "default_name": "Recipe",
+      "unnamed": "Unnamed Recipe"
+    },
+    "cooktrace": {
+      "empty_response": "Empty response",
+      "connection_failed": "Connection failed"
+    },
+    "offline": {
+      "needs_connection": "This needs a connection.",
+      "failed": "failed"
+    },
+    "fasting": {
+      "already_in_progress": "A fast is already in progress. End it before starting a new one."
+    },
+    "copy": {
+      "suffix": "(copy)"
+    }
+  },
+  "ui_leftovers": {
+    "dialog": {
+      "ok": "OK"
+    },
+    "body_stats": {
+      "weight": "Weight"
+    }
+  },
+  "ui_misc": {
+    "app": {
+      "open_menu": "Open menu",
+      "tap_again_exit": "Tap again to exit",
+      "sign_in_failed": "Sign-in failed",
+      "provider_connected": "{provider} connected!",
+      "authorization_failed": "Authorization failed"
+    },
+    "layout": {
+      "navigation_menu": "Navigation menu",
+      "main_navigation": "Main navigation",
+      "tagline": "Trace Every Bite — Personal Nutrition Tracker"
+    },
+    "date_picker": {
+      "open_calendar": "Open calendar",
+      "pick_date": "Pick a date",
+      "previous_month": "Previous month",
+      "next_month": "Next month",
+      "pick_month": "Pick month",
+      "pick_year": "Pick year",
+      "months": {
+        "jan": "January",
+        "feb": "February",
+        "mar": "March",
+        "apr": "April",
+        "may": "May",
+        "jun": "June",
+        "jul": "July",
+        "aug": "August",
+        "sep": "September",
+        "oct": "October",
+        "nov": "November",
+        "dec": "December"
+      },
+      "months_short": {
+        "jan": "Jan",
+        "feb": "Feb",
+        "mar": "Mar",
+        "apr": "Apr",
+        "may": "May",
+        "jun": "Jun",
+        "jul": "Jul",
+        "aug": "Aug",
+        "sep": "Sep",
+        "oct": "Oct",
+        "nov": "Nov",
+        "dec": "Dec"
+      },
+      "weekdays": {
+        "su": "Su",
+        "mo": "Mo",
+        "tu": "Tu",
+        "we": "We",
+        "th": "Th",
+        "fr": "Fr",
+        "sa": "Sa"
+      }
+    },
+    "time_picker": {
+      "am": "AM",
+      "pm": "PM"
+    },
+    "unit_picker": {
+      "placeholder": "unit",
+      "no_matches": "No matches. Add custom units in Settings → Foods → Custom Units."
+    },
+    "units": {
+      "groups": {
+        "mass_metric": "Mass — Metric",
+        "mass_us": "Mass — US",
+        "volume_metric": "Volume — Metric",
+        "volume_us": "Volume — US",
+        "count": "Count",
+        "custom": "Custom"
+      },
+      "names": {
+        "gram": "gram",
+        "milligram": "milligram",
+        "kilogram": "kilogram",
+        "ounce": "ounce",
+        "pound": "pound",
+        "milliliter": "milliliter",
+        "liter": "liter",
+        "teaspoon": "teaspoon",
+        "tablespoon": "tablespoon",
+        "fluid_ounce": "fluid ounce",
+        "cup": "cup",
+        "piece": "piece",
+        "slice": "slice"
+      }
+    },
+    "password_strength": {
+      "below_required": "below required strength",
+      "labels": {
+        "very_weak": "Very weak",
+        "weak": "Weak",
+        "fair": "Fair",
+        "strong": "Strong",
+        "very_strong": "Very strong"
+      },
+      "zxcvbn": {
+        "warnings": {
+          "straight_row": "Straight rows of keys on your keyboard are easy to guess.",
+          "key_pattern": "Short keyboard patterns are easy to guess.",
+          "simple_repeat": "Repeated characters like \"aaa\" are easy to guess.",
+          "extended_repeat": "Repeated character patterns like \"abcabcabc\" are easy to guess.",
+          "sequences": "Common character sequences like \"abc\" are easy to guess.",
+          "recent_years": "Recent years are easy to guess.",
+          "dates": "Dates are easy to guess.",
+          "top_ten": "This is a heavily used password.",
+          "top_hundred": "This is a frequently used password.",
+          "common": "This is a commonly used password.",
+          "similar_to_common": "This is similar to a commonly used password.",
+          "word_by_itself": "Single words are easy to guess.",
+          "names_by_themselves": "Single names or surnames are easy to guess.",
+          "common_names": "Common names and surnames are easy to guess.",
+          "user_inputs": "There should not be any personal or page related data.",
+          "pwned": "Your password was exposed by a data breach on the Internet."
+        },
+        "suggestions": {
+          "l33t": "Avoid predictable letter substitutions like '@' for 'a'.",
+          "reverse_words": "Avoid reversed spellings of common words.",
+          "all_uppercase": "Capitalize some, but not all letters.",
+          "capitalization": "Capitalize more than the first letter.",
+          "dates": "Avoid dates and years that are associated with you.",
+          "recent_years": "Avoid recent years.",
+          "associated_years": "Avoid years that are associated with you.",
+          "sequences": "Avoid common character sequences.",
+          "repeated": "Avoid repeated words and characters.",
+          "longer_keyboard_pattern": "Use longer keyboard patterns and change typing direction multiple times.",
+          "another_word": "Add more words that are less common.",
+          "use_words": "Use multiple words, but avoid common phrases.",
+          "no_need": "You can create strong passwords without using symbols, numbers, or uppercase letters.",
+          "pwned": "If you use this password elsewhere, you should change it."
+        }
+      }
+    },
+    "image_cropper": {
+      "title": "Crop Photo",
+      "hint": "Drag to reposition; drag the corner to resize",
+      "confirm": "Crop & Use",
+      "drag_reposition": "Drag to reposition crop",
+      "drag_resize": "Drag to resize crop"
+    },
+    "wizard": {
+      "done_title": "You're All Set!",
+      "done_subtitle": "Welcome to NutriTrace. Loading your diary…",
+      "skip_later": "I'll do this later",
+      "weight": {
+        "current_desc": "Your current body weight ({unit})."
+      },
+      "target": {
+        "desc": "Your goal weight ({unit}). Defaults to your current weight — change it if you're trying to lose or gain."
+      },
+      "gender": {
+        "male": "Male",
+        "female": "Female"
+      },
+      "activity_levels": {
+        "sedentary": {
+          "label": "Sedentary",
+          "desc": "Little or no exercise"
+        },
+        "light": {
+          "label": "Lightly Active",
+          "desc": "Light exercise 1–3 days/week"
+        },
+        "moderate": {
+          "label": "Moderately Active",
+          "desc": "Moderate exercise 3–5 days/week"
+        },
+        "active": {
+          "label": "Very Active",
+          "desc": "Hard exercise 6–7 days/week"
+        },
+        "very_active": {
+          "label": "Extremely Active",
+          "desc": "Very hard exercise & physical job"
+        }
+      },
+      "integrations": {
+        "off_desc": "Search the global crowd-sourced food database. An account is only needed to upload edits.",
+        "usda_link": "Get a free API key →",
+        "mealie_desc": "Import recipes from your self-hosted Mealie instance",
+        "ai_desc": "Trace, your AI nutrition assistant — bring your own API key",
+        "configured": "Configured:",
+        "skipped": "Skipped:",
+        "change_hint": "You can change these anytime in Settings."
+      },
+      "notifications": {
+        "description": "Reminders, goal celebrations, and health alerts",
+        "water_desc": "Periodic reminders to drink water (8am–10pm)",
+        "meals_desc": "Daily reminders to log breakfast, lunch, and dinner",
+        "goals_desc": "Celebrate when you hit your daily nutrition, water, or step goals",
+        "wellness_desc": "Alerts when HRV drops, sleep declines, or heart rate spikes"
+      },
+      "summary": {
+        "tdee_help": "Total Daily Energy Expenditure · Mifflin-St Jeor + activity level",
+        "lose": "Lose −20%",
+        "gain": "Gain +20%",
+        "energy_goal": "Energy goal",
+        "calorie_goal": "Calorie goal",
+        "percent_of_tdee": "{percent}% of TDEE",
+        "per_day": "/ day",
+        "energy_per_day": "{value} {unit}/day",
+        "water_per_day": "{amount}/day"
+      }
+    }
+  },
+  "ui_settings_general": {
+    "settings": {
+      "group_data_tracking": "Data & Tracking",
+      "group_app": "App",
+      "clear_search": "Clear search",
+      "no_sections_match": "No sections match \"{query}\"",
+      "onboarding": {
+        "heading": "Get Set Up",
+        "connect_server": "Connect a Server",
+        "connect_server_desc": "Sync your diary across devices.",
+        "set_goals": "Set Your Goals",
+        "set_goals_desc": "Calorie + macro targets to track against.",
+        "set_up_wellness": "Set Up Wellness",
+        "set_up_wellness_desc": "Connect Fitbit, Garmin, or Health Connect.",
+        "choose_theme": "Choose a Theme",
+        "choose_theme_desc": "Pick a light / dark preference and accent color.",
+        "dismiss_aria": "Dismiss {label}",
+        "dismiss": "Dismiss"
+      }
+    },
+    "appearance": {
+      "group_theme_color": "Theme & Color",
+      "group_theme_color_desc": "System theme and accent palette used across the app.",
+      "group_navigation": "Navigation",
+      "group_navigation_desc": "How you get around the app and where you land on open.",
+      "group_motion": "Motion & Chrome",
+      "group_motion_desc": "Animation intensity and top-of-page banner treatment.",
+      "force_mobile": "Force Mobile Layout",
+      "force_mobile_desc": "For users who prefer the compact phone-style layout on large screens. When on, the large-screen breakpoints (Diary right rail, Settings two-pane, week strip) are all disabled at every viewport width, and drag-to-copy meals is turned off. Keep this off to use the full large-screen experience.",
+      "hue": "Hue",
+      "colors": {
+        "mint": "Mint",
+        "blue": "Blue",
+        "red": "Red",
+        "purple": "Purple",
+        "orange": "Orange",
+        "teal": "Teal",
+        "pink": "Pink",
+        "yellow": "Yellow",
+        "indigo": "Indigo",
+        "lime": "Lime",
+        "rose": "Rose",
+        "cyan": "Cyan"
+      },
+      "theme_options": {
+        "system": "System Default",
+        "dark": "Dark",
+        "light": "Light"
+      },
+      "nav_style": {
+        "bottom": "Bottom tab bar",
+        "sidebar": "Side panel",
+        "both": "Both"
+      }
+    },
+    "regional": {
+      "group_language_formats": "Language & Formats",
+      "group_language_formats_desc": "Interface language and how dates and times are shown.",
+      "group_units": "Units",
+      "group_units_desc": "Unit choices apply everywhere the value shows.",
+      "energy_kcal": "Calories (kcal)",
+      "energy_kJ": "Kilojoules (kJ)"
+    },
+    "water": {
+      "display_desc": "Unit shown for water values and where the water card appears.",
+      "unit_ml": "Milliliters (ml)",
+      "unit_oz": "Fluid ounces (fl oz)",
+      "unit_l": "Liters (L)",
+      "unit_g": "Gallons (G)",
+      "containers_desc": "Quick-add buttons shown in the Diary for logging water intake.",
+      "enter_valid": "Enter a valid name and volume"
+    },
+    "about": {
+      "description": "Trace Every Bite — Personal Nutrition Tracker. NutriTrace is a self-hosted nutrition, wellness, and fitness tracker built for privacy. Your data lives on your server, not in the cloud. Features food diary, wellness integrations (Fitbit, Garmin, Withings, Health Connect), AI assistant, workout GPS maps, goal tracking, and more.",
+      "feature_self_hosted": "Self-hosted — your data, your server",
+      "feature_native": "Native Android app with offline support, plus a PWA for any browser",
+      "feature_privacy": "No tracking, no ads, no third-party analytics",
+      "disclaimer_title": "Disclaimer.",
+      "disclaimer": "NutriTrace is not medical, health, or nutrition-professional software. It does not provide medical advice, diagnosis, treatment, or personalized nutrition prescriptions. Food entries, calorie and macro tracking, Trace AI suggestions, Smart Log parsing, Scan Label output, Goal Insights, Adaptive TDEE recommendations, wellness scores (readiness, stress, sleep quality), and any analytical output are for informational and self-tracking purposes only. Nutrition decisions can interact with medical conditions (diabetes, eating disorders, food allergies, pregnancy, breastfeeding, pediatric needs, kidney or liver disease, metabolic disorders) in ways this app cannot assess. Consult a qualified healthcare professional, registered dietitian, or licensed nutritionist before starting a new eating plan, calorie target, or making significant dietary changes. Trace AI answers can be incorrect or incomplete; treat them as a starting point, not a substitute for human judgment or professional advice. Food nutrition data from Open Food Facts is community-curated and may contain inaccuracies. Use at your own risk."
+    },
+    "sharing": {
+      "updated": "Sharing updated",
+      "apply_failed": "Could not apply: {error}",
+      "admin_desc": "Server-wide sharing switch. When off, group members can't share items with each other.",
+      "enable_sharing_desc": "Allow group members to share foods, meals, and recipes with each other",
+      "auto_share": "Auto Share",
+      "auto_share_desc": "Applied automatically to new foods, meals, and recipes you create. Existing items are left alone; use Bulk Share below to update those.",
+      "visibility": "Visibility",
+      "bulk_share_desc": "Set who can see your existing items. Each category has its own visibility, so changing one doesn't affect the others.",
+      "category_foods": "Foods",
+      "category_meals": "Meals",
+      "category_recipes": "Recipes",
+      "members_who_can_see": "Members who can see your {category}:",
+      "applying": "Applying…",
+      "apply_existing": "Apply to Existing Items"
+    },
+    "custom_units": {
+      "intro": "Add units that aren't in the built-in catalog (e.g. \"shot\", \"scoop\", \"stick\"). Custom units appear under \"Custom\" at the top of the unit dropdown when adding foods.",
+      "warning": "Custom units do not convert by mass. Picking one falls back to a pure portion-ratio scale (1 unit → 2 units = 2× nutrition), since \"shot\" or \"scoop\" has no fixed gram weight.",
+      "abbr": "Abbr *"
+    },
+    "categories": {
+      "pick_emoji": "Pick an emoji label",
+      "name_required": "Category name *",
+      "name_ph": "e.g. Dairy, Proteins…"
+    },
+    "api_tokens": {
+      "mcp_on_server": "MCP on this server:",
+      "mcp_read": "read",
+      "mcp_write": "write",
+      "mcp_destroy": "destroy"
+    },
+    "auth": {
+      "presets": {
+        "custom_name": "Custom / Generic OIDC",
+        "help": {
+          "auth0": "Auth0 adds custom claims under a namespaced URL like \"https://nutritrace.app/roles\" — leave the admin claim blank for now and contact your tenant admin to set up a rule that exposes role membership.",
+          "authelia": "Authelia's issuer URL is the root URL where Authelia is served — no path suffix.",
+          "authentik": "Issuer URL is the \"OpenID Configuration Issuer\" shown on the Provider page in Authentik. Make sure your Application uses an OAuth2/OIDC Provider and you've added the redirect URI shown above to its allowed list.",
+          "google": "Google's issuer URL is fixed. Group/role claims are not available with standard scopes — admin role mapping is hidden for this provider; promote Google users manually after first login.",
+          "keycloak": "Add a \"groups\" mapper to your client's default scope so the groups claim is included in the ID token.",
+          "pocket-id": "Pocket ID uses passkeys for primary auth — your users won't need a password at the IdP either. Add the redirect URI shown above to the OIDC client in Pocket ID admin.",
+          "custom": "Any OpenID Connect 1.0 compliant provider that supports Authorization Code Flow + PKCE + Discovery should work here."
+        }
+      }
+    },
+    "trace": {
+      "fill_required": "Fill in provider, API key, and model first"
+    },
+    "backup": {
+      "full_backup_group_desc": "Full server backup (SQLite + uploads) with optional scheduled runs. Admin only.",
+      "local_full_backup_desc": "On-device backup zip saved to Documents/nutritrace-backups. Manual or scheduled.",
+      "danger_zone_desc": "Irreversible actions. Wipe logged data or reset every setting to defaults.",
+      "saved_to_download": "Saved to Download/{filename}",
+      "starting": "Starting…"
+    },
+    "import_export": {
+      "import_group_desc": "Pull data in: bulk-add foods by barcode list, or restore a NutriTrace JSON export.",
+      "export_group_desc": "Portable JSON snapshot or CSV of your diary or activity log.",
+      "saved_to_downloads": "Saved to Downloads/{filename}"
+    },
+    "notifications": {
+      "delivery_desc": "How notifications reach you: on-device pop-ups and optional third-party push service.",
+      "reminders_desc": "Recurring reminders at set times of day: water, meals, weigh-in, bedtime.",
+      "alerts_desc": "Milestone alerts and periodic summary reports.",
+      "test_push_body": "Test notification, push service connected"
+    },
+    "users": {
+      "delete_failed": "Could not delete user",
+      "delete_user_fallback": "Delete user?",
+      "delete_permanently": "Delete Permanently",
+      "delete_intro": "This will permanently delete the account and everything it owns. This cannot be undone.",
+      "loading_preview": "Loading data preview…",
+      "preview_failed": "Couldn't load data preview: {error}",
+      "no_data_attached": "No data attached to this account.",
+      "type_to_confirm_before": "Type",
+      "type_to_confirm_after": "to confirm:",
+      "confirm_hint": "Confirm button enables once the username matches exactly.",
+      "unit_food": "{count, plural, one {food} other {foods}}",
+      "unit_meal": "{count, plural, one {meal} other {meals}}",
+      "unit_recipe": "{count, plural, one {recipe} other {recipes}}",
+      "diary_days": "{count, plural, one {diary day} other {diary days}}",
+      "unit_manual_activity": "{count, plural, one {manual activity} other {manual activities}}",
+      "unit_workout": "{count, plural, one {workout} other {workouts}}",
+      "wellness_points": "{count, plural, one {wellness data point} other {wellness data points}}"
+    },
+    "connection": {
+      "connected": "Connected",
+      "test": "Test",
+      "testing_connection": "Testing connection…",
+      "testing": "Testing…",
+      "not_connected": "Not connected",
+      "not_connected_with_error": "Not connected: {error}"
+    }
+  },
+  "ui_settings_services": {
+    "common": {
+      "unknown": "unknown"
+    },
+    "groups": {
+      "food_row_display": "Food Row Display"
+    },
+    "connected": {
+      "off": {
+        "local_mirror": "Local Mirror",
+        "air_gap": "Air-Gap",
+        "refresh_failed": "Refresh Failed",
+        "stale": "Stale",
+        "downloading_update": "Downloading update… {percent}% ({done} / {total})",
+        "first_download": "First download… {percent}% ({done} / {total})",
+        "last_refresh_failed": "Last refresh failed: {error}",
+        "last_refresh_failed_serving": "Last refresh failed: {error}; currently serving {size} from before",
+        "updated_hours_ago": "Updated {count, plural, one {# hour ago} other {# hours ago}}",
+        "updated_days_ago": "Updated {count, plural, one {# day ago} other {# days ago}}",
+        "ready": "{size} · {age}",
+        "ready_local_only": "{size} · {age} · remote OFF API disabled",
+        "fallback_until_ready": "Lookups fall back to public OFF API until ready",
+        "refresh_now": "Refresh Now",
+        "downloading": "Downloading",
+        "syncing": "Syncing",
+        "refresh_failed_fallback": "Refresh failed",
+        "could_not_update_auto_refresh": "Could not update auto-refresh",
+        "odbl_notice": "Local Open Food Facts mirror is active. OFF data is licensed under the <a href=\"https://opendatacommons.org/licenses/odbl/1-0/\" target=\"_blank\" rel=\"noopener\" class=\"about-link\">Open Database License (ODbL)</a>. If you serve other users from this instance, share-alike obligations apply to your operation. See <a href=\"https://github.com/TraceApps/nutritrace/blob/main/LICENSES.md\" target=\"_blank\" rel=\"noopener\" class=\"about-link\">LICENSES.md</a> for details."
+      },
+      "usda": {
+        "test_key_required": "USDA test failed: API key required",
+        "test_ok": "USDA API key verified",
+        "test_failed": "USDA test failed: {detail}",
+        "check_key": "Check API key",
+        "desc": "Search the USDA nutrition database when adding foods.",
+        "get_key": "Get a free API key →"
+      },
+      "mealie": {
+        "test_required": "Mealie test failed: URL and token both required",
+        "test_ok": "Mealie connection verified",
+        "test_failed": "Mealie test failed: {detail}",
+        "check_url_token": "Check URL and token",
+        "desc": "Import recipes from your self-hosted Mealie instance"
+      },
+      "cooktrace": {
+        "test_required": "CookTrace test failed: URL and token both required",
+        "scope_missing": "CookTrace token is valid but lacks the read:recipes scope. Mint a new token on CookTrace with that scope ticked.",
+        "connected_as": "Connected as {username}",
+        "test_ok": "CookTrace connection verified",
+        "test_failed": "CookTrace test failed: {detail}",
+        "not_configured": "Configure and save the CookTrace connection first",
+        "check_url_token_scope": "Check URL, token, and read:recipes scope",
+        "token_help": "Mint on CookTrace: Settings, API Tokens, New Token, tick <code>read:recipes</code>. Copy the token immediately: it is shown once.",
+        "import_all_recipes": "Import All Recipes",
+        "import_all_desc": "One-tap onboarding shortcut. Pulls every CookTrace recipe into your NutriTrace catalog and stamps each one with its CookTrace source so future edits sync via the recipe's own refresh banner. Safe to re-run: existing imports update in place instead of duplicating.",
+        "import_all": "Import All",
+        "last_run": "Last run: {imported} imported, {updated} updated, {skipped} skipped.",
+        "import_pantry_items": "Import Pantry Items",
+        "import_pantry_desc": "Bring your CookTrace pantry into NutriTrace's Foods library. Individual items and variants come across; generic parents (like \"Flour\" with a Bread-flour variant) are skipped because their variants already carry the real nutrition. Needs the <code>read:pantry</code> scope on your CookTrace token.",
+        "import_pantry": "Import Pantry",
+        "collided_note": "{collided, plural, one {# item is already in your library (matched by barcode), left as-is} other {# items are already in your library (matched by barcode), left as-is}}",
+        "confirm_recipes": "Import every recipe from CookTrace into your NutriTrace recipes catalog?\n\nRe-runs update existing imports in place. Any recipe you have edited on NT will still be updated with the CookTrace copy.",
+        "confirm_pantry": "Import CookTrace pantry items into your NutriTrace foods library?\n\nStandalone items and variants come across. Generic parents (like 'Flour' with a Bread-flour variant) are skipped: their children carry the real nutrition. Safe to re-run.",
+        "bulk_no_recipes": "No CookTrace recipes found to import",
+        "recipe_fetch_failed": "Recipe {id} could not be fetched from CookTrace",
+        "bulk_summary": "{skipped, plural, =0 {Imported {imported}, updated {updated}} other {Imported {imported}, updated {updated}, {skipped} skipped}}",
+        "bulk_summary_with_error": "{summary}. First error: {error}",
+        "bulk_failed": "CookTrace bulk import failed: {error}",
+        "pantry_no_scope": "CookTrace token is missing the read:pantry scope. Mint a new token on CookTrace, tick read:pantry, and paste it here.",
+        "pantry_old_server": "This CookTrace server is on an older version that does not expose /api/v1/pantry. Update CookTrace, then retry.",
+        "pantry_bad_token": "CookTrace token was rejected. Re-mint it and paste the new value.",
+        "pantry_request_failed": "CookTrace pantry request failed (HTTP {status}). Check the CookTrace server log.",
+        "pantry_no_items": "No importable CookTrace pantry items found",
+        "pantry_summary_main": "Imported {imported}, updated {updated}",
+        "pantry_summary_collided": "{collided} already in your library (matched by barcode)",
+        "pantry_summary_skipped": "{skipped} skipped",
+        "pantry_failed": "CookTrace pantry import failed: {error}"
+      }
+    },
+    "server": {
+      "enter_url": "Enter a server URL",
+      "enter_credentials": "Enter credentials",
+      "stage_settings": "settings",
+      "stage_foods": "foods",
+      "stage_meals": "meals",
+      "stage_recipes": "recipes",
+      "stage_diary": "diary entries",
+      "uploading": "Uploading {stage} ({current} / {total})",
+      "disconnected_local": "Disconnected — using local storage",
+      "log_out": "Log Out",
+      "disconnect_local": "Disconnect & Use Locally",
+      "connect_to_server": "Connect to Server",
+      "on_this_phone": "On this phone:",
+      "count_foods": "{count, plural, one {food} other {foods}}",
+      "count_meals": "{count, plural, one {meal} other {meals}}",
+      "count_recipes": "{count, plural, one {recipe} other {recipes}}",
+      "count_diary_days": "{count, plural, one {diary day} other {diary days}}",
+      "count_settings": "{count, plural, one {setting} other {settings}}",
+      "upload_option_desc": "Send this phone's foods, diary, and settings to the server. Existing server data stays.",
+      "download_option_desc": "Replace this phone's data with everything from the server. Local data is discarded.",
+      "merge_option_desc": "Upload phone data to the server AND download server data. Nothing is lost, but duplicates are possible.",
+      "preparing": "Preparing…",
+      "upload_complete": "Upload complete",
+      "upload_finished_issues": "Upload finished with issues",
+      "uploaded_count": "{totalSuccess} of {total} {total, plural, one {item} other {items}} uploaded successfully.",
+      "uploaded_to_server": "Uploaded to server:",
+      "error_count": "{count, plural, one {# error} other {# errors}}",
+      "showing_first_five": "(showing first 5)",
+      "merge": {
+        "prompt": "You have data on this phone. How should it be handled when connecting?"
+      }
+    },
+    "diag": {
+      "no_log_lines": "(no log lines captured yet)",
+      "share_logs_title": "NutriTrace diagnostic logs",
+      "share_logs_dialog": "Share NutriTrace logs",
+      "share_log_file_text": "NutriTrace log file",
+      "share_log_file_dialog": "Share NutriTrace log file",
+      "crash_report_title": "NutriTrace crash report",
+      "share_crash_title": "Share NutriTrace crash report",
+      "no_log_file": "No log file yet — turn on Verbose logs and reproduce the issue first",
+      "cleared": "(cleared)",
+      "unspecified_device": "(unspecified)",
+      "calib_export_failed": "Could not generate calibration export: {error}",
+      "desc_native": "Enables detailed app-internal logs (sync, settings, notifications, Health Connect) and writes them to a daily log file on disk so they survive crashes and reloads. Also records screen sizes and positions (never what you type) to help with display problems on specific devices. Off by default. Turn on while reproducing a bug, then export below.",
+      "desc_web": "Enables detailed app-internal logs (sync, settings, notifications, Health Connect) and enables verbose console output. Also records screen sizes and positions (never what you type) to help with display problems on specific devices. Off by default. Turn on while reproducing a bug, then export below.",
+      "view_logs": "View logs",
+      "view_logs_crash": "View logs · crash report available",
+      "calibration_desc": "Anonymized 30-day JSON of your wellness data (HRV, RHR, sleep, calculated Trace scores). Useful for tracking how Trace scores compare to your device's own scores over time, or for attaching to a wellness-related bug report. Held in-memory until you copy it — nothing is sent anywhere automatically. Review the JSON before sharing.",
+      "device_label": "Your device (optional, free text)",
+      "device_ph": "e.g. Pixel Watch 4, Fitbit Charge 6, Sense 2",
+      "generate_export": "Generate calibration export",
+      "logs_sheet_title": "Diagnostic Logs",
+      "share_text": "Share text",
+      "share_log_file": "Share log file",
+      "log_file_desc": "Today's persisted log on disk (rotates daily, last 7 days kept). Better for long sessions or after a crash — the in-memory buffer above resets every reload.",
+      "crash_desc": "The app captured an uncaught error. Share the report to help track it down, then dismiss it.",
+      "share_crash_report": "Share crash report",
+      "calib_sheet_title": "Calibration Export — Review",
+      "calib_review_note": "{count, plural, one {# day} other {# days}} of data, anonymized. Review the JSON below before sharing — nothing is uploaded automatically.",
+      "copy_json": "Copy JSON"
+    },
+    "diary": {
+      "food_row_display_desc": "Fields shown beneath each food entry in the diary.",
+      "group": {
+        "meal_card_layout": "Meal Card Layout",
+        "meal_card_layout_desc": "Header, footer, and interaction on each meal card.",
+        "nutrition_units": "Nutrition Units",
+        "nutrition_units_desc": "Off by default. Turn on if you log Open Food Facts liquids in grams or use custom serving units.",
+        "rail_widgets": "Rail Widgets",
+        "rail_widgets_desc": "Widgets in the right column on wide screens (≥1280px). Hidden widgets don't render at all; they don't take space.",
+        "quick_calories_desc": "One-tap calorie entries when you don't want a full food row.",
+        "activity_section": "Activity Section",
+        "activity_section_desc": "Manual workout logging shown as its own section under meals.",
+        "fasting_desc": "Intermittent fasting section with an optional recurring schedule."
+      },
+      "widget": {
+        "day_summary": "Day Summary",
+        "day_summary_desc": "Calorie ring + macro cards.",
+        "body_stats_desc": "Weight + measurements in one card.",
+        "activity_impact": "Activity Impact",
+        "activity_impact_desc": "Only renders when a wearable is connected.",
+        "day_notes_desc": "Puts the notes card in the rail instead of at the bottom of the meal list."
+      },
+      "activity": {
+        "policy_heading": "When Wearable + Manual Entries Both Exist",
+        "policy_desc_local": "How to combine your manually-logged activity with Health Connect active calories on days you have both.",
+        "policy_desc_connected": "How to combine your manually-logged activity with calories from Fitbit / Garmin / Withings / Health Connect on days you have both.",
+        "policy_note": "When no wearable data exists for a day, manual entries always count regardless of this setting."
+      },
+      "fasting": {
+        "schedule_desc": "Auto-start a fast at a fixed time each day. The schedule fires once per scheduled day; manually started fasts still work normally.",
+        "tap_day": "Tap a day to toggle. Sunday → Saturday.",
+        "day_sun": "S",
+        "day_mon": "M",
+        "day_tue": "T",
+        "day_wed": "W",
+        "day_thu": "T",
+        "day_fri": "F",
+        "day_sat": "S"
+      },
+      "meal_names_drag_hint": "Drag to reorder. Order sets the sequence meals appear in the diary.",
+      "remove_meal": "Remove meal",
+      "add_meal": "Add Meal"
+    },
+    "foods": {
+      "food_row_display_desc": "Fields shown on each row in the Foods, Meals, and Recipes tabs.",
+      "yesterday": {
+        "title": "Show Yesterday's Meals",
+        "desc": "Pin yesterday's meals as quick-add cards in the Meals tab. Tap the info icon to see what's in each one."
+      },
+      "groups": {
+        "sort_source": "Sort & Source",
+        "sort_source_desc": "Default source when searching, and ordering on each list.",
+        "camera_scanning": "Camera & Scanning",
+        "camera_scanning_desc": "Barcode scanner audio, flashlight, and photo crop preferences."
+      },
+      "sort": {
+        "foods_desc": "How items are ordered in the Foods tab. Favorites are always pinned at the top regardless of sort.",
+        "meals_desc": "How items are ordered in the Meals tab.",
+        "recipes_desc": "How items are ordered in the Recipes tab."
+      }
+    }
+  },
+  "ui_trace": {
+    "header": {
+      "subtitle": "Your AI Health & Nutrition Coach"
+    },
+    "welcome": {
+      "greeting": "Hi, I'm {name}!",
+      "description": "Ask me anything — nutrition, sleep, activity, recovery, hydration, body composition. I have access to all your data from today.",
+      "chip_today": "How am I doing today?",
+      "chip_meal": "Meal suggestion",
+      "chip_meal_prompt": "What should I eat for my next meal?",
+      "chip_sleep": "Sleep & recovery",
+      "chip_sleep_prompt": "How was my sleep and recovery?",
+      "chip_goals": "Goal progress",
+      "chip_goals_prompt": "Am I on track with my goals?"
+    },
+    "chat": {
+      "image_only": "(image)",
+      "image_attached": "(image attached)",
+      "attached_alt": "Attached",
+      "tool_status": "Fetching {tool}…",
+      "api_key_missing": "Add your API key in Settings → AI Assistant",
+      "ai_request_failed": "AI request failed"
+    },
+    "fab": {
+      "listening_release": "Listening… release to log"
+    },
+    "voice": {
+      "prompt": "Tell me what you ate",
+      "not_recognized": "Didn't catch that — try again",
+      "recognition_failed": "Voice recognition failed: {error}",
+      "error": "Voice error: {error}",
+      "plugin_unavailable": "Voice plugin unavailable",
+      "mic_permission_denied": "Microphone permission denied — Smart Log voice needs mic access",
+      "food_not_found": "Couldn't find any food in \"{text}\"",
+      "smart_log_parse_failed": "Smart Log parse failed: {error}"
+    },
+    "unknown_error": "unknown error",
+    "meal_fallback": "meal",
+    "food_card": {
+      "meal": "Meal",
+      "per_serving": "Per {portion} {unit}",
+      "save_to_foods": "Save to Foods",
+      "save_and_add": "Save & Add to Diary",
+      "saved_and_logged": "Saved {name} to your foods + logged to {meal}",
+      "saved_catalog": "Saved {name} to your food catalog"
+    },
+    "quick_calories": {
+      "logged": "Logged {kcal} kcal to {meal}",
+      "cannot_log_zero": "Cannot log: estimated calories is 0."
+    },
+    "usda_confirm": {
+      "title": "Replace with USDA foods",
+      "question": "Replace these {meal} items ({date}) with USDA foods?",
+      "line": "- {old} → {new} [{type}, {kcal} kcal/100{unit}], amount {amount} {amountUnit}",
+      "left_unchanged": "Left unchanged:\n{items}",
+      "left_item": "- {name}: {reason}",
+      "replace": "Replace",
+      "unknown_type": "unknown",
+      "reason": {
+        "no_name": "no name",
+        "no_match": "no confident USDA match",
+        "details_unavailable": "USDA details could not be loaded",
+        "unit_mismatch": "amount in {from} cannot be converted to {to}",
+        "missing_id": "missing item id"
+      }
+    },
+    "smart_log": {
+      "hint": "Type or speak what you ate. Mention the meal too — \"for breakfast I had…\"",
+      "voice_input": "Voice input",
+      "stop_listening": "Stop",
+      "listening": "Listening… speak now",
+      "parse": "Parse",
+      "examples": {
+        "label": "Examples:",
+        "breakfast": "for breakfast I had 2 eggs and a slice of toast",
+        "lunch": "lunch was a chicken caesar salad and a coke",
+        "snack": "snacking on some almonds and a banana"
+      },
+      "parsing": "Parsing \"{text}\"…",
+      "item_count": "{count, plural, one {# item} other {# items}}",
+      "detected": "detected:",
+      "badge_meal": "Meal",
+      "water_adds": "{ml} ml — adds to water log",
+      "expands_to": "Expands to {count, plural, one {# item} other {# items}}",
+      "energy_total": "· ~{value} {unit} total",
+      "show_items": "Show items ({count})",
+      "no_nutrition": "No nutrition data — remove or add manually",
+      "swap_match": "Swap match ({count})",
+      "amount_ml": "Amount in ml",
+      "remove": "Remove",
+      "add_to_diary": "Add {count} to Diary",
+      "voice_unavailable": "Voice input not available on this device.",
+      "mic_denied": "Microphone permission denied.",
+      "mic_start_failed": "Could not start mic: {error}",
+      "voice_failed": "Voice input failed: {error}",
+      "no_items": "No food items found. Try rephrasing.",
+      "parse_failed": "Parse failed.",
+      "logged_toast": "{count, plural, one {Logged # item} other {Logged # items}}",
+      "nothing_saved": "Nothing was saved. All items missing food data."
+    }
+  },
+  "ui_wellness": {
+    "metrics": {
+      "steps": {
+        "label": "Steps",
+        "desc": "Total steps taken today."
+      },
+      "distance_km": {
+        "label": "Distance",
+        "desc": "Total distance covered today."
+      },
+      "floors": {
+        "label": "Floors Climbed",
+        "short_label": "Floors",
+        "desc": "Floors climbed based on elevation gain detected by your device."
+      },
+      "active_minutes": {
+        "label": "Active Minutes",
+        "short_label": "Active Min",
+        "desc": "Time spent at a moderate or higher activity level."
+      },
+      "calories_out": {
+        "label": "Calories Burned",
+        "short_label": "Calories",
+        "desc": "Total calories burned including your resting metabolic rate."
+      },
+      "active_zone_minutes": {
+        "label": "Active Zone Min",
+        "desc": "Minutes spent in Fat Burn, Cardio, or Peak heart rate zones — counts double for Cardio and Peak."
+      },
+      "moderate_intensity_min": {
+        "label": "Moderate Intensity",
+        "desc": "Time at moderate intensity (brisk walking, light cycling). WHO recommends 150–300 min/week."
+      },
+      "vigorous_intensity_min": {
+        "label": "Vigorous Intensity",
+        "desc": "Time at high intensity (running, hard effort). Counts double toward weekly activity targets."
+      },
+      "sleep_duration_min": {
+        "label": "Sleep Duration",
+        "desc": "Total time asleep last night. Adults generally need 7–9 hours."
+      },
+      "sleep_deep_min": {
+        "label": "Deep Sleep",
+        "desc": "Deep (slow-wave) sleep — the most restorative stage. Critical for physical recovery and immune function."
+      },
+      "sleep_light_min": {
+        "label": "Light Sleep",
+        "desc": "Light sleep is the transition between wakefulness and deeper stages. Makes up the majority of most sleep cycles."
+      },
+      "sleep_rem_min": {
+        "label": "REM Sleep",
+        "desc": "REM sleep supports memory consolidation, learning, and emotional regulation. Increases in later sleep cycles."
+      },
+      "sleep_wake_min": {
+        "label": "Awake",
+        "short_label": "Wake Time",
+        "desc": "Time spent awake or restless during the night. Brief awakenings are normal; frequent ones may signal poor sleep quality."
+      },
+      "sleep_efficiency": {
+        "label": "Sleep Efficiency",
+        "desc": "Percentage of time in bed actually spent asleep. Above 85% is generally considered good."
+      },
+      "sleep_score": {
+        "label": "Sleep Score",
+        "desc": "Overall sleep quality score out of 100. Factors in duration, sleep stage balance, SpO2, and HRV."
+      },
+      "sleep_time_to_fall_asleep_min": {
+        "label": "Time to Sound Sleep",
+        "desc": "How long it took to settle into deep sleep after first falling asleep. Lower is generally better."
+      },
+      "sleep_sound_sleep_min": {
+        "label": "Sound Sleep",
+        "desc": "Longest stretch of uninterrupted sleep (LIGHT, DEEP, and REM with no wake events). Approximation of Fitbit's Sound Sleep metric — Fitbit's exact algorithm is proprietary and may use motion data the API does not expose."
+      },
+      "sleep_restlessness_min": {
+        "label": "Restlessness",
+        "desc": "Brief stirring during the night — short AWAKE segments under 5 minutes. Approximation of Fitbit's Restlessness metric, which also incorporates motion data the API does not expose."
+      },
+      "sleep_interruptions_min": {
+        "label": "Interruptions",
+        "desc": "Wake events of 5 minutes or longer that you're likely to remember. Card shows total minutes and the count of awakenings."
+      },
+      "sleep_full_awakenings": {
+        "label": "Full Awakenings",
+        "desc": "Number of distinct wake events of 5 minutes or longer. Shown alongside Interruptions on the same card."
+      },
+      "resting_hr": {
+        "label": "Resting Heart Rate",
+        "short_label": "Resting HR",
+        "desc": "Heart rate when fully at rest. Lower is generally better — a downward trend over time reflects improving cardiovascular fitness."
+      },
+      "avg_heart_rate": {
+        "label": "Average Heart Rate",
+        "short_label": "Avg Heart Rate",
+        "desc": "Average heart rate across the day from your wearable. Rises with activity, stress, and elevated body temperature; useful for spotting an unusually high or low day at a glance."
+      },
+      "spo2_avg": {
+        "label": "SpO2",
+        "desc": "Blood oxygen saturation measured overnight. Healthy range is typically 95–100%. Dips below 90% may indicate sleep apnea."
+      },
+      "respiratory_rate": {
+        "label": "Respiratory Rate",
+        "short_label": "Resp. Rate",
+        "desc": "Average breaths per minute during sleep. Normal adult range is 12–20 breaths/min. Elevated values may signal illness or stress."
+      },
+      "hrv_daily_rmssd": {
+        "label": "HRV (RMSSD)",
+        "short_label": "HRV",
+        "desc": "Heart rate variability — the variation between heartbeats. Higher values indicate better recovery and autonomic nervous system balance."
+      },
+      "skin_temp_variation": {
+        "label": "Skin Temp Var.",
+        "desc": "Nightly skin temperature variation from your personal baseline. Elevated readings can indicate illness or hormonal changes."
+      },
+      "vo2_max": {
+        "label": "Cardio Fitness",
+        "desc": "Estimated VO₂ Max — the maximum oxygen your body can use during exercise. Fitbit shows this as a range (e.g. 39–43 mL/kg/min). A key indicator of long-term cardiovascular health."
+      },
+      "max_hr": {
+        "label": "Max Heart Rate",
+        "short_label": "Max HR",
+        "desc": "Highest heart rate recorded during the day. Useful for tracking workout intensity and your true max effort."
+      },
+      "weight_kg": {
+        "label": "Weight",
+        "desc": "Current body weight from your scale."
+      },
+      "body_fat_pct": {
+        "label": "Body Fat",
+        "desc": "Percentage of total body weight that is fat tissue. Healthy ranges vary by age and sex."
+      },
+      "muscle_mass_kg": {
+        "label": "Muscle Mass",
+        "desc": "Total skeletal muscle mass. Higher values indicate better strength and metabolic health."
+      },
+      "bone_mass_kg": {
+        "label": "Bone Mass",
+        "desc": "Estimated bone mineral content. Stable values are normal; significant drops may warrant discussion with your doctor."
+      },
+      "body_water_pct": {
+        "label": "Body Water",
+        "desc": "Total body water as a percentage of weight. Normal range is 45–65% depending on age and sex."
+      },
+      "lean_mass_kg": {
+        "label": "Lean Mass",
+        "desc": "Everything except fat — includes muscle, bone, organs, and water."
+      },
+      "fat_mass_kg": {
+        "label": "Fat Mass",
+        "desc": "Total fat tissue weight. Tracking trends is more useful than individual readings."
+      },
+      "visceral_fat": {
+        "label": "Visceral Fat",
+        "desc": "Fat stored around internal organs. Higher levels are linked to increased metabolic and cardiovascular risk."
+      },
+      "visceral_fat_index": {
+        "label": "Visceral Fat Index",
+        "desc": "Indexed rating of visceral fat. Lower is better — a score under 13 is generally considered healthy."
+      },
+      "extracellular_water_kg": {
+        "label": "Extracellular Water",
+        "short_label": "Extracell. Water",
+        "desc": "Water outside cells (blood, lymph, interstitial fluid). Elevated levels may indicate inflammation or fluid retention."
+      },
+      "intracellular_water_kg": {
+        "label": "Intracellular Water",
+        "short_label": "Intracell. Water",
+        "desc": "Water inside cells. Reflects hydration at the cellular level — higher relative to extracellular is generally healthier."
+      },
+      "vascular_age": {
+        "label": "Vascular Age",
+        "desc": "Estimated age of your arteries based on pulse wave velocity. Lower than your actual age indicates healthier blood vessels."
+      },
+      "metabolic_age": {
+        "label": "Metabolic Age",
+        "desc": "Your body's metabolic efficiency compared to age norms. Lower than your actual age means your metabolism is performing well."
+      },
+      "basal_metabolic_rate": {
+        "label": "Basal Metabolic Rate",
+        "desc": "Calories your body burns at complete rest over 24 hours. Influenced by muscle mass, age, and body composition."
+      },
+      "nerve_health_score": {
+        "label": "Nerve Health Score",
+        "short_label": "Nerve Health",
+        "desc": "Monthly nerve health score from your Withings scale. Calculated from daily EDA readings over the month. Above 50 = Normal, below 50 = Low. Final score confirmed at month-end."
+      },
+      "eda_feet": {
+        "label": "EDA (Daily)",
+        "short_label": "EDA Score",
+        "desc": "Daily electrodermal activity reading from your Withings scale. Measures sweat gland nerve conductance in your feet. These daily readings feed into the monthly Nerve Health Score."
+      },
+      "pulse_wave_velocity": {
+        "label": "Pulse Wave Vel.",
+        "short_label": "Pulse Wave",
+        "desc": "Speed of blood pressure pulse along arteries. Lower values indicate more elastic, healthier blood vessels."
+      },
+      "ecg_heart_rate": {
+        "label": "Heart Rate",
+        "desc": "Heart rate measured during ECG recording on your scale. More accurate than optical wrist sensors."
+      },
+      "ecg_afib": {
+        "label": "AFib Detection",
+        "short_label": "AFib",
+        "desc": "Atrial fibrillation screening from ECG recording. \"Normal\" means no irregular rhythm detected during this reading.",
+        "detected": "Detected",
+        "normal": "Normal"
+      },
+      "body_battery_high": {
+        "label": "Body Battery (Peak)",
+        "short_label": "Battery High",
+        "desc": "Highest Body Battery level today (0–100). Charges during rest and sleep, drains during activity and stress."
+      },
+      "body_battery_low": {
+        "label": "Body Battery (Low)",
+        "short_label": "Battery Low",
+        "desc": "Lowest Body Battery level today. If it drops below 20, your body may need rest or recovery."
+      },
+      "stress_avg": {
+        "label": "Avg Stress",
+        "short_label": "Stress",
+        "desc": "Average stress level from Garmin (0–100). Measured via heart rate variability throughout the day. Lower is calmer."
+      },
+      "active_calories": {
+        "label": "Active Calories"
+      },
+      "blood_pressure_systolic": {
+        "label": "Blood Pressure (Sys)"
+      },
+      "blood_pressure_diastolic": {
+        "label": "Blood Pressure (Dia)"
+      },
+      "body_temperature": {
+        "label": "Body Temperature"
+      },
+      "water_ml": {
+        "label": "Hydration"
+      },
+      "segmental_analysis": {
+        "label": "Segmental Analysis"
+      }
+    },
+    "date": {
+      "today_lower": "today"
+    },
+    "relative": {
+      "never": "Never",
+      "just_now": "Just now",
+      "just_now_lower": "just now",
+      "yesterday": "yesterday",
+      "min_ago": "{count} min ago",
+      "hr_ago": "{count} hr ago",
+      "days_ago": "{count, plural, one {# day ago} other {# days ago}}",
+      "minutes_ago": "{count, plural, one {# minute ago} other {# minutes ago}}",
+      "hours_ago": "{count, plural, one {# hour ago} other {# hours ago}}",
+      "seconds_ago_short": "{count}s ago",
+      "minutes_ago_short": "{count}m ago",
+      "hours_ago_short": "{count}h ago",
+      "days_ago_short": "{count}d ago"
+    },
+    "time": {
+      "am": "AM",
+      "pm": "PM"
+    },
+    "chronotype": {
+      "title": "Chronotype — your natural sleep timing preference, derived from your average sleep midpoint over all available nights. This is a long-term trait that updates as more nights are synced — it always reflects your full history, not the specific date you're viewing.",
+      "building": "Building Profile…",
+      "avg_midpoint": "Avg sleep midpoint: {time} · {count, plural, one {# night} other {# nights}}",
+      "nights_collected": "{nights}/{needed} nights collected",
+      "unlock": "Syncing more nights will unlock your chronotype. Once {count, plural, one {# night} other {# nights}} of sleep timing is available your profile will appear here.",
+      "early_bird": {
+        "label": "Early Bird",
+        "desc": "You naturally wake early and feel most energized in the morning. Your body clock runs ahead of most — mornings are your prime time."
+      },
+      "morning_type": {
+        "label": "Morning Type",
+        "desc": "You do your best work in the first half of the day and tend to wake up feeling refreshed. Most schedules suit you well."
+      },
+      "intermediate": {
+        "label": "Intermediate",
+        "desc": "Your body clock is well-aligned with typical schedules — you adapt easily between early mornings and late evenings."
+      },
+      "evening_type": {
+        "label": "Evening Type",
+        "desc": "You come alive in the afternoon and evening. Mornings can be a challenge — your peak energy arrives later in the day."
+      },
+      "night_owl": {
+        "label": "Night Owl",
+        "desc": "Your body clock runs late. You're at your sharpest in the evening and may struggle with early alarms. Late nights feel natural."
+      }
+    },
+    "readiness": {
+      "title": "Daily Readiness — how recovered and prepared your body is for today, scored 1–100. Calculated from today's HRV and RHR compared to your 30-day personal baseline, plus last night's sleep score. Always reflects today's data — not the date you're viewing.",
+      "tap_title": "Daily Readiness — how recovered and prepared your body is for today. Tap for details.",
+      "calibrating": "Calibrating… {days}/{needed} nights with HRV data",
+      "needs_nights": "Needs {count, plural, one {# night} other {# nights}} where your device recorded HRV during sleep. Fitbit only captures HRV on nights with a clean optical reading — wearing the device snugly helps.",
+      "baseline_both": "HRV baseline {hrv} ms · RHR baseline {rhr} bpm · {days, plural, one {# day} other {# days}}",
+      "baseline_hrv": "HRV baseline {hrv} ms · {days, plural, one {# day} other {# days}}",
+      "based_on": "Based on {count, plural, one {# day} other {# days}} — accuracy improves as more data is collected.",
+      "band": {
+        "optimal": "Optimal",
+        "good": "Good",
+        "fair": "Fair",
+        "low": "Low",
+        "poor": "Poor"
+      },
+      "insight": {
+        "lead": {
+          "excellent": "You're well-recovered today.",
+          "good": "Solid recovery — you can train normally.",
+          "moderate": "Moderate recovery — go lighter than usual today.",
+          "low": "Recovery is low. Treat this as a deload day."
+        },
+        "driver": {
+          "activity_load": "Yesterday's activity load is the main drag (penalty −{penalty}) — your body's still paying it back from a hard effort.",
+          "hrv_low": "Your HRV ({hrv}ms) is well below your {baseline}ms baseline — recovery is the priority. Hydrate, eat enough, and prioritize sleep tonight.",
+          "rhr_low": "Resting HR is elevated ({rhr} vs {baseline} baseline) — possible early sign of illness or under-recovery.",
+          "sleep_low": "Last night's sleep ({score}) is dragging this down. Cap caffeine after noon and aim for an earlier bedtime.",
+          "hrv_moderate": "HRV ({hrv}ms) is below your {baseline}ms baseline — the dominant signal here. Light activity will help recovery more than a hard session.",
+          "rhr_moderate": "Resting HR ({rhr}) is up from your {baseline} baseline. Watch for early illness signs and keep intensity in check.",
+          "sleep_moderate": "Sleep ({score}) is the weakest signal today. An earlier bedtime tonight will pay back tomorrow.",
+          "strong": "Every component is strong. Good day for harder training, longer sessions, or a PR attempt.",
+          "healthy": "All signals are healthy — train as planned.",
+          "fatigue": "Components look fine individually — likely cumulative fatigue from the week. A lighter session today still makes sense."
+        }
+      }
+    },
+    "resilience": {
+      "title": "Resilience — how your body is handling daily stress, classified as Optimal, Balanced, or Low. Combines physical calmness (HRV + resting heart rate), activity balance (step + active-minute target adherence), and sleep patterns (last night plus 7-day reservoir).",
+      "score": "Score: {score} / 100",
+      "band": {
+        "optimal": "Optimal",
+        "balanced": "Balanced",
+        "low": "Low"
+      },
+      "text": {
+        "optimal": "Your body is showing strong signs of recovery and balance. A great day to take on what matters to you.",
+        "balanced": "Your body is in a steady state today. A good day to maintain your routine and stay consistent.",
+        "low": "Your body is asking for a bit more rest today. Taking it easier is a kind way to help yourself recharge."
+      }
+    },
+    "sleep": {
+      "quality_title": "Sleep Quality",
+      "stage": {
+        "deep": "Deep",
+        "rem": "REM",
+        "light": "Light",
+        "awake": "Awake"
+      },
+      "stage_tooltip": "{stage}: {duration}",
+      "interruptions_count": "{count, plural, one {# moment} other {# moments}}",
+      "range_days": "{count}d",
+      "debt": {
+        "title": "Sleep Debt — the total sleep you've missed relative to your goal over the selected window. Calculated as a rolling total from today backwards — always reflects the most recent nights, not the date you're viewing.",
+        "last_nights": "Last {count, plural, one {# night} other {# nights}}",
+        "on_track": "On track",
+        "summary": "You're {amount} short of your {goal} sleep goal across the last {count, plural, one {# night} other {# nights}}.",
+        "advice_urgent": "Prioritize early bedtimes this week to recover.",
+        "advice_regular": "A consistent schedule should close the gap quickly.",
+        "met_goal": "You're meeting your sleep goal. Keep it up!"
+      }
+    },
+    "week": {
+      "title": "This Week",
+      "subtitle": "Last 7 days",
+      "tooltip": "7-day activity totals from your synced data.",
+      "total_steps": "Total steps",
+      "daily_avg": "Daily avg",
+      "goal_days": "≥ 10k days",
+      "active_min": "Active min",
+      "burned_total": "Burned <strong>{calories} kcal</strong> total this week.",
+      "sessions": "{count, plural, one {# session} other {# sessions}}"
+    },
+    "workouts": {
+      "today": "Today's Workouts",
+      "gps_available": "GPS route available"
+    },
+    "workout": {
+      "loading_route": "Loading route…",
+      "start": "Start",
+      "finish": "Finish",
+      "hr_avg_bpm": "{avg} avg bpm",
+      "hr_avg_peak_bpm": "{avg} avg · {peak} peak bpm"
+    },
+    "page": {
+      "providers": "Providers",
+      "sync_all": "Sync All",
+      "manage_providers": "Manage Providers",
+      "insights": "Insights",
+      "view_trend": "View trend",
+      "view_trend_aria": "View trend in Statistics",
+      "todays_readiness": "Today's Readiness"
+    },
+    "empty": {
+      "no_data": "No data for {date}.",
+      "no_body_data": "No body composition data for {date}.",
+      "sync_scale": "Sync your scale or fitness tracker to see body stats here.",
+      "tap_sync": "Tap <strong>Sync</strong> to pull the latest from your device."
+    },
+    "body": {
+      "connect_desc": "Sync body composition from your Withings scale. Weight, body fat %, muscle mass, bone mass, and more — automatically filled into your diary.",
+      "chip_body_fat": "Body Fat %",
+      "chip_ecg_afib": "ECG & AFib"
+    },
+    "segment": {
+      "left_arm": "Left Arm",
+      "right_arm": "Right Arm",
+      "torso": "Torso",
+      "left_leg": "Left Leg",
+      "right_leg": "Right Leg",
+      "lean": "Lean"
+    },
+    "connect": {
+      "connected": "{provider} connected!",
+      "auth_failed": "Authorization failed",
+      "error": "{provider}: {error}"
+    },
+    "sync": {
+      "synced": "Synced",
+      "withings_days": "Synced {count, plural, one {# day} other {# days}} from Withings",
+      "garmin_days": "Synced {count, plural, one {# day} other {# days}} from Garmin",
+      "fitbit_days": "Synced {count, plural, one {# day} other {# days}}",
+      "fitbit_days_rate_limited": "Synced {count, plural, one {# day} other {# days}} (rate limited — try again later for the rest)",
+      "withings_disconnected": "Withings disconnected — reconnect in Settings → Wellness",
+      "garmin_disconnected": "Garmin disconnected — reconnect in Settings → Wellness",
+      "fitbit_disconnected": "Fitbit disconnected — reconnect in Settings → Wellness",
+      "withings_failed": "Withings sync failed: {error}",
+      "garmin_failed": "Garmin sync failed: {error}",
+      "fitbit_failed": "Fitbit sync failed: {error}",
+      "hc_synced": "Health Connect synced",
+      "hc_failed": "Health Connect sync failed: {error}"
+    },
+    "settings": {
+      "mirror": {
+        "label": "Mirror wellness weight to Body Stats",
+        "desc": "Also write scale readings from Health Connect into that day's Body Stats weight so the Weight goal on Goals and the Body Stats widget on Diary reflect your scale. Manual Body Stats entries are never overwritten. Withings applies this by default independently of this toggle."
+      },
+      "unknown_error": "Unknown error",
+      "last_synced_suffix": " · Last synced {time}",
+      "interval": {
+        "every_30_min": "Every 30 min",
+        "every_hour": "Every hour",
+        "every_2_hours": "Every 2 hours",
+        "every_3_hours": "Every 3 hours",
+        "every_6_hours": "Every 6 hours",
+        "every_12_hours": "Every 12 hours",
+        "once_a_day": "Once a day"
+      },
+      "range": {
+        "day_1": "1 day",
+        "week_1": "1 week",
+        "month_1": "1 month",
+        "months_3": "3 months",
+        "months_6": "6 months",
+        "year_1": "1 year"
+      },
+      "fitbit": {
+        "id": "Fitbit ID: {id}",
+        "google_user_suffix": " · Google user: {user}",
+        "relink_body": "Fitbit data now flows through Google's new Health API. NutriTrace is removing the legacy Fitbit Web API code path on <strong>May 31, 2026</strong> (about four months before Google's own cutoff in September) to keep things current. Your existing connection still works until then, but re-link via Google Cloud now to avoid an interruption. No data is lost — your charts and history stay intact."
+      },
+      "garmin": {
+        "account_linked": "Garmin account linked",
+        "long_range_warn": "⚠ Garmin's API caps reliable historical data near 6 months. Longer ranges may return incomplete results."
+      },
+      "withings": {
+        "account_linked": "Withings account linked",
+        "user": "User {id}",
+        "creds_desc": "Create a Withings developer account and a new application of type \"Personal use\" or \"Public Cloud Partner\". Then paste the Client ID + Secret here and add the redirect URI below to your app's authorized list.",
+        "developer_dashboard_link": "Withings developer dashboard →"
+      }
+    }
   }
 }

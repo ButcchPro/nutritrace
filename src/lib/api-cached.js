@@ -24,6 +24,18 @@ import {
 } from './platform.js';
 import { schedulePush, flushCompletionOps } from './sync.js';
 
+async function _say(key, fallback, values) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function _headers() {
   const h = { 'Content-Type': 'application/json' };
   const token = getAuthToken();
@@ -40,7 +52,7 @@ async function _serverFetch(method, path, body, timeoutMs = 3000) {
     body: body != null ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`API error ${res.status}`);
+  if (!res.ok) throw new Error(await _say('ui_js.api.api_error', `API error ${res.status}`, { status: res.status }));
   return res.json();
 }
 
@@ -367,7 +379,7 @@ export const NtApiCached = {
       headers: { 'Authorization': `Bearer ${getAuthToken()}` },
       body: form,
     });
-    if (!res.ok) throw new Error('Upload failed');
+    if (!res.ok) throw new Error(await _say('ui_js.api.upload_failed', 'Upload failed'));
     const data = await res.json();
     return data.url;
   },

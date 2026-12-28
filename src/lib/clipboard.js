@@ -11,6 +11,18 @@
  * Call it straight from the click handler, without awaiting anything first:
  * the fallback only works while the browser still counts the tap.
  */
+async function _say(key, fallback) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t && t(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export async function copyText(text) {
   const value = String(text ?? '');
   const secure = typeof window !== 'undefined' && window.isSecureContext;
@@ -22,7 +34,7 @@ export async function copyText(text) {
       // Denied or unsupported despite being present; try the copy command.
     }
   }
-  if (!copyWithSelection(value)) throw new Error('Copying is not available in this browser');
+  if (!copyWithSelection(value)) throw new Error(await _say('ui_js.clipboard.unavailable', 'Copying is not available in this browser'));
 }
 
 /** The copy-command path on its own. Returns whether the browser reported success. */

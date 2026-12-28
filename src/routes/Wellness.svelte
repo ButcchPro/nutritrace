@@ -80,6 +80,44 @@
     { id: 'max_hr',           label: 'Max Heart Rate',     unit: 'bpm',       group: 'heart', icon: 'favorite',       fmt: v => Math.round(v), sources: ['garmin'], desc: 'Highest heart rate recorded during the day. Useful for tracking workout intensity and your true max effort.' },
   ];
 
+  function _metricLabel(m) {
+    return $_(`ui_wellness.metrics.${m.id}.label`);
+  }
+
+  function _metricDesc(m) {
+    return $_(`ui_wellness.metrics.${m.id}.desc`);
+  }
+
+  const SLEEP_STAGE_KEYS = {
+    sleep_deep_min: 'deep',
+    sleep_rem_min: 'rem',
+    sleep_light_min: 'light',
+    sleep_wake_min: 'awake',
+  };
+
+  function _stageLabel(key) {
+    return $_(`ui_wellness.sleep.stage.${SLEEP_STAGE_KEYS[key]}`);
+  }
+
+  function _segmentLabel(key) {
+    return $_(`ui_wellness.segment.${key}`);
+  }
+
+  function _readinessBandLabel(score) {
+    return score >= 80 ? $_('ui_wellness.readiness.band.optimal')
+      : score >= 65 ? $_('ui_wellness.readiness.band.good')
+      : score >= 50 ? $_('ui_wellness.readiness.band.fair')
+      : score >= 35 ? $_('ui_wellness.readiness.band.low')
+      : $_('ui_wellness.readiness.band.poor');
+  }
+
+  function _resilienceLabel(category) {
+    return category === 3 ? $_('ui_wellness.resilience.band.optimal')
+      : category === 2 ? $_('ui_wellness.resilience.band.balanced')
+      : category === 1 ? $_('ui_wellness.resilience.band.low')
+      : '';
+  }
+
   // Returns true if at least one of this metric's source integrations is
   // enabled. The 'fitbit' bucket covers the whole fitbit family (Fitbit
   // OAuth, Google Health Web API, on-device Health Connect) since all
@@ -212,15 +250,15 @@
   function _fmtRelative(ms, _tick) {
     if (!ms) return '';
     const s = Math.floor((Date.now() - ms) / 1000);
-    if (s < 30) return 'just now';
-    if (s < 60) return `${s}s ago`;
+    if (s < 30) return $_('ui_wellness.relative.just_now_lower');
+    if (s < 60) return $_('ui_wellness.relative.seconds_ago_short', { values: { count: s } });
     const m = Math.floor(s / 60);
-    if (m < 60) return `${m}m ago`;
+    if (m < 60) return $_('ui_wellness.relative.minutes_ago_short', { values: { count: m } });
     const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
+    if (h < 24) return $_('ui_wellness.relative.hours_ago_short', { values: { count: h } });
     const d = Math.floor(h / 24);
-    if (d === 1) return 'yesterday';
-    if (d < 7) return `${d}d ago`;
+    if (d === 1) return $_('ui_wellness.relative.yesterday');
+    if (d < 7) return $_('ui_wellness.relative.days_ago_short', { values: { count: d } });
     return new Date(ms).toLocaleDateString();
   }
   // ── Unit helpers ───────────────────────────────────────────────────────────
@@ -300,7 +338,7 @@
     { id: 'eda_feet',           label: 'EDA (Daily)',        unit: 'µS',   icon: 'neurology',    fmt: v => v.toFixed(1), desc: 'Daily electrodermal activity reading from your Withings scale. Measures sweat gland nerve conductance in your feet. These daily readings feed into the monthly Nerve Health Score.' },
     { id: 'pulse_wave_velocity',label: 'Pulse Wave Vel.',  unit: 'm/s',  icon: 'show_chart',    fmt: v => v.toFixed(1), desc: 'Speed of blood pressure pulse along arteries. Lower values indicate more elastic, healthier blood vessels.' },
     { id: 'ecg_heart_rate',     label: 'Heart Rate',       unit: 'bpm',  icon: 'ecg_heart',     fmt: v => Math.round(v), desc: 'Heart rate measured during ECG recording on your scale. More accurate than optical wrist sensors.' },
-    { id: 'ecg_afib',           label: 'AFib Detection',   unit: '',     icon: 'ecg',           fmt: v => v === 1 ? 'Detected' : 'Normal', desc: 'Atrial fibrillation screening from ECG recording. "Normal" means no irregular rhythm detected during this reading.' },
+    { id: 'ecg_afib',           label: 'AFib Detection',   unit: '',     icon: 'ecg',           fmt: v => v === 1 ? $_('ui_wellness.metrics.ecg_afib.detected') : $_('ui_wellness.metrics.ecg_afib.normal'), desc: 'Atrial fibrillation screening from ECG recording. "Normal" means no irregular rhythm detected during this reading.' },
   ];
 
   function fmtWeight(kg) {
@@ -369,14 +407,14 @@
       _checkWellnessGoals(data, withingsData);
       withingsLastSync = new Date();
       _markSynced('Withings');
-      if (!silent) showSuccess(`Synced ${result.dates} day${result.dates === 1 ? '' : 's'} from Withings`);
+      if (!silent) showSuccess($_('ui_wellness.sync.withings_days', { values: { count: result.dates } }));
     } catch(e) {
       if (!silent) {
         if (e.message?.includes('revoked') || e.message?.includes('Not connected') || e.status === 401) {
-          showError('Withings disconnected — reconnect in Settings → Wellness');
+          showError($_('ui_wellness.sync.withings_disconnected'));
           withingsStatus = { ...withingsStatus, connected: false };
         } else {
-          showError('Withings sync failed: ' + e.message);
+          showError($_('ui_wellness.sync.withings_failed', { values: { error: e.message } }));
         }
       }
     }
@@ -394,7 +432,7 @@
         window.location.href = url;
       }
     } catch(e) {
-      showError(e.message || 'Could not start Withings authorization');
+      showError(e.message || $_('settings_wellness.withings.auth_start_failed'));
       withingsConnecting = false;
     }
   }
@@ -404,7 +442,7 @@
       await NtApi.del('/api/wellness/withings/disconnect');
       withingsStatus = { ...withingsStatus, connected: false };
       withingsData = {};
-      showSuccess('Disconnected from Withings');
+      showSuccess($_('settings_wellness.withings.disconnected'));
     } catch(e) { showError(e.message); }
   }
 
@@ -450,14 +488,14 @@
         await loadGarminData();
       }
       _markSynced('Garmin');
-      if (!silent) showSuccess(`Synced ${result.synced ?? 0} day${result.synced === 1 ? '' : 's'} from Garmin`);
+      if (!silent) showSuccess($_('ui_wellness.sync.garmin_days', { values: { count: result.synced ?? 0 } }));
     } catch(e) {
       if (!silent) {
         if (e.message?.includes('revoked') || e.message?.includes('Not connected') || e.status === 401) {
-          showError('Garmin disconnected — reconnect in Settings → Wellness');
+          showError($_('ui_wellness.sync.garmin_disconnected'));
           garminStatus = { ...garminStatus, connected: false };
         } else {
-          showError('Garmin sync failed: ' + e.message);
+          showError($_('ui_wellness.sync.garmin_failed', { values: { error: e.message } }));
         }
       }
     }
@@ -477,7 +515,7 @@
         window.location.href = url;
       }
     } catch(e) {
-      showError(e.message || 'Could not start Garmin authorization');
+      showError(e.message || $_('settings_wellness.garmin.auth_start_failed'));
       garminConnecting = false;
     }
   }
@@ -487,7 +525,7 @@
       await NtApi.del('/api/wellness/garmin/disconnect');
       garminStatus = { ...garminStatus, connected: false };
       garminData = {};
-      showSuccess('Disconnected from Garmin');
+      showSuccess($_('settings_wellness.garmin.disconnected'));
     } catch(e) { showError(e.message); }
   }
 
@@ -543,7 +581,7 @@
       await syncHealthConnect(dateStr);
       if (isNative) await loadLocalWellnessData();
       console.log('[wellness] HC sync done, data keys:', Object.keys(data), '_hasLocalData:', _hasLocalData, 'displayData keys:', Object.keys(displayData));
-      showSuccess('Health Connect synced');
+      showSuccess($_('ui_wellness.sync.hc_synced'));
       _markSynced('Health Connect');
       // Check step + wellness goals after HC sync (works in local mode too)
       if (dateStr === localDateStr()) {
@@ -563,7 +601,7 @@
         } catch {}
       }
     } catch (e) {
-      showError('Health Connect sync failed: ' + (e.message || ''));
+      showError($_('ui_wellness.sync.hc_failed', { values: { error: e.message || '' } }));
     }
     hcSyncing = false;
   }
@@ -659,18 +697,18 @@
 
   function _classifyChronotype(avgMidMin) {
     const h = avgMidMin / 60;
-    if (h < 2.0) return { label: 'Early Bird',   emoji: '🌅', desc: 'You naturally wake early and feel most energized in the morning. Your body clock runs ahead of most — mornings are your prime time.' };
-    if (h < 3.5) return { label: 'Morning Type',  emoji: '☀️', desc: 'You do your best work in the first half of the day and tend to wake up feeling refreshed. Most schedules suit you well.' };
-    if (h < 5.0) return { label: 'Intermediate',  emoji: '⚖️', desc: 'Your body clock is well-aligned with typical schedules — you adapt easily between early mornings and late evenings.' };
-    if (h < 6.5) return { label: 'Evening Type',  emoji: '🌆', desc: 'You come alive in the afternoon and evening. Mornings can be a challenge — your peak energy arrives later in the day.' };
-    return        { label: 'Night Owl',           emoji: '🦉', desc: "Your body clock runs late. You're at your sharpest in the evening and may struggle with early alarms. Late nights feel natural." };
+    if (h < 2.0) return { label: $_('ui_wellness.chronotype.early_bird.label'),   emoji: '🌅', desc: $_('ui_wellness.chronotype.early_bird.desc') };
+    if (h < 3.5) return { label: $_('ui_wellness.chronotype.morning_type.label'),  emoji: '☀️', desc: $_('ui_wellness.chronotype.morning_type.desc') };
+    if (h < 5.0) return { label: $_('ui_wellness.chronotype.intermediate.label'),  emoji: '⚖️', desc: $_('ui_wellness.chronotype.intermediate.desc') };
+    if (h < 6.5) return { label: $_('ui_wellness.chronotype.evening_type.label'),  emoji: '🌆', desc: $_('ui_wellness.chronotype.evening_type.desc') };
+    return        { label: $_('ui_wellness.chronotype.night_owl.label'),           emoji: '🦉', desc: $_('ui_wellness.chronotype.night_owl.desc') };
   }
 
   function fmtTimeMin(min) {
     if (min == null) return '—';
     const h    = Math.floor(min / 60) % 24;
     const m    = Math.round(min % 60);
-    const ampm = h < 12 ? 'AM' : 'PM';
+    const ampm = h < 12 ? $_('ui_wellness.time.am') : $_('ui_wellness.time.pm');
     const h12  = h === 0 ? 12 : h > 12 ? h - 12 : h;
     return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
   }
@@ -809,7 +847,7 @@
     let score = (0.75 * hrv_score) + (0.05 * rhr_score) + (0.12 * sleepBase) + 4 - activity_penalty - interaction_penalty;
     score     = Math.min(_clamp(Math.round(score), 1, 100), sleep_cap);
 
-    const label = score >= 80 ? 'Optimal' : score >= 65 ? 'Good' : score >= 50 ? 'Fair' : score >= 35 ? 'Low' : 'Poor';
+    const label = _readinessBandLabel(score);
     const color = score >= 65 ? 'var(--accent)' : score >= 50 ? '#f59e0b' : '#ef4444';
 
     console.debug('[readiness]', JSON.stringify({
@@ -883,7 +921,7 @@
     if (displayData.readiness_score != null) {
       const s = Math.round(displayData.readiness_score);
       readiness = { ...readiness, score: s, stored: true };
-      readiness.label = s >= 80 ? 'Optimal' : s >= 65 ? 'Good' : s >= 50 ? 'Fair' : s >= 35 ? 'Low' : 'Poor';
+      readiness.label = _readinessBandLabel(s);
       readiness.color = s >= 65 ? 'var(--accent)' : s >= 50 ? '#f59e0b' : '#ef4444';
     }
   }
@@ -904,10 +942,10 @@
     if (!r || r.calibrating) return null;
 
     const lead =
-      r.score >= 80 ? "You're well-recovered today."
-    : r.score >= 65 ? "Solid recovery — you can train normally."
-    : r.score >= 50 ? "Moderate recovery — go lighter than usual today."
-    :                 "Recovery is low. Treat this as a deload day.";
+      r.score >= 80 ? $_('ui_wellness.readiness.insight.lead.excellent')
+    : r.score >= 65 ? $_('ui_wellness.readiness.insight.lead.good')
+    : r.score >= 50 ? $_('ui_wellness.readiness.insight.lead.moderate')
+    :                 $_('ui_wellness.readiness.insight.lead.low');
 
     const totalPen = (r.activity_penalty || 0) + (r.interaction_penalty || 0);
     const subs = [
@@ -920,29 +958,29 @@
 
     let driver;
     if (totalPen >= 8) {
-      driver = `Yesterday's activity load is the main drag (penalty −${totalPen}) — your body's still paying it back from a hard effort.`;
+      driver = $_('ui_wellness.readiness.insight.driver.activity_load', { values: { penalty: totalPen } });
     } else if (lowest.val < 50) {
       if (lowest.key === 'hrv') {
-        driver = `Your HRV (${r.hrv_today}ms) is well below your ${r.hrv_baseline}ms baseline — recovery is the priority. Hydrate, eat enough, and prioritize sleep tonight.`;
+        driver = $_('ui_wellness.readiness.insight.driver.hrv_low', { values: { hrv: r.hrv_today, baseline: r.hrv_baseline } });
       } else if (lowest.key === 'rhr') {
-        driver = `Resting HR is elevated (${r.rhr_today} vs ${r.rhr_baseline} baseline) — possible early sign of illness or under-recovery.`;
+        driver = $_('ui_wellness.readiness.insight.driver.rhr_low', { values: { rhr: r.rhr_today, baseline: r.rhr_baseline } });
       } else {
-        driver = `Last night's sleep (${r.sleep_score_used}) is dragging this down. Cap caffeine after noon and aim for an earlier bedtime.`;
+        driver = $_('ui_wellness.readiness.insight.driver.sleep_low', { values: { score: r.sleep_score_used } });
       }
     } else if (lowest.val < 65) {
       if (lowest.key === 'hrv') {
-        driver = `HRV (${r.hrv_today}ms) is below your ${r.hrv_baseline}ms baseline — the dominant signal here. Light activity will help recovery more than a hard session.`;
+        driver = $_('ui_wellness.readiness.insight.driver.hrv_moderate', { values: { hrv: r.hrv_today, baseline: r.hrv_baseline } });
       } else if (lowest.key === 'rhr') {
-        driver = `Resting HR (${r.rhr_today}) is up from your ${r.rhr_baseline} baseline. Watch for early illness signs and keep intensity in check.`;
+        driver = $_('ui_wellness.readiness.insight.driver.rhr_moderate', { values: { rhr: r.rhr_today, baseline: r.rhr_baseline } });
       } else {
-        driver = `Sleep (${r.sleep_score_used}) is the weakest signal today. An earlier bedtime tonight will pay back tomorrow.`;
+        driver = $_('ui_wellness.readiness.insight.driver.sleep_moderate', { values: { score: r.sleep_score_used } });
       }
     } else if (r.score >= 80) {
-      driver = "Every component is strong. Good day for harder training, longer sessions, or a PR attempt.";
+      driver = $_('ui_wellness.readiness.insight.driver.strong');
     } else if (r.score >= 65) {
-      driver = "All signals are healthy — train as planned.";
+      driver = $_('ui_wellness.readiness.insight.driver.healthy');
     } else {
-      driver = "Components look fine individually — likely cumulative fatigue from the week. A lighter session today still makes sense.";
+      driver = $_('ui_wellness.readiness.insight.driver.fatigue');
     }
 
     return { lead, driver };
@@ -1065,8 +1103,8 @@
     const dt   = new Date(ds + 'T12:00:00');
     const today = localDateStr();
     const yest  = (() => { const d = new Date(Date.now() - 86400000); return localDateStr(d); })();
-    if (ds === today) return 'Today';
-    if (ds === yest)  return 'Yesterday';
+    if (ds === today) return $_('diary.day_complete.status.today');
+    if (ds === yest)  return $_('diary.day_complete.status.yesterday');
     return dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   }
 
@@ -1270,8 +1308,8 @@
         lastSync = new Date();
         localStorage.setItem(`wl_wellness_lastSync_${dateStr}`, String(Date.now()));
         const msg = result.rateLimited
-          ? `Synced ${result.synced} days (rate limited — try again later for the rest)`
-          : `Synced ${result.synced} day${result.synced === 1 ? '' : 's'}`;
+          ? $_('ui_wellness.sync.fitbit_days_rate_limited', { values: { count: result.synced } })
+          : $_('ui_wellness.sync.fitbit_days', { values: { count: result.synced } });
         showSuccess(msg);
       } else {
         // Auto-sync or 1-day range: single day
@@ -1286,16 +1324,16 @@
         }
         lastSync = new Date();
         localStorage.setItem(`wl_wellness_lastSync_${dateStr}`, String(Date.now()));
-        if (!silent) showSuccess('Synced');
+        if (!silent) showSuccess($_('ui_wellness.sync.synced'));
       }
       _markSynced('Fitbit');
     } catch (e) {
       if (!silent) {
         if (e.message?.includes('revoked') || e.message?.includes('Not connected') || e.status === 401) {
-          showError('Fitbit disconnected — reconnect in Settings → Wellness');
+          showError($_('ui_wellness.sync.fitbit_disconnected'));
           status = { ...status, connected: false };
         } else {
-          showError('Fitbit sync failed: ' + e.message);
+          showError($_('ui_wellness.sync.fitbit_failed', { values: { error: e.message } }));
         }
       }
     }
@@ -1320,7 +1358,7 @@
         window.location.href = url;
       }
     } catch (e) {
-      showError(e.message || 'Could not start Fitbit authorization');
+      showError(e.message || $_('settings_wellness.fitbit.auth_start_failed'));
       connecting = false;
     }
   }
@@ -1333,7 +1371,7 @@
       ]);
       status = { ...status, connected: false };
       data = {};
-      showSuccess('Disconnected from Fitbit');
+      showSuccess($_('settings_wellness.fitbit.disconnected'));
     } catch (e) { showError(e.message); }
   }
 
@@ -1355,21 +1393,21 @@
     } catch {}
     if (params.get('fitbit') === 'connected') {
       history.replaceState({}, '', '/#/wellness');
-      showSuccess('Fitbit connected!');
+      showSuccess($_('ui_wellness.connect.connected', { values: { provider: 'Fitbit' } }));
     } else if (params.get('fitbit') === 'error') {
-      showError('Fitbit: ' + (params.get('msg') || 'Authorization failed'));
+      showError($_('ui_wellness.connect.error', { values: { provider: 'Fitbit', error: params.get('msg') || $_('ui_wellness.connect.auth_failed') } }));
       history.replaceState({}, '', '/#/wellness');
     } else if (params.get('withings') === 'connected') {
       history.replaceState({}, '', '/#/wellness');
-      showSuccess('Withings connected!');
+      showSuccess($_('ui_wellness.connect.connected', { values: { provider: 'Withings' } }));
     } else if (params.get('withings') === 'error') {
-      showError('Withings: ' + (params.get('msg') || 'Authorization failed'));
+      showError($_('ui_wellness.connect.error', { values: { provider: 'Withings', error: params.get('msg') || $_('ui_wellness.connect.auth_failed') } }));
       history.replaceState({}, '', '/#/wellness');
     } else if (params.get('garmin') === 'connected') {
       history.replaceState({}, '', '/#/wellness');
-      showSuccess('Garmin connected!');
+      showSuccess($_('ui_wellness.connect.connected', { values: { provider: 'Garmin' } }));
     } else if (params.get('garmin') === 'error') {
-      showError('Garmin: ' + (params.get('msg') || 'Authorization failed'));
+      showError($_('ui_wellness.connect.error', { values: { provider: 'Garmin', error: params.get('msg') || $_('ui_wellness.connect.auth_failed') } }));
       history.replaceState({}, '', '/#/wellness');
     }
     init();
@@ -1562,7 +1600,7 @@
         <!-- ── Left rail: providers list + Sync All (desktop only; replaces .wl-topbar-actions) ── -->
         <aside class="wl-left-rail">
           {#if _providerCount > 1}
-            <div class="wl-rail-heading">Providers</div>
+            <div class="wl-rail-heading">{$_('ui_wellness.page.providers')}</div>
           {/if}
 
           {#if $healthConnectEnabled && isNative}
@@ -1570,7 +1608,7 @@
               <span class="wl-brand-icon wl-provider-icon"><HealthConnectIcon /></span>
               <span class="wl-provider-name">Health Connect</span>
               <span class="wl-status-pill" class:pill-syncing={hcSyncing} class:pill-connected={!hcSyncing}>
-                {hcSyncing ? 'Syncing…' : 'Connected'}
+                {hcSyncing ? $_('settings_wellness.common.syncing') : $_('sync.connected')}
               </span>
               <button class="wl-rail-sync-btn" on:click={syncHealthConnectManual} disabled={hcSyncing}
                 title={$_('wellness_page.sync.health_connect')} aria-label={$_('wellness_page.sync.health_connect')}>
@@ -1583,7 +1621,7 @@
               <span class="wl-brand-icon wl-provider-icon"><FitbitIcon /></span>
               <span class="wl-provider-name">Fitbit</span>
               <span class="wl-status-pill" class:pill-syncing={syncing} class:pill-connected={!syncing}>
-                {syncing ? 'Syncing…' : 'Connected'}
+                {syncing ? $_('settings_wellness.common.syncing') : $_('sync.connected')}
               </span>
               <button class="wl-rail-sync-btn" on:click={() => sync()} disabled={syncing}
                 title={status.fitbitUserId ? $_('wellness_page.sync.fitbit_with_user', { values: { user: status.fitbitUserId } }) : $_('wellness_page.sync.fitbit')}
@@ -1597,7 +1635,7 @@
               <span class="wl-brand-icon wl-provider-icon"><GarminIcon /></span>
               <span class="wl-provider-name">Garmin</span>
               <span class="wl-status-pill" class:pill-syncing={garminSyncing} class:pill-connected={!garminSyncing}>
-                {garminSyncing ? 'Syncing…' : 'Connected'}
+                {garminSyncing ? $_('settings_wellness.common.syncing') : $_('sync.connected')}
               </span>
               <button class="wl-rail-sync-btn" on:click={() => syncGarmin()} disabled={garminSyncing}
                 title={garminStatus.garminUserId ? $_('wellness_page.sync.garmin_with_user', { values: { user: garminStatus.garminUserId } }) : $_('wellness_page.sync.garmin')}
@@ -1611,7 +1649,7 @@
               <span class="wl-brand-icon wl-provider-icon"><WithingsIcon /></span>
               <span class="wl-provider-name">Withings</span>
               <span class="wl-status-pill" class:pill-syncing={withingsSyncing} class:pill-connected={!withingsSyncing}>
-                {withingsSyncing ? 'Syncing…' : 'Connected'}
+                {withingsSyncing ? $_('settings_wellness.common.syncing') : $_('sync.connected')}
               </span>
               <button class="wl-rail-sync-btn" on:click={() => syncWithings()} disabled={withingsSyncing}
                 title={withingsStatus.withingsUserId ? $_('wellness_page.sync.withings_with_user', { values: { user: withingsStatus.withingsUserId } }) : $_('wellness_page.sync.withings')}
@@ -1632,7 +1670,7 @@
               }}
               disabled={syncing || garminSyncing || withingsSyncing || hcSyncing}>
               <span class="material-symbols-rounded" class:wl-spin-icon={syncing || garminSyncing || withingsSyncing || hcSyncing}>autorenew</span>
-              Sync All
+              {$_('ui_wellness.page.sync_all')}
             </button>
           {/if}
           <!-- Last-synced footer. _lastSyncedAt is bumped by
@@ -1646,7 +1684,7 @@
             <div class="wl-last-synced">
               <span class="material-symbols-rounded">history</span>
               <span>
-                {_lastSyncedProvider || 'Synced'}
+                {_lastSyncedProvider || $_('ui_wellness.sync.synced')}
                 <span class="wl-last-synced-time">{_fmtRelative(_lastSyncedAt, _lastSyncedTick)}</span>
               </span>
             </div>
@@ -1656,7 +1694,7 @@
                sidebar to reach Settings → Wellness. -->
           <a class="wl-manage-link" href="#/settings/wellness">
             <span class="material-symbols-rounded">tune</span>
-            Manage Providers
+            {$_('ui_wellness.page.manage_providers')}
           </a>
         </aside>
 
@@ -1737,9 +1775,9 @@
                 {@const fmt = fmtMetric(m, displayData[m.id])}
                 {@const spark = sparklinePath(_sparklineData[m.id] ?? [])}
                 {@const _statsKey = _statsMetricFor(m.id)}
-                <div class="metric-card" class:no-data={fmt == null && !loadingData} class:celebrating={_celebratingMetrics.has(m.id)} title={m.desc}>
+                <div class="metric-card" class:no-data={fmt == null && !loadingData} class:celebrating={_celebratingMetrics.has(m.id)} title={_metricDesc(m)}>
                   {#if _statsKey && fmt}
-                    <button class="metric-trend" title="View trend" aria-label="View trend in Statistics"
+                    <button class="metric-trend" title={$_('ui_wellness.page.view_trend')} aria-label={$_('ui_wellness.page.view_trend_aria')}
                       on:click|stopPropagation={() => _openStatsFor(m.id)}>
                       <span class="material-symbols-rounded">trending_up</span>
                     </button>
@@ -1748,7 +1786,7 @@
                     <span class="material-symbols-rounded metric-icon">{m.icon}</span>
                   </div>
                   <div class="metric-body">
-                    <span class="metric-label">{m.label}</span>
+                    <span class="metric-label">{_metricLabel(m)}</span>
                     {#if loadingData}
                       <span class="metric-value skeleton">—</span>
                     {:else if fmt}
@@ -1777,7 +1815,7 @@
               <div class="wl-center-only wl-center-workouts">
               <div class="section-title" style="margin-top:20px">
                 <span class="material-symbols-rounded" style="font-size:18px;vertical-align:middle;margin-right:4px">fitness_center</span>
-                Today's Workouts
+                {$_('ui_wellness.workouts.today')}
               </div>
               <div class="workout-list">
                 {#each _workouts as w}
@@ -1798,13 +1836,17 @@
                       {#if w.avg_hr}
                         <span class="workout-hr">
                           <span class="material-symbols-rounded" style="font-size:14px;color:var(--danger)">favorite</span>
-                          {w.avg_hr} avg{#if w.max_hr} · {w.max_hr} peak{/if} bpm
+                          {#if w.max_hr}
+                            {$_('ui_wellness.workout.hr_avg_peak_bpm', { values: { avg: w.avg_hr, peak: w.max_hr } })}
+                          {:else}
+                            {$_('ui_wellness.workout.hr_avg_bpm', { values: { avg: w.avg_hr } })}
+                          {/if}
                         </span>
                       {/if}
                     </div>
                     <div class="workout-trail">
                       {#if w.has_gps}
-                        <span class="material-symbols-rounded" style="font-size:18px;color:var(--accent)" title="GPS route available">map</span>
+                        <span class="material-symbols-rounded" style="font-size:18px;color:var(--accent)" title={$_('ui_wellness.workouts.gps_available')}>map</span>
                       {/if}
                       <span class="material-symbols-rounded" style="font-size:18px;color:var(--text-3)">chevron_right</span>
                     </div>
@@ -1833,7 +1875,7 @@
                     {#each sleepStages as stage}
                       {@const pct = sleepTotal > 0 ? ((displayData[stage.key] || 0) / sleepTotal * 100) : 0}
                       {#if pct > 0}
-                        <div class="stage-seg" style="width:{pct.toFixed(1)}%;background:{stage.color}" title="{stage.label}: {fmtSleepStr(displayData[stage.key])}"></div>
+                        <div class="stage-seg" style="width:{pct.toFixed(1)}%;background:{stage.color}" title={$_('ui_wellness.sleep.stage_tooltip', { values: { stage: _stageLabel(stage.key), duration: fmtSleepStr(displayData[stage.key]) } })}></div>
                       {/if}
                     {/each}
                   </div>
@@ -1843,7 +1885,7 @@
                       {@const pct = sleepTotal > 0 ? ((displayData[stage.key] || 0) / sleepTotal * 100) : 0}
                       {#if pct >= 3}
                         <div class="stage-leg-seg" style="width:{pct.toFixed(1)}%">
-                          <span class="stage-leg-label" style="color:{stage.color}">{stage.label}</span>
+                          <span class="stage-leg-label" style="color:{stage.color}">{_stageLabel(stage.key)}</span>
                           <span class="stage-leg-val">{fmtSleepStr(displayData[stage.key])}</span>
                         </div>
                       {/if}
@@ -1857,7 +1899,7 @@
                       {#if val > 0}
                         <div class="stage-list-row">
                           <span class="stage-list-dot" style="background:{stage.color}"></span>
-                          <span class="stage-list-label">{stage.label}</span>
+                          <span class="stage-list-label">{_stageLabel(stage.key)}</span>
                           <span class="stage-list-val">{fmtSleepStr(val)}</span>
                           <span class="stage-list-pct">{Math.round(pct)}%</span>
                         </div>
@@ -1874,9 +1916,9 @@
                 {@const fmt = fmtMetric(m, displayData[m.id])}
                 {@const spark = sparklinePath(_sparklineData[m.id] ?? [])}
                 {@const _statsKey = _statsMetricFor(m.id)}
-                <div class="metric-card" class:no-data={fmt == null && !loadingData} class:celebrating={_celebratingMetrics.has(m.id)} title={m.desc}>
+                <div class="metric-card" class:no-data={fmt == null && !loadingData} class:celebrating={_celebratingMetrics.has(m.id)} title={_metricDesc(m)}>
                   {#if _statsKey && fmt}
-                    <button class="metric-trend" title="View trend" aria-label="View trend in Statistics"
+                    <button class="metric-trend" title={$_('ui_wellness.page.view_trend')} aria-label={$_('ui_wellness.page.view_trend_aria')}
                       on:click|stopPropagation={() => _openStatsFor(m.id)}>
                       <span class="material-symbols-rounded">trending_up</span>
                     </button>
@@ -1885,7 +1927,7 @@
                     <span class="material-symbols-rounded metric-icon">{m.icon}</span>
                   </div>
                   <div class="metric-body">
-                    <span class="metric-label">{m.label}</span>
+                    <span class="metric-label">{_metricLabel(m)}</span>
                     {#if loadingData}
                       <span class="metric-value skeleton">—</span>
                     {:else if fmt}
@@ -1910,25 +1952,25 @@
             {#if _sqHasAny}
               <div class="section-title" style="margin-top:20px">
                 <span class="material-symbols-rounded" style="font-size:18px;vertical-align:middle;margin-right:4px">spa</span>
-                Sleep Quality
+                {$_('ui_wellness.sleep.quality_title')}
               </div>
               <div class="metric-grid">
                 {#each _sqMetrics as m}
                   {@const fmt = fmtMetric(m, displayData[m.id])}
                   {@const spark = sparklinePath(_sparklineData[m.id] ?? [])}
                   {@const _interruptCount = m.id === 'sleep_interruptions_min' ? displayData['sleep_full_awakenings'] : null}
-                  <div class="metric-card" class:no-data={fmt == null && !loadingData} title={m.desc}>
+                  <div class="metric-card" class:no-data={fmt == null && !loadingData} title={_metricDesc(m)}>
                     <div class="metric-icon-wrap">
                       <span class="material-symbols-rounded metric-icon">{m.icon}</span>
                     </div>
                     <div class="metric-body">
-                      <span class="metric-label">{m.label}</span>
+                      <span class="metric-label">{_metricLabel(m)}</span>
                       {#if loadingData}
                         <span class="metric-value skeleton">—</span>
                       {:else if fmt}
                         <span class="metric-value">{fmt.value}<span class="metric-unit">{fmt.unit}</span></span>
                         {#if _interruptCount != null && _interruptCount > 0}
-                          <span class="metric-sub">{Math.round(_interruptCount)} {Math.round(_interruptCount) === 1 ? 'moment' : 'moments'}</span>
+                          <span class="metric-sub">{$_('ui_wellness.sleep.interruptions_count', { values: { count: Math.round(_interruptCount) } })}</span>
                         {/if}
                       {:else}
                         <span class="metric-value no-val">—</span>
@@ -1946,28 +1988,28 @@
 
             <!-- Sleep Debt card -->
             {#if sleepDebt != null}
-              <div class="card sleep-insight-card wl-center-only" style="margin-bottom:10px" title="Sleep Debt — the total sleep you've missed relative to your goal over the selected window. Calculated as a rolling total from today backwards — always reflects the most recent nights, not the date you're viewing."  >
+              <div class="card sleep-insight-card wl-center-only" style="margin-bottom:10px" title={$_('ui_wellness.sleep.debt.title')}  >
                 <div class="si-header">
                   <span class="material-symbols-rounded si-icon">battery_low</span>
                   <div class="si-title-wrap">
                     <span class="si-title">{$_('wellness_page.metric_group.sleep_debt')}</span>
-                    <span class="si-sub">Last {sleepDebt.nights} nights</span>
+                    <span class="si-sub">{$_('ui_wellness.sleep.debt.last_nights', { values: { count: sleepDebt.nights } })}</span>
                   </div>
                   <span class="si-value {sleepDebt.debtMin === 0 ? 'si-good' : sleepDebt.debtMin < 120 ? 'si-warn' : 'si-bad'}">
-                    {sleepDebt.debtMin === 0 ? 'On track' : fmtSleepStr(sleepDebt.debtMin)}
+                    {sleepDebt.debtMin === 0 ? $_('ui_wellness.sleep.debt.on_track') : fmtSleepStr(sleepDebt.debtMin)}
                   </span>
                 </div>
                 {#if sleepDebt.debtMin > 0}
                   <p class="si-desc">
-                    You're {fmtSleepStr(sleepDebt.debtMin)} short of your {fmtSleepStr(sleepDebt.goalMin)} sleep goal across the last {sleepDebt.nights} nights.
-                    {#if sleepDebt.debtMin >= 120}Prioritize early bedtimes this week to recover.{:else}A consistent schedule should close the gap quickly.{/if}
+                    {$_('ui_wellness.sleep.debt.summary', { values: { amount: fmtSleepStr(sleepDebt.debtMin), goal: fmtSleepStr(sleepDebt.goalMin), count: sleepDebt.nights } })}
+                    {#if sleepDebt.debtMin >= 120}{$_('ui_wellness.sleep.debt.advice_urgent')}{:else}{$_('ui_wellness.sleep.debt.advice_regular')}{/if}
                   </p>
                 {:else}
-                  <p class="si-desc">You're meeting your sleep goal. Keep it up!</p>
+                  <p class="si-desc">{$_('ui_wellness.sleep.debt.met_goal')}</p>
                 {/if}
                 <div class="si-range-chips">
                   {#each [7, 14, 30] as n}
-                    <button class="chip" class:chip-active={sleepInsightsRange === n} on:click={() => sleepInsightsRange = n}>{n}d</button>
+                    <button class="chip" class:chip-active={sleepInsightsRange === n} on:click={() => sleepInsightsRange = n}>{$_('ui_wellness.sleep.range_days', { values: { count: n } })}</button>
                   {/each}
                 </div>
               </div>
@@ -1975,21 +2017,21 @@
 
             <!-- Chronotype card -->
             {#if chronotype != null}
-              <div class="card sleep-insight-card wl-center-only" title="Chronotype — your natural sleep timing preference, derived from your average sleep midpoint over all available nights. This is a long-term trait that updates as more nights are synced — it always reflects your full history, not the specific date you're viewing."  >
+              <div class="card sleep-insight-card wl-center-only" title={$_('ui_wellness.chronotype.title')}  >
                 <div class="si-header">
                   <span class="si-emoji">{chronotype.emoji ?? '⏳'}</span>
                   <div class="si-title-wrap">
-                    <span class="si-title">{chronotype.label ?? 'Building Profile…'}</span>
+                    <span class="si-title">{chronotype.label ?? $_('ui_wellness.chronotype.building')}</span>
                     <span class="si-sub">
-                      {#if chronotype.label}Avg sleep midpoint: {fmtTimeMin(chronotype.midpointMin)} · {chronotype.nights} nights
-                      {:else}{chronotype.nights}/{chronotype.needed} nights collected{/if}
+                      {#if chronotype.label}{$_('ui_wellness.chronotype.avg_midpoint', { values: { time: fmtTimeMin(chronotype.midpointMin), count: chronotype.nights } })}
+                      {:else}{$_('ui_wellness.chronotype.nights_collected', { values: { nights: chronotype.nights, needed: chronotype.needed } })}{/if}
                     </span>
                   </div>
                 </div>
                 {#if chronotype.label}
                   <p class="si-desc">{chronotype.desc}</p>
                 {:else}
-                  <p class="si-desc">Syncing more nights will unlock your chronotype. Once {chronotype.needed} nights of sleep timing are available your profile will appear here.</p>
+                  <p class="si-desc">{$_('ui_wellness.chronotype.unlock', { values: { count: chronotype.needed } })}</p>
                 {/if}
               </div>
             {/if}
@@ -2001,9 +2043,9 @@
                 {@const fmt = fmtMetric(m, displayData[m.id])}
                 {@const spark = sparklinePath(_sparklineData[m.id] ?? [])}
                 {@const _statsKey = _statsMetricFor(m.id)}
-                <div class="metric-card" class:no-data={fmt == null && !loadingData} class:celebrating={_celebratingMetrics.has(m.id)} title={m.desc}>
+                <div class="metric-card" class:no-data={fmt == null && !loadingData} class:celebrating={_celebratingMetrics.has(m.id)} title={_metricDesc(m)}>
                   {#if _statsKey && fmt}
-                    <button class="metric-trend" title="View trend" aria-label="View trend in Statistics"
+                    <button class="metric-trend" title={$_('ui_wellness.page.view_trend')} aria-label={$_('ui_wellness.page.view_trend_aria')}
                       on:click|stopPropagation={() => _openStatsFor(m.id)}>
                       <span class="material-symbols-rounded">trending_up</span>
                     </button>
@@ -2012,7 +2054,7 @@
                     <span class="material-symbols-rounded metric-icon" style="color:#ef4444">{m.icon}</span>
                   </div>
                   <div class="metric-body">
-                    <span class="metric-label">{m.label}</span>
+                    <span class="metric-label">{_metricLabel(m)}</span>
                     {#if loadingData}
                       <span class="metric-value skeleton">—</span>
                     {:else if fmt}
@@ -2040,12 +2082,12 @@
                   {#each GARMIN_METRICS.filter(m => isVisible(m.id)) as m}
                     {@const raw = garminData[m.id]}
                     {#if raw != null}
-                      <div class="metric-card" title={m.desc}>
+                      <div class="metric-card" title={_metricDesc(m)}>
                         <div class="metric-icon-wrap">
                           <span class="material-symbols-rounded metric-icon">{m.icon}</span>
                         </div>
                         <div class="metric-body">
-                          <span class="metric-label">{m.label}</span>
+                          <span class="metric-label">{_metricLabel(m)}</span>
                           <span class="metric-value">{m.fmt(raw)}<span class="metric-unit">{m.unit}</span></span>
                         </div>
                       </div>
@@ -2057,16 +2099,16 @@
 
             <!-- Daily Readiness card -->
             {#if readiness != null}
-              <div class="card sleep-insight-card readiness-card wl-center-only" style="margin-top:10px" title="Daily Readiness — how recovered and prepared your body is for today, scored 1–100. Calculated from today's HRV and RHR compared to your 30-day personal baseline, plus last night's sleep score. Always reflects today's data — not the date you're viewing."  >
+              <div class="card sleep-insight-card readiness-card wl-center-only" style="margin-top:10px" title={$_('ui_wellness.readiness.title')}  >
                 {#if readiness.calibrating}
                   <div class="si-header">
                     <span class="material-symbols-rounded si-icon">battery_charging_full</span>
                     <div class="si-title-wrap">
                       <span class="si-title">{$_('wellness_deep.daily_readiness')}</span>
-                      <span class="si-sub">Calibrating… {readiness.data_days}/{readiness.needed} nights with HRV data</span>
+                      <span class="si-sub">{$_('ui_wellness.readiness.calibrating', { values: { days: readiness.data_days, needed: readiness.needed } })}</span>
                     </div>
                   </div>
-                  <p class="si-desc">Needs {readiness.needed} nights where your device recorded HRV during sleep. Fitbit only captures HRV on nights with a clean optical reading — wearing the device snugly helps.</p>
+                  <p class="si-desc">{$_('ui_wellness.readiness.needs_nights', { values: { count: readiness.needed } })}</p>
                 {:else}
                   <div class="readiness-header">
                     <div class="readiness-header-left">
@@ -2074,7 +2116,9 @@
                       <div class="si-title-wrap">
                         <span class="si-title">{$_('wellness_deep.daily_readiness')}</span>
                         <span class="si-sub">
-                          HRV baseline {readiness.hrv_baseline} ms{readiness.rhr_baseline != null ? ` · RHR baseline ${readiness.rhr_baseline} bpm` : ''} · {readiness.data_days} days
+                          {readiness.rhr_baseline != null
+                            ? $_('ui_wellness.readiness.baseline_both', { values: { hrv: readiness.hrv_baseline, rhr: readiness.rhr_baseline, days: readiness.data_days } })
+                            : $_('ui_wellness.readiness.baseline_hrv', { values: { hrv: readiness.hrv_baseline, days: readiness.data_days } })}
                         </span>
                       </div>
                     </div>
@@ -2085,7 +2129,7 @@
                   </div>
                   <div class="readiness-drivers">
                     <div class="readiness-driver">
-                      <span class="rd-label">HRV</span>
+                      <span class="rd-label">{$_('wellness_page.metric_group.hrv')}</span>
                       <span class="rd-val" style="color:{readiness.hrv_score >= 65 ? 'var(--accent)' : readiness.hrv_score >= 50 ? '#f59e0b' : '#ef4444'}">{readiness.hrv_score}</span>
                     </div>
                     <div class="readiness-driver">
@@ -2113,7 +2157,7 @@
                   {#if readiness.data_days < 30}
                     <div class="si-calibration-note">
                       <span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle">info</span>
-                      Based on {readiness.data_days} days — accuracy improves as more data is collected.
+                      {$_('ui_wellness.readiness.based_on', { values: { count: readiness.data_days } })}
                     </div>
                   {/if}
                 {/if}
@@ -2122,24 +2166,23 @@
 
             <!-- Resilience card -->
             {@const _resCat       = displayData.resilience_category}
-            {@const _resCatLabel  = _resCat === 3 ? 'Optimal' : _resCat === 2 ? 'Balanced' : _resCat === 1 ? 'Low' : null}
-            {@const _resColor     = _resCatLabel === 'Optimal' ? 'var(--accent)' : _resCatLabel === 'Balanced' ? '#f59e0b' : _resCatLabel === 'Low' ? '#ef4444' : 'var(--text-3)'}
-            {@const _resText      = _resCatLabel === 'Optimal' ? "Your body is showing strong signs of recovery and balance. A great day to take on what matters to you."
-                                  : _resCatLabel === 'Balanced' ? "Your body is in a steady state today. A good day to maintain your routine and stay consistent."
-                                  : _resCatLabel === 'Low' ? "Your body is asking for a bit more rest today. Taking it easier is a kind way to help yourself recharge."
+            {@const _resColor     = _resCat === 3 ? 'var(--accent)' : _resCat === 2 ? '#f59e0b' : _resCat === 1 ? '#ef4444' : 'var(--text-3)'}
+            {@const _resText      = _resCat === 3 ? $_('ui_wellness.resilience.text.optimal')
+                                  : _resCat === 2 ? $_('ui_wellness.resilience.text.balanced')
+                                  : _resCat === 1 ? $_('ui_wellness.resilience.text.low')
                                   : null}
-            {#if _resCatLabel}
-              <div class="card sleep-insight-card readiness-card wl-center-only" style="margin-top:10px" title="Resilience — how your body is handling daily stress, classified as Optimal, Balanced, or Low. Combines physical calmness (HRV + resting heart rate), activity balance (step + active-minute target adherence), and sleep patterns (last night plus 7-day reservoir).">
+            {#if _resCat === 3 || _resCat === 2 || _resCat === 1}
+              <div class="card sleep-insight-card readiness-card wl-center-only" style="margin-top:10px" title={$_('ui_wellness.resilience.title')}>
                 <div class="readiness-header">
                   <div class="readiness-header-left">
                     <span class="material-symbols-rounded si-icon">self_improvement</span>
                     <div class="si-title-wrap">
                       <span class="si-title">{$_('wellness_deep.resilience')}</span>
-                      <span class="si-sub">Score: {Math.round(displayData.resilience_score ?? 0)} / 100</span>
+                      <span class="si-sub">{$_('ui_wellness.resilience.score', { values: { score: Math.round(displayData.resilience_score ?? 0) } })}</span>
                     </div>
                   </div>
                   <div class="readiness-score-wrap">
-                    <span class="readiness-label" style="color:{_resColor};font-size:22px;font-weight:700">{_resCatLabel}</span>
+                    <span class="readiness-label" style="color:{_resColor};font-size:22px;font-weight:700">{_resilienceLabel(_resCat)}</span>
                   </div>
                 </div>
                 <p class="resilience-text">{_resText}</p>
@@ -2165,11 +2208,11 @@
           {#if !loadingData && Object.keys(displayData).length === 0}
             <div class="empty-state">
               <span class="material-symbols-rounded" style="font-size:48px;opacity:0.18">monitor_heart</span>
-              <p>No data for {isToday ? 'today' : fmtDate(dateStr)}.</p>
+              <p>{$_('ui_wellness.empty.no_data', { values: { date: isToday ? $_('ui_wellness.date.today_lower') : fmtDate(dateStr) } })}</p>
               {#if $offlineState.online === false}
                 <p class="text-3 text-sm">{$_('wellness_page.empty.offline')}</p>
               {:else}
-                <p class="text-3 text-sm">Tap <strong>Sync</strong> to pull the latest from your device.</p>
+                <p class="text-3 text-sm">{@html $_('ui_wellness.empty.tap_sync')}</p>
               {/if}
             </div>
           {/if}
@@ -2182,12 +2225,12 @@
             {#each BODY_METRICS.filter(m => isVisible(m.id)) as m}
               {@const raw = withingsData[m.id] ?? data[m.id] ?? null}
               {@const formatted = fmtBodyMetric(m, raw)}
-              <div class="metric-card" class:no-data={formatted == null && !loadingData} class:celebrating={_celebratingMetrics.has(m.id)} title={m.desc}>
+              <div class="metric-card" class:no-data={formatted == null && !loadingData} class:celebrating={_celebratingMetrics.has(m.id)} title={_metricDesc(m)}>
                 <div class="metric-icon-wrap">
                   <span class="material-symbols-rounded metric-icon">{m.icon}</span>
                 </div>
                 <div class="metric-body">
-                  <span class="metric-label">{m.label}</span>
+                  <span class="metric-label">{_metricLabel(m)}</span>
                   {#if loadingData}
                     <span class="metric-value skeleton">—</span>
                   {:else if formatted}
@@ -2210,12 +2253,12 @@
                 {#each BODY_SCORE_METRICS.filter(m => isVisible(m.id)) as m}
                   {@const raw = withingsData[m.id] ?? data[m.id] ?? null}
                   {#if raw != null}
-                    <div class="metric-card" title={m.desc}>
+                    <div class="metric-card" title={_metricDesc(m)}>
                       <div class="metric-icon-wrap">
                         <span class="material-symbols-rounded metric-icon">{m.icon}</span>
                       </div>
                       <div class="metric-body">
-                        <span class="metric-label">{m.label}</span>
+                        <span class="metric-label">{_metricLabel(m)}</span>
                         <span class="metric-value">{m.fmt(raw)}<span class="metric-unit">{m.unit}</span></span>
                       </div>
                     </div>
@@ -2239,20 +2282,20 @@
                 <div class="seg-header">
                   <span></span>
                   <span>{$_('wellness_deep.muscle')}</span>
-                  <span>Lean</span>
+                  <span>{$_('ui_wellness.segment.lean')}</span>
                 </div>
                 {#each [
-                  { label: 'Left Arm',  muscle: 'muscle_mass_left_arm_kg',  lean: 'lean_mass_left_arm_kg'  },
-                  { label: 'Right Arm', muscle: 'muscle_mass_right_arm_kg', lean: 'lean_mass_right_arm_kg' },
-                  { label: 'Torso',     muscle: 'muscle_mass_torso_kg',     lean: 'lean_mass_torso_kg'     },
-                  { label: 'Left Leg',  muscle: 'muscle_mass_left_leg_kg',  lean: 'lean_mass_left_leg_kg'  },
-                  { label: 'Right Leg', muscle: 'muscle_mass_right_leg_kg', lean: 'lean_mass_right_leg_kg' },
+                  { label: 'Left Arm',  key: 'left_arm',  muscle: 'muscle_mass_left_arm_kg',  lean: 'lean_mass_left_arm_kg'  },
+                  { label: 'Right Arm', key: 'right_arm', muscle: 'muscle_mass_right_arm_kg', lean: 'lean_mass_right_arm_kg' },
+                  { label: 'Torso',     key: 'torso',     muscle: 'muscle_mass_torso_kg',     lean: 'lean_mass_torso_kg'     },
+                  { label: 'Left Leg',  key: 'left_leg',  muscle: 'muscle_mass_left_leg_kg',  lean: 'lean_mass_left_leg_kg'  },
+                  { label: 'Right Leg', key: 'right_leg', muscle: 'muscle_mass_right_leg_kg', lean: 'lean_mass_right_leg_kg' },
                 ] as seg}
                   {#if (withingsData[seg.muscle] ?? data[seg.muscle]) != null || (withingsData[seg.lean] ?? data[seg.lean]) != null}
                     {@const mKg = withingsData[seg.muscle] ?? data[seg.muscle]}
                     {@const lKg = withingsData[seg.lean] ?? data[seg.lean]}
                     <div class="seg-row">
-                      <span class="seg-label">{seg.label}</span>
+                      <span class="seg-label">{_segmentLabel(seg.key)}</span>
                       <span class="seg-val">{mKg != null ? fmtWeight(mKg).value + ' ' + fmtWeight(mKg).unit : '—'}</span>
                       <span class="seg-val">{lKg != null ? fmtWeight(lKg).value + ' ' + fmtWeight(lKg).unit : '—'}</span>
                     </div>
@@ -2265,11 +2308,11 @@
           {#if !loadingData && Object.keys(withingsData).length === 0 && !BODY_METRICS.some(m => data[m.id] != null)}
             <div class="empty-state">
               <span class="material-symbols-rounded" style="font-size:48px;opacity:0.18">scale</span>
-              <p>No body composition data for {isToday ? 'today' : fmtDate(dateStr)}.</p>
+              <p>{$_('ui_wellness.empty.no_body_data', { values: { date: isToday ? $_('ui_wellness.date.today_lower') : fmtDate(dateStr) } })}</p>
               {#if $offlineState.online === false}
                 <p class="text-3 text-sm">{$_('wellness_page.empty.offline')}</p>
               {:else}
-                <p class="text-3 text-sm">Sync your scale or fitness tracker to see body stats here.</p>
+                <p class="text-3 text-sm">{$_('ui_wellness.empty.sync_scale')}</p>
               {/if}
             </div>
           {/if}
@@ -2280,22 +2323,20 @@
               <span class="material-symbols-rounded connect-icon">scale</span>
             </div>
             <h2 class="connect-title">{$_('wellness_deep.connect_withings')}</h2>
-            <p class="connect-desc">
-              Sync body composition from your Withings scale. Weight, body fat %, muscle mass, bone mass, and more — automatically filled into your diary.
-            </p>
+            <p class="connect-desc">{$_('ui_wellness.body.connect_desc')}</p>
             <div class="connect-chips">
-              <span class="connect-chip"><span class="material-symbols-rounded">monitor_weight</span> Weight</span>
-              <span class="connect-chip"><span class="material-symbols-rounded">percent</span> Body Fat %</span>
-              <span class="connect-chip"><span class="material-symbols-rounded">fitness_center</span> Muscle Mass</span>
-              <span class="connect-chip"><span class="material-symbols-rounded">water_drop</span> Body Water</span>
-              <span class="connect-chip"><span class="material-symbols-rounded">emergency</span> Bone Mass</span>
-              <span class="connect-chip"><span class="material-symbols-rounded">ecg_heart</span> ECG &amp; AFib</span>
+              <span class="connect-chip"><span class="material-symbols-rounded">monitor_weight</span> {$_('ui_wellness.metrics.weight_kg.label')}</span>
+              <span class="connect-chip"><span class="material-symbols-rounded">percent</span> {$_('ui_wellness.body.chip_body_fat')}</span>
+              <span class="connect-chip"><span class="material-symbols-rounded">fitness_center</span> {$_('ui_wellness.metrics.muscle_mass_kg.label')}</span>
+              <span class="connect-chip"><span class="material-symbols-rounded">water_drop</span> {$_('ui_wellness.metrics.body_water_pct.label')}</span>
+              <span class="connect-chip"><span class="material-symbols-rounded">emergency</span> {$_('ui_wellness.metrics.bone_mass_kg.label')}</span>
+              <span class="connect-chip"><span class="material-symbols-rounded">ecg_heart</span> {$_('ui_wellness.body.chip_ecg_afib')}</span>
             </div>
             <button class="btn btn-primary connect-btn" on:click={connectWithings} disabled={withingsConnecting}>
               {#if withingsConnecting}
-                <span class="material-symbols-rounded spin">autorenew</span> Connecting…
+                <span class="material-symbols-rounded spin">autorenew</span> {$_('settings_wellness.common.connecting')}
               {:else}
-                <span class="material-symbols-rounded">link</span> Connect Withings
+                <span class="material-symbols-rounded">link</span> {$_('wellness_deep.connect_withings')}
               {/if}
             </button>
           </div>
@@ -2316,19 +2357,19 @@
           {#if readiness != null && !readiness.calibrating && readiness.score != null}
             <button type="button" class="wl-readiness-strip"
               on:click={() => activeTab = 'heart'}
-              title="Daily Readiness — how recovered and prepared your body is for today. Tap for details.">
+              title={$_('ui_wellness.readiness.tap_title')}>
               <div class="wl-rs-icon" style="background:{readiness.color || 'var(--accent)'}22;color:{readiness.color || 'var(--accent)'}">
                 <span class="material-symbols-rounded">bolt</span>
               </div>
               <div class="wl-rs-copy">
-                <span class="wl-rs-label">Today's Readiness</span>
+                <span class="wl-rs-label">{$_('ui_wellness.page.todays_readiness')}</span>
                 <span class="wl-rs-band">{readiness.band || ''}</span>
               </div>
               <span class="wl-rs-score" style="color:{readiness.color || 'var(--accent)'}">{Math.round(readiness.score)}</span>
             </button>
           {/if}
 
-          <div class="wl-rail-heading">Insights</div>
+          <div class="wl-rail-heading">{$_('ui_wellness.page.insights')}</div>
 
           {#if activeTab === 'activity'}
             <!-- Activity rail: derived weekly aggregates from the
@@ -2345,35 +2386,35 @@
             {@const _goalHits   = _stepSeries.filter(v => (Number(v) || 0) >= 10000).length}
             {#if _stepSeries.some(v => v != null) || _amSeries.some(v => v != null)}
               <div class="wl-rail-only">
-                <div class="card sleep-insight-card" style="margin-bottom:10px" title="7-day activity totals from your synced data.">
+                <div class="card sleep-insight-card" style="margin-bottom:10px" title={$_('ui_wellness.week.tooltip')}>
                   <div class="si-header">
                     <span class="material-symbols-rounded si-icon">calendar_view_week</span>
                     <div class="si-title-wrap">
-                      <span class="si-title">This Week</span>
-                      <span class="si-sub">Last 7 days</span>
+                      <span class="si-title">{$_('ui_wellness.week.title')}</span>
+                      <span class="si-sub">{$_('ui_wellness.week.subtitle')}</span>
                     </div>
                   </div>
                   <div class="wl-rail-stat-grid">
                     <div class="wl-rail-stat">
                       <span class="wl-rail-stat-val">{_stepsTotal.toLocaleString()}</span>
-                      <span class="wl-rail-stat-lbl">Total steps</span>
+                      <span class="wl-rail-stat-lbl">{$_('ui_wellness.week.total_steps')}</span>
                     </div>
                     <div class="wl-rail-stat">
                       <span class="wl-rail-stat-val">{_stepsAvg.toLocaleString()}</span>
-                      <span class="wl-rail-stat-lbl">Daily avg</span>
+                      <span class="wl-rail-stat-lbl">{$_('ui_wellness.week.daily_avg')}</span>
                     </div>
                     <div class="wl-rail-stat">
                       <span class="wl-rail-stat-val">{_goalHits}/7</span>
-                      <span class="wl-rail-stat-lbl">≥ 10k days</span>
+                      <span class="wl-rail-stat-lbl">{$_('ui_wellness.week.goal_days')}</span>
                     </div>
                     <div class="wl-rail-stat">
                       <span class="wl-rail-stat-val">{Math.round(_amTotal).toLocaleString()}</span>
-                      <span class="wl-rail-stat-lbl">Active min</span>
+                      <span class="wl-rail-stat-lbl">{$_('ui_wellness.week.active_min')}</span>
                     </div>
                   </div>
                   {#if _calTotal > 0}
                     <p class="si-desc" style="margin-top:8px">
-                      Burned <strong>{Math.round(_calTotal).toLocaleString()} kcal</strong> total this week.
+                      {@html $_('ui_wellness.week.burned_total', { values: { calories: Math.round(_calTotal).toLocaleString() } })}
                     </p>
                   {/if}
                 </div>
@@ -2389,8 +2430,8 @@
                   <div class="si-header">
                     <span class="material-symbols-rounded si-icon">fitness_center</span>
                     <div class="si-title-wrap">
-                      <span class="si-title">Today's Workouts</span>
-                      <span class="si-sub">{_workouts.length} {_workouts.length === 1 ? 'session' : 'sessions'}</span>
+                      <span class="si-title">{$_('ui_wellness.workouts.today')}</span>
+                      <span class="si-sub">{$_('ui_wellness.week.sessions', { values: { count: _workouts.length } })}</span>
                     </div>
                   </div>
                   <div class="wl-rail-workouts">
@@ -2409,7 +2450,7 @@
                           </span>
                         </div>
                         {#if w.has_gps}
-                          <span class="material-symbols-rounded wl-rail-workout-gps" title="GPS route available">map</span>
+                          <span class="material-symbols-rounded wl-rail-workout-gps" title={$_('ui_wellness.workouts.gps_available')}>map</span>
                         {/if}
                       </button>
                     {/each}
@@ -2421,28 +2462,28 @@
             <!-- Sleep Debt (rail duplicate) -->
             {#if sleepDebt != null}
               <div class="wl-rail-only">
-                <div class="card sleep-insight-card" style="margin-bottom:10px" title="Sleep Debt — the total sleep you've missed relative to your goal over the selected window. Calculated as a rolling total from today backwards — always reflects the most recent nights, not the date you're viewing.">
+                <div class="card sleep-insight-card" style="margin-bottom:10px" title={$_('ui_wellness.sleep.debt.title')}>
                   <div class="si-header">
                     <span class="material-symbols-rounded si-icon">battery_low</span>
                     <div class="si-title-wrap">
                       <span class="si-title">{$_('wellness_page.metric_group.sleep_debt')}</span>
-                      <span class="si-sub">Last {sleepDebt.nights} nights</span>
+                      <span class="si-sub">{$_('ui_wellness.sleep.debt.last_nights', { values: { count: sleepDebt.nights } })}</span>
                     </div>
                     <span class="si-value {sleepDebt.debtMin === 0 ? 'si-good' : sleepDebt.debtMin < 120 ? 'si-warn' : 'si-bad'}">
-                      {sleepDebt.debtMin === 0 ? 'On track' : fmtSleepStr(sleepDebt.debtMin)}
+                      {sleepDebt.debtMin === 0 ? $_('ui_wellness.sleep.debt.on_track') : fmtSleepStr(sleepDebt.debtMin)}
                     </span>
                   </div>
                   {#if sleepDebt.debtMin > 0}
                     <p class="si-desc">
-                      You're {fmtSleepStr(sleepDebt.debtMin)} short of your {fmtSleepStr(sleepDebt.goalMin)} sleep goal across the last {sleepDebt.nights} nights.
-                      {#if sleepDebt.debtMin >= 120}Prioritize early bedtimes this week to recover.{:else}A consistent schedule should close the gap quickly.{/if}
+                      {$_('ui_wellness.sleep.debt.summary', { values: { amount: fmtSleepStr(sleepDebt.debtMin), goal: fmtSleepStr(sleepDebt.goalMin), count: sleepDebt.nights } })}
+                      {#if sleepDebt.debtMin >= 120}{$_('ui_wellness.sleep.debt.advice_urgent')}{:else}{$_('ui_wellness.sleep.debt.advice_regular')}{/if}
                     </p>
                   {:else}
-                    <p class="si-desc">You're meeting your sleep goal. Keep it up!</p>
+                    <p class="si-desc">{$_('ui_wellness.sleep.debt.met_goal')}</p>
                   {/if}
                   <div class="si-range-chips">
                     {#each [7, 14, 30] as n}
-                      <button class="chip" class:chip-active={sleepInsightsRange === n} on:click={() => sleepInsightsRange = n}>{n}d</button>
+                      <button class="chip" class:chip-active={sleepInsightsRange === n} on:click={() => sleepInsightsRange = n}>{$_('ui_wellness.sleep.range_days', { values: { count: n } })}</button>
                     {/each}
                   </div>
                 </div>
@@ -2451,21 +2492,21 @@
             <!-- Chronotype (rail duplicate) -->
             {#if chronotype != null}
               <div class="wl-rail-only">
-                <div class="card sleep-insight-card" title="Chronotype — your natural sleep timing preference, derived from your average sleep midpoint over all available nights. This is a long-term trait that updates as more nights are synced — it always reflects your full history, not the specific date you're viewing.">
+                <div class="card sleep-insight-card" title={$_('ui_wellness.chronotype.title')}>
                   <div class="si-header">
                     <span class="si-emoji">{chronotype.emoji ?? '⏳'}</span>
                     <div class="si-title-wrap">
-                      <span class="si-title">{chronotype.label ?? 'Building Profile…'}</span>
+                      <span class="si-title">{chronotype.label ?? $_('ui_wellness.chronotype.building')}</span>
                       <span class="si-sub">
-                        {#if chronotype.label}Avg sleep midpoint: {fmtTimeMin(chronotype.midpointMin)} · {chronotype.nights} nights
-                        {:else}{chronotype.nights}/{chronotype.needed} nights collected{/if}
+                        {#if chronotype.label}{$_('ui_wellness.chronotype.avg_midpoint', { values: { time: fmtTimeMin(chronotype.midpointMin), count: chronotype.nights } })}
+                        {:else}{$_('ui_wellness.chronotype.nights_collected', { values: { nights: chronotype.nights, needed: chronotype.needed } })}{/if}
                       </span>
                     </div>
                   </div>
                   {#if chronotype.label}
                     <p class="si-desc">{chronotype.desc}</p>
                   {:else}
-                    <p class="si-desc">Syncing more nights will unlock your chronotype. Once {chronotype.needed} nights of sleep timing are available your profile will appear here.</p>
+                    <p class="si-desc">{$_('ui_wellness.chronotype.unlock', { values: { count: chronotype.needed } })}</p>
                   {/if}
                 </div>
               </div>
@@ -2474,16 +2515,16 @@
             <!-- Daily Readiness (rail duplicate) -->
             {#if readiness != null}
               <div class="wl-rail-only">
-                <div class="card sleep-insight-card readiness-card" style="margin-top:0" title="Daily Readiness — how recovered and prepared your body is for today, scored 1–100. Calculated from today's HRV and RHR compared to your 30-day personal baseline, plus last night's sleep score. Always reflects today's data — not the date you're viewing.">
+                <div class="card sleep-insight-card readiness-card" style="margin-top:0" title={$_('ui_wellness.readiness.title')}>
                   {#if readiness.calibrating}
                     <div class="si-header">
                       <span class="material-symbols-rounded si-icon">battery_charging_full</span>
                       <div class="si-title-wrap">
                         <span class="si-title">{$_('wellness_deep.daily_readiness')}</span>
-                        <span class="si-sub">Calibrating… {readiness.data_days}/{readiness.needed} nights with HRV data</span>
+                        <span class="si-sub">{$_('ui_wellness.readiness.calibrating', { values: { days: readiness.data_days, needed: readiness.needed } })}</span>
                       </div>
                     </div>
-                    <p class="si-desc">Needs {readiness.needed} nights where your device recorded HRV during sleep. Fitbit only captures HRV on nights with a clean optical reading — wearing the device snugly helps.</p>
+                    <p class="si-desc">{$_('ui_wellness.readiness.needs_nights', { values: { count: readiness.needed } })}</p>
                   {:else}
                     <div class="readiness-header">
                       <div class="readiness-header-left">
@@ -2491,7 +2532,9 @@
                         <div class="si-title-wrap">
                           <span class="si-title">{$_('wellness_deep.daily_readiness')}</span>
                           <span class="si-sub">
-                            HRV baseline {readiness.hrv_baseline} ms{readiness.rhr_baseline != null ? ` · RHR baseline ${readiness.rhr_baseline} bpm` : ''} · {readiness.data_days} days
+                            {readiness.rhr_baseline != null
+                              ? $_('ui_wellness.readiness.baseline_both', { values: { hrv: readiness.hrv_baseline, rhr: readiness.rhr_baseline, days: readiness.data_days } })
+                              : $_('ui_wellness.readiness.baseline_hrv', { values: { hrv: readiness.hrv_baseline, days: readiness.data_days } })}
                           </span>
                         </div>
                       </div>
@@ -2502,7 +2545,7 @@
                     </div>
                     <div class="readiness-drivers">
                       <div class="readiness-driver">
-                        <span class="rd-label">HRV</span>
+                        <span class="rd-label">{$_('wellness_page.metric_group.hrv')}</span>
                         <span class="rd-val" style="color:{readiness.hrv_score >= 65 ? 'var(--accent)' : readiness.hrv_score >= 50 ? '#f59e0b' : '#ef4444'}">{readiness.hrv_score}</span>
                       </div>
                       <div class="readiness-driver">
@@ -2530,7 +2573,7 @@
                     {#if readiness.data_days < 30}
                       <div class="si-calibration-note">
                         <span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle">info</span>
-                        Based on {readiness.data_days} days — accuracy improves as more data is collected.
+                        {$_('ui_wellness.readiness.based_on', { values: { count: readiness.data_days } })}
                       </div>
                     {/if}
                   {/if}
@@ -2539,25 +2582,24 @@
             {/if}
             <!-- Resilience (rail duplicate) -->
             {@const _resCatR      = displayData.resilience_category}
-            {@const _resCatLabelR = _resCatR === 3 ? 'Optimal' : _resCatR === 2 ? 'Balanced' : _resCatR === 1 ? 'Low' : null}
-            {@const _resColorR    = _resCatLabelR === 'Optimal' ? 'var(--accent)' : _resCatLabelR === 'Balanced' ? '#f59e0b' : _resCatLabelR === 'Low' ? '#ef4444' : 'var(--text-3)'}
-            {@const _resTextR     = _resCatLabelR === 'Optimal' ? "Your body is showing strong signs of recovery and balance. A great day to take on what matters to you."
-                                  : _resCatLabelR === 'Balanced' ? "Your body is in a steady state today. A good day to maintain your routine and stay consistent."
-                                  : _resCatLabelR === 'Low' ? "Your body is asking for a bit more rest today. Taking it easier is a kind way to help yourself recharge."
+            {@const _resColorR    = _resCatR === 3 ? 'var(--accent)' : _resCatR === 2 ? '#f59e0b' : _resCatR === 1 ? '#ef4444' : 'var(--text-3)'}
+            {@const _resTextR     = _resCatR === 3 ? $_('ui_wellness.resilience.text.optimal')
+                                  : _resCatR === 2 ? $_('ui_wellness.resilience.text.balanced')
+                                  : _resCatR === 1 ? $_('ui_wellness.resilience.text.low')
                                   : null}
-            {#if _resCatLabelR}
+            {#if _resCatR === 3 || _resCatR === 2 || _resCatR === 1}
               <div class="wl-rail-only">
-                <div class="card sleep-insight-card readiness-card" style="margin-top:10px" title="Resilience — how your body is handling daily stress, classified as Optimal, Balanced, or Low. Combines physical calmness (HRV + resting heart rate), activity balance (step + active-minute target adherence), and sleep patterns (last night plus 7-day reservoir).">
+                <div class="card sleep-insight-card readiness-card" style="margin-top:10px" title={$_('ui_wellness.resilience.title')}>
                   <div class="readiness-header">
                     <div class="readiness-header-left">
                       <span class="material-symbols-rounded si-icon">self_improvement</span>
                       <div class="si-title-wrap">
                         <span class="si-title">{$_('wellness_deep.resilience')}</span>
-                        <span class="si-sub">Score: {Math.round(displayData.resilience_score ?? 0)} / 100</span>
+                        <span class="si-sub">{$_('ui_wellness.resilience.score', { values: { score: Math.round(displayData.resilience_score ?? 0) } })}</span>
                       </div>
                     </div>
                     <div class="readiness-score-wrap">
-                      <span class="readiness-label" style="color:{_resColorR};font-size:22px;font-weight:700">{_resCatLabelR}</span>
+                      <span class="readiness-label" style="color:{_resColorR};font-size:22px;font-weight:700">{_resilienceLabel(_resCatR)}</span>
                     </div>
                   </div>
                   <p class="resilience-text">{_resTextR}</p>
@@ -2591,12 +2633,12 @@
                     {#each BODY_SCORE_METRICS.filter(m => isVisible(m.id)) as m}
                       {@const raw = withingsData[m.id] ?? data[m.id] ?? null}
                       {#if raw != null}
-                        <div class="metric-card" title={m.desc}>
+                        <div class="metric-card" title={_metricDesc(m)}>
                           <div class="metric-icon-wrap">
                             <span class="material-symbols-rounded metric-icon">{m.icon}</span>
                           </div>
                           <div class="metric-body">
-                            <span class="metric-label">{m.label}</span>
+                            <span class="metric-label">{_metricLabel(m)}</span>
                             <span class="metric-value">{m.fmt(raw)}<span class="metric-unit">{m.unit}</span></span>
                           </div>
                         </div>
@@ -2651,12 +2693,12 @@
       {#if _loadingGps}
         <div class="workout-map-placeholder">
           <span class="material-symbols-rounded spin">autorenew</span>
-          <span>Loading route…</span>
+          <span>{$_('ui_wellness.workout.loading_route')}</span>
         </div>
       {:else if _workoutGps && _workoutGps.length > 1}
         <div class="workout-map" id="workout-map-container"></div>
         {#await import('https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js') then L}
-          {@const _ = (() => {
+          {@const _initMap = (() => {
             // Render map after DOM is ready
             setTimeout(() => {
               const el = document.getElementById('workout-map-container');
@@ -2679,8 +2721,8 @@
                 L.polyline(pts.map(p => [p.lat, p.lng]), { color: 'var(--accent)', weight: 4 }).addTo(map);
               }
               // Start/end markers
-              L.circleMarker([pts[0].lat, pts[0].lng], { radius: 6, color: '#22c55e', fillColor: '#22c55e', fillOpacity: 1 }).addTo(map).bindPopup('Start');
-              L.circleMarker([pts[pts.length-1].lat, pts[pts.length-1].lng], { radius: 6, color: '#ef4444', fillColor: '#ef4444', fillOpacity: 1 }).addTo(map).bindPopup('Finish');
+              L.circleMarker([pts[0].lat, pts[0].lng], { radius: 6, color: '#22c55e', fillColor: '#22c55e', fillOpacity: 1 }).addTo(map).bindPopup($_('ui_wellness.workout.start'));
+              L.circleMarker([pts[pts.length-1].lat, pts[pts.length-1].lng], { radius: 6, color: '#ef4444', fillColor: '#ef4444', fillOpacity: 1 }).addTo(map).bindPopup($_('ui_wellness.workout.finish'));
               map.fitBounds(pts.map(p => [p.lat, p.lng]), { padding: [20, 20] });
             }, 100);
           })()}
@@ -2690,7 +2732,7 @@
           <span class="material-symbols-rounded">map</span>
           <span>{$_('wellness_deep.no_gps')}</span>
           <button class="btn btn-ghost" style="margin-top:8px;font-size:13px" on:click={() => _loadGpsData(w)}>
-            <span class="material-symbols-rounded" style="font-size:16px">refresh</span> Retry
+            <span class="material-symbols-rounded" style="font-size:16px">refresh</span> {$_('sync.retry')}
           </button>
         </div>
       {/if}

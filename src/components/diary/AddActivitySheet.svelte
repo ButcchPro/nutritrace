@@ -7,7 +7,7 @@
   import { Nutrition } from '../../lib/nutrition.js';
   import { NtApi } from '../../lib/api.js';
   import { DB } from '../../lib/db.js';
-  import { ACTIVITIES, search as searchCompendium, metKcal, findById } from '../../lib/activity-picker.js';
+  import { ACTIVITIES, search as searchCompendium, metKcal, findById, findByName, activityDisplayName } from '../../lib/activity-picker.js';
   import { readBodyStat } from '../../lib/body-stats-unit.js';
   import ActivityCategoryPicker from './ActivityCategoryPicker.svelte';
   import { decimalInput, parseDecimal } from '../../lib/decimal-input.js';
@@ -21,6 +21,9 @@
   const dispatch = createEventDispatcher();
 
   let name = '';
+  let nameText = '';                // field display text (localized for compendium names)
+  let nameCompendiumId = null;      // compendium id backing the field, when the name is canonical
+  let nameEdited = false;           // true once the user types over the name
   let kcal = '';
   let durationMin = '';
   let distance = '';
@@ -41,6 +44,9 @@
   $: {
     if (open && !_wasOpen) {
       name        = entry?.name        ?? '';
+      nameCompendiumId = findByName(name)?.id ?? null;
+      nameEdited  = false;
+      nameText    = activityDisplayName(name, $_);
       kcal = entry?.kcal != null
         ? String($energyUnit === 'kJ' ? Math.round(entry.kcal * 4.184) : entry.kcal)
         : '';
@@ -133,6 +139,12 @@
     _wasOpen = open;
   }
 
+  // Keep a picked/opened built-in name localized when the locale changes.
+  // Freeform text the user typed is never rewritten.
+  $: if (!nameEdited && nameCompendiumId) {
+    nameText = activityDisplayName(findById(nameCompendiumId), $_);
+  }
+
   $: titleText = entry ? $_('diary.activity.title_edit') : $_('diary.activity.title_add');
 
   // Live MET → kcal preview. Only fires when a compendium/template MET is
@@ -150,10 +162,13 @@
 
   // Filter compendium + past names by current name input. Cap each source so
   // the dropdown never scrolls forever.
-  $: q = name.trim();
-  $: compendiumMatches = q ? searchCompendium(q).slice(0, 8) : [];
+  $: q = nameText.trim();
+  $: compendiumMatches = q ? searchCompendium(q, $_).slice(0, 8) : [];
   $: pastMatches = q
-    ? pastNames.filter(n => foldText(n).includes(foldText(q))).slice(0, 4)
+    ? pastNames.filter(n => {
+        const localized = activityDisplayName(n, $_);
+        return foldText(n).includes(foldText(q)) || foldText(localized).includes(foldText(q));
+      }).slice(0, 4)
     : [];
   // Show the dropdown on focus even with an empty query as long as at least
   // one templates row exists (that's the whole point of "Save as template"
@@ -170,11 +185,17 @@
   // typing, so a saved "Bike ride" template still shows when they've typed
   // "bik". When empty, all templates render (see hasSuggestions above).
   $: filteredTemplates = q.length > 0
-    ? templates.filter(t => foldText(t.name).includes(foldText(q)))
+    ? templates.filter(t => {
+        const localized = activityDisplayName(t.name, $_);
+        return foldText(t.name).includes(foldText(q)) || foldText(localized).includes(foldText(q));
+      })
     : templates;
 
   function pickCompendium(a) {
     name = a.name;
+    nameCompendiumId = a.id;
+    nameEdited = false;
+    nameText = activityDisplayName(a, $_);
     met = a.met;
     userKcalOverridden = false;   // let auto-calc take over
     showSuggestions = false;
@@ -189,6 +210,9 @@
   }
   function pickPastName(n) {
     name = n;
+    nameCompendiumId = findByName(n)?.id ?? null;
+    nameEdited = false;
+    nameText = activityDisplayName(n, $_);
     // Past-entry pick doesn't attach a MET (we don't know which compendium
     // entry it came from). User can browse or retype to attach one.
     met = null;
@@ -196,13 +220,23 @@
   }
   function pickTemplate(t) {
     name = t.name;
+    nameCompendiumId = findByName(t.name)?.id ?? null;
+    nameEdited = false;
+    nameText = activityDisplayName(t.name, $_);
     met = t.met ?? null;
     durationMin = t.duration_min != null ? String(t.duration_min) : durationMin;
     distance = t.distance || '';
     userKcalOverridden = false;   // let auto-calc rerun with template MET
     showSuggestions = false;
   }
-  function onNameInput() {
+  function onNameInput(e) {
+    // Input now holds user-visible text (which may be a translation of a
+    // built-in activity). Once edited it is a freeform name, kept verbatim.
+    const value = e?.currentTarget?.value ?? nameText;
+    nameText = value;
+    name = value;
+    nameEdited = true;
+    nameCompendiumId = null;
     // Typing invalidates any previously-attached MET (the name may no
     // longer match a compendium row). User can re-pick from dropdown to
     // reattach.
@@ -246,7 +280,7 @@
       open = false;
       dispatch('saved');
     } catch (e) {
-      error = e?.message || 'Could not save';
+      error = e?.message || $_('diary.errors.activity_save_failed');
     } finally {
       saving = false;
     }
@@ -263,7 +297,7 @@
     <label class="field field-with-suggest">
       <span class="field-label">{$_('diary.activity.field_name')}</span>
       <div class="name-row">
-        <input class="input" type="text" bind:value={name} bind:this={nameInput}
+        <input class="input" type="text" bind:value={nameText} bind:this={nameInput}
           on:input={onNameInput}
           on:focus={() => { if (q || templates.length > 0) showSuggestions = true; }}
           on:blur={() => setTimeout(() => showSuggestions = false, 150)}
@@ -283,7 +317,7 @@
             <div class="suggest-section-label">{$_('diary.activity.suggest.templates')}</div>
             {#each filteredTemplates as t (t.id)}
               <button type="button" class="suggest-item" on:mousedown|preventDefault={() => pickTemplate(t)}>
-                <span class="suggest-name">{t.name}</span>
+                <span class="suggest-name">{activityDisplayName(t.name, $_)}</span>
                 {#if t.met != null}<span class="suggest-met">MET {Number(t.met).toFixed(1)}</span>{/if}
                 <span class="suggest-badge suggest-badge-template">{$_('diary.activity.suggest.template_badge')}</span>
               </button>
@@ -293,7 +327,7 @@
             <div class="suggest-section-label">{$_('diary.activity.suggest.past_entries')}</div>
             {#each pastMatches as n}
               <button type="button" class="suggest-item" on:mousedown|preventDefault={() => pickPastName(n)}>
-                <span class="suggest-name">{n}</span>
+                <span class="suggest-name">{activityDisplayName(n, $_)}</span>
               </button>
             {/each}
           {/if}
@@ -301,7 +335,7 @@
             <div class="suggest-section-label">{$_('diary.activity.suggest.compendium')}</div>
             {#each compendiumMatches as a (a.id)}
               <button type="button" class="suggest-item" on:mousedown|preventDefault={() => pickCompendium(a)}>
-                <span class="suggest-name">{a.name}</span>
+                <span class="suggest-name">{activityDisplayName(a, $_)}</span>
                 <span class="suggest-met">MET {a.met.toFixed(1)}</span>
               </button>
             {/each}
@@ -318,7 +352,7 @@
       </label>
       <label class="field">
         <span class="field-label">{$_('diary.activity.field_distance')} <span class="hint">{$_('diary.activity.field_optional')}</span></span>
-        <input class="input" type="text" bind:value={distance} placeholder={`e.g. 10 ${$distUnit || 'mi'}`} maxlength="40" />
+        <input class="input" type="text" bind:value={distance} placeholder={$_('ui_diary_widgets.add_activity.distance_placeholder', { values: { unit: $distUnit || 'mi' } })} maxlength="40" />
       </label>
     </div>
 

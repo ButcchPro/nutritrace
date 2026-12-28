@@ -269,7 +269,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { showError(data?.error || $_('settings.users.err_could_not_change_role')); return; }
-      showSuccess($_('settings.users.toast_role_changed', { values: { name, role: newRole } }));
+      showSuccess($_('settings.users.toast_role_changed', { values: { name, role: newRole === 'admin' ? $_('settings.users.role_admin') : $_('settings.users.role_user') } }));
       await loadUsers();
     } catch (e) { showError($_('settings.users.err_could_not_reach_server')); }
   }
@@ -325,7 +325,7 @@
       await loadUsers();
       showSuccess($_('settings.users.toast_user_deleted'));
     } catch (e) {
-      showError(e.message || 'Could not delete user');
+      showError(e.message || $_('ui_settings_general.users.delete_failed'));
     }
     _delLoading = false;
   }
@@ -468,12 +468,12 @@
                   <div class="um-user-sub">@{u.username}</div>
                   <div class="um-user-role">
                     {#if u.id === $currentUser?.id}
-                      <span class="um-role-self">{u.role} {$_('settings.users.role_self_suffix')}</span>
+                      <span class="um-role-self">{u.role === 'admin' ? $_('settings.users.role_admin') : $_('settings.users.role_user')} {$_('settings.users.role_self_suffix')}</span>
                     {:else}
                       <select class="um-role-select" value={u.role}
                         on:change={e => changeUserRole(u, e.target.value)}>
-                        <option value="user">user</option>
-                        <option value="admin">admin</option>
+                        <option value="user">{$_('settings.users.role_user')}</option>
+                        <option value="admin">{$_('settings.users.role_admin')}</option>
                       </select>
                     {/if}
                   </div>
@@ -577,7 +577,7 @@
               {:else}
                 <input class="input um-pw-input" type="password" bind:value={newPassword} placeholder={$_('settings.users.password_required')} autocomplete="new-password" passwordrules="minlength: 8; required: upper; required: lower; required: digit; required: special;" />
               {/if}
-              <button class="um-pw-eye" type="button" on:click={() => newShowPass = !newShowPass} aria-label={newShowPass ? 'Hide' : 'Show'}>
+              <button class="um-pw-eye" type="button" on:click={() => newShowPass = !newShowPass} aria-label={newShowPass ? $_('settings.users.hide') : $_('settings.users.show')}>
                 <span class="material-symbols-rounded">{newShowPass ? 'visibility_off' : 'visibility'}</span>
               </button>
             </div>
@@ -689,7 +689,7 @@
                 {:else}
                   <input class="input" style="flex:1;min-width:0" type="password" bind:value={enableAdminPass} placeholder={$_('settings.users.password_required')} autocomplete="new-password" passwordrules="minlength: 8; required: upper; required: lower; required: digit; required: special;" />
                 {/if}
-                <button class="btn-icon" on:click={() => enableShowPass = !enableShowPass} style="flex-shrink:0" aria-label={enableShowPass ? $_('common.hide') : 'Show password'}>
+                <button class="btn-icon" on:click={() => enableShowPass = !enableShowPass} style="flex-shrink:0" aria-label={enableShowPass ? $_('common.hide') : $_('settings_email.form.show_pass_aria')}>
                   <span class="material-symbols-rounded" style="font-size:18px">{enableShowPass ? 'visibility_off' : 'visibility'}</span>
                 </button>
               </div>
@@ -699,7 +699,7 @@
                 {:else}
                   <input class="input" style="flex:1;min-width:0" type="password" bind:value={enableAdminConf} placeholder={$_('settings.users.confirm_required')} autocomplete="new-password" passwordrules="minlength: 8; required: upper; required: lower; required: digit; required: special;" />
                 {/if}
-                <button class="btn-icon" on:click={() => enableShowPass = !enableShowPass} style="flex-shrink:0" aria-label={enableShowPass ? $_('common.hide') : 'Show password'}>
+                <button class="btn-icon" on:click={() => enableShowPass = !enableShowPass} style="flex-shrink:0" aria-label={enableShowPass ? $_('common.hide') : $_('settings_email.form.show_pass_aria')}>
                   <span class="material-symbols-rounded" style="font-size:18px">{enableShowPass ? 'visibility_off' : 'visibility'}</span>
                 </button>
               </div>
@@ -718,37 +718,37 @@
 <!-- Type-username-to-confirm delete-user dialog with cascade preview -->
 <Dialog
   bind:open={_delOpen}
-  title={_delTarget ? `Delete ${_delTarget.full_name || _delTarget.username}?` : 'Delete user?'}
+  title={_delTarget ? $_('settings.users.delete_user_title', { values: { name: _delTarget.full_name || _delTarget.username } }) : $_('ui_settings_general.users.delete_user_fallback')}
   message=""
-  confirmText={_delLoading ? 'Deleting…' : 'Delete Permanently'}
-  cancelText="Cancel"
+  confirmText={_delLoading ? $_('profile.deleting') : $_('ui_settings_general.users.delete_permanently')}
+  cancelText={$_('common.cancel')}
   dangerous={true}
   manualClose={true}
   confirmDisabled={!_delTarget || _delTyped.trim() !== _delTarget.username || _delLoading}
   on:cancel={_cancelDeleteUser}
   on:confirm={_confirmDeleteUser}>
   {#if _delTarget}
-    <p class="del-intro">This will permanently delete the account and everything it owns. This cannot be undone.</p>
+    <p class="del-intro">{$_('ui_settings_general.users.delete_intro')}</p>
     {#if !_delCounts}
-      <div class="del-counts-loading">Loading data preview…</div>
+      <div class="del-counts-loading">{$_('ui_settings_general.users.loading_preview')}</div>
     {:else if _delCounts.error}
-      <div class="del-error">Couldn't load data preview: {_delCounts.error}</div>
+      <div class="del-error">{$_('ui_settings_general.users.preview_failed', { values: { error: _delCounts.error } })}</div>
     {:else}
       <ul class="del-counts">
-        {#if _delCounts.foods         > 0}<li><strong>{_delCounts.foods.toLocaleString()}</strong> {_delCounts.foods === 1 ? 'food' : 'foods'}</li>{/if}
-        {#if _delCounts.meals         > 0}<li><strong>{_delCounts.meals.toLocaleString()}</strong> {_delCounts.meals === 1 ? 'meal' : 'meals'}</li>{/if}
-        {#if _delCounts.recipes       > 0}<li><strong>{_delCounts.recipes.toLocaleString()}</strong> {_delCounts.recipes === 1 ? 'recipe' : 'recipes'}</li>{/if}
-        {#if _delCounts.diary_days    > 0}<li><strong>{_delCounts.diary_days.toLocaleString()}</strong> diary {_delCounts.diary_days === 1 ? 'day' : 'days'}</li>{/if}
-        {#if _delCounts.activities    > 0}<li><strong>{_delCounts.activities.toLocaleString()}</strong> manual {_delCounts.activities === 1 ? 'activity' : 'activities'}</li>{/if}
-        {#if _delCounts.workouts      > 0}<li><strong>{_delCounts.workouts.toLocaleString()}</strong> {_delCounts.workouts === 1 ? 'workout' : 'workouts'}</li>{/if}
-        {#if _delCounts.wellness_data > 0}<li><strong>{_delCounts.wellness_data.toLocaleString()}</strong> wellness data points</li>{/if}
+        {#if _delCounts.foods         > 0}<li><strong>{_delCounts.foods.toLocaleString()}</strong> {$_('ui_settings_general.users.unit_food', { values: { count: _delCounts.foods } })}</li>{/if}
+        {#if _delCounts.meals         > 0}<li><strong>{_delCounts.meals.toLocaleString()}</strong> {$_('ui_settings_general.users.unit_meal', { values: { count: _delCounts.meals } })}</li>{/if}
+        {#if _delCounts.recipes       > 0}<li><strong>{_delCounts.recipes.toLocaleString()}</strong> {$_('ui_settings_general.users.unit_recipe', { values: { count: _delCounts.recipes } })}</li>{/if}
+        {#if _delCounts.diary_days    > 0}<li><strong>{_delCounts.diary_days.toLocaleString()}</strong> {$_('ui_settings_general.users.diary_days', { values: { count: _delCounts.diary_days } })}</li>{/if}
+        {#if _delCounts.activities    > 0}<li><strong>{_delCounts.activities.toLocaleString()}</strong> {$_('ui_settings_general.users.unit_manual_activity', { values: { count: _delCounts.activities } })}</li>{/if}
+        {#if _delCounts.workouts      > 0}<li><strong>{_delCounts.workouts.toLocaleString()}</strong> {$_('ui_settings_general.users.unit_workout', { values: { count: _delCounts.workouts } })}</li>{/if}
+        {#if _delCounts.wellness_data > 0}<li><strong>{_delCounts.wellness_data.toLocaleString()}</strong> {$_('ui_settings_general.users.wellness_points', { values: { count: _delCounts.wellness_data } })}</li>{/if}
         {#if !_delCounts.foods && !_delCounts.meals && !_delCounts.recipes && !_delCounts.diary_days && !_delCounts.activities && !_delCounts.workouts && !_delCounts.wellness_data}
-          <li class="del-empty">No data attached to this account.</li>
+          <li class="del-empty">{$_('ui_settings_general.users.no_data_attached')}</li>
         {/if}
       </ul>
     {/if}
     <label class="del-confirm-label" for="del-confirm-input">
-      Type <code>{_delTarget.username}</code> to confirm:
+      {$_('ui_settings_general.users.type_to_confirm_before')} <code>{_delTarget.username}</code> {$_('ui_settings_general.users.type_to_confirm_after')}
     </label>
     <input id="del-confirm-input" class="input del-confirm-input" type="text"
       autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
@@ -756,7 +756,7 @@
       placeholder={_delTarget.username}
       class:matched={_delTyped.trim() === _delTarget.username} />
     {#if _delTyped.trim() !== _delTarget.username}
-      <p class="del-hint">Confirm button enables once the username matches exactly.</p>
+      <p class="del-hint">{$_('ui_settings_general.users.confirm_hint')}</p>
     {/if}
   {/if}
 </Dialog>

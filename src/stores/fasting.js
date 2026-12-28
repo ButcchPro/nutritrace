@@ -18,6 +18,20 @@ import { writable, get } from 'svelte/store';
 import { NtApi } from '../lib/api.js';
 import { showSuccess, showError } from './toast.js';
 
+// Toasts are shown immediately, so build their copy in the current locale
+// at call time. Raw server error messages pass through unchanged; the
+// client-authored fallbacks are localized.
+async function _say(key, fallback, values) {
+  try {
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export const activeFast = writable(null);
 export const fastHistory = writable([]);
 export const elapsedMs = writable(0);
@@ -73,10 +87,10 @@ export async function startFast(goal_hours) {
     const r = await NtApi.post('/api/fasts/start', { goal_hours });
     activeFast.set(r);
     _startTicking();
-    showSuccess(`Fasting started · goal ${goal_hours || 16}h`);
+    showSuccess(await _say('ui_js.fasting.started', `Fasting started · goal ${goal_hours || 16}h`, { hours: goal_hours || 16 }));
     return r;
   } catch (e) {
-    showError(e?.message || 'Could not start fast');
+    showError(e?.message || await _say('ui_js.fasting.start_failed', 'Could not start fast'));
     return null;
   }
 }
@@ -92,10 +106,10 @@ export async function endFast() {
     // Prepend the now-completed fast to history
     fastHistory.update(list => [r, ...list]);
     const hours = ((new Date(r.end_at).getTime() - new Date(r.start_at).getTime()) / 3600000).toFixed(1);
-    showSuccess(`Fast ended · ${hours}h logged`);
+    showSuccess(await _say('ui_js.fasting.ended', `Fast ended · ${hours}h logged`, { hours }));
     return r;
   } catch (e) {
-    showError(e?.message || 'Could not end fast');
+    showError(e?.message || await _say('ui_js.fasting.end_failed', 'Could not end fast'));
     return null;
   }
 }
@@ -105,9 +119,9 @@ export async function deleteFast(id) {
   try {
     await NtApi.del(`/api/fasts/${id}`);
     fastHistory.update(list => list.filter(f => f.id !== id));
-    showSuccess('Fast removed');
+    showSuccess(await _say('ui_js.fasting.removed', 'Fast removed'));
   } catch (e) {
-    showError(e?.message || 'Could not remove fast');
+    showError(e?.message || await _say('ui_js.fasting.remove_failed', 'Could not remove fast'));
   }
 }
 

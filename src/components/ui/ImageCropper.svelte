@@ -1,14 +1,15 @@
 <script>
   import { closeOnBack } from '../../lib/back-stack.js';
   import { createEventDispatcher } from 'svelte';
+  import { _ } from 'svelte-i18n';
   import { portal } from '../../lib/portal.js';
   import { centeredSquareCrop, moveSquareCrop, resizeSquareCrop } from '../../lib/crop-geometry.js';
 
   export let src = '';
-  export let title = 'Crop Photo';
-  export let hint = 'Drag to reposition; drag the corner to resize';
-  export let confirmLabel = 'Crop & Use';
-  export let cancelLabel = 'Cancel';
+  export let title = $_('ui_misc.image_cropper.title');
+  export let hint = $_('ui_misc.image_cropper.hint');
+  export let confirmLabel = $_('ui_misc.image_cropper.confirm');
+  export let cancelLabel = $_('common.cancel');
   export let outputSize = null;
 
   const dispatch = createEventDispatcher();
@@ -104,14 +105,14 @@
           on:pointerdown={(event) => startInteraction(event, 'move')}
           role="button"
           tabindex="0"
-          aria-label="Drag to reposition crop"
+          aria-label={$_('ui_misc.image_cropper.drag_reposition')}
           on:keydown={() => {}}
         >
           <button
             type="button"
             class="crop-resize-handle"
             on:pointerdown|stopPropagation={(event) => startInteraction(event, 'resize')}
-            aria-label="Drag to resize crop"
+            aria-label={$_('ui_misc.image_cropper.drag_resize')}
           ></button>
         </div>
       {/if}

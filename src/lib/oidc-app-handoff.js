@@ -9,9 +9,21 @@
  * POST /api/auth/oidc/handoff; another app that caught the link has the code
  * but not the secret.
  */
+import { get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
 import { apiUrl } from './platform.js';
 
 const KEY = 'nt:oidc_app_verifier';
+
+/** Look up translated copy at call time; the English source is the fallback. */
+function _say(key, fallback) {
+  try {
+    const value = get(_)(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function _b64url(bytes) {
   let s = '';
@@ -42,6 +54,6 @@ export async function redeemHandoff(code) {
     body: JSON.stringify({ code, verifier }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.token) throw new Error(data.error || 'Sign-in failed');
+  if (!res.ok || !data.token) throw new Error(data.error || _say('ui_misc.app.sign_in_failed', 'Sign-in failed'));
   return data;
 }

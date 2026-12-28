@@ -20,6 +20,8 @@
  * and flagging a US supermarket with a French flag because the product
  * is French but sold in the US would be misleading.
  */
+import { get } from 'svelte/store';
+import { locale } from 'svelte-i18n';
 
 // Country slug (from OFF tags) → ISO 3166-1 alpha-2 code
 // Coverage: all UN member states + notable dependent territories that OFF
@@ -128,13 +130,25 @@ export function offCountryTagToFlag(tag) {
 }
 
 /**
- * Convert an OFF country tag to its display name in English. Useful for
- * the flag emoji's tooltip so users on platforms where flag emojis
- * render as country codes still get the country name on hover.
+ * Convert an OFF country tag to its display name in the current UI locale.
+ * Useful for the flag emoji's tooltip so users on platforms where flag
+ * emojis render as country codes still get the country name on hover.
+ * Falls back to the English, title-cased slug when Intl.DisplayNames is
+ * unavailable or the tag is not in the ISO table.
  */
 export function offCountryTagToName(tag) {
   if (!tag) return '';
   const slug = String(tag).replace(/^\w+:/, '').toLowerCase().trim();
+  const iso = OFF_SLUG_TO_ISO[slug];
+  if (iso) {
+    try {
+      const current = String(get(locale) || 'en').replace(/_/g, '-');
+      const display = new Intl.DisplayNames([current], { type: 'region' }).of(iso);
+      if (display && display !== iso) return display;
+    } catch {
+      // Intl.DisplayNames unsupported or locale malformed — use the slug.
+    }
+  }
   return slug
     .split('-')
     .map(w => w.charAt(0).toUpperCase() + w.slice(1))

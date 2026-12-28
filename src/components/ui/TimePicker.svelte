@@ -18,6 +18,10 @@
   let selAmPm = 'AM';
 
   $: is24 = $timeFormat === '24h';
+  $: _ampmLabels = {
+    AM: $_('ui_misc.time_picker.am'),
+    PM: $_('ui_misc.time_picker.pm'),
+  };
 
   // Parse value into hour/minute/ampm
   function _parse(v) {
@@ -53,11 +57,11 @@
     open = false;
   }
 
-  function _display(v) {
+  function _display(v, labels) {
     if (!v && placeholder) return placeholder;
     const [h, m] = (v || '12:00').split(':').map(Number);
     if (is24) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    const ampm = h >= 12 ? 'PM' : 'AM';
+    const ampm = h >= 12 ? labels.PM : labels.AM;
     const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
     return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
   }
@@ -70,7 +74,7 @@
 
 <button class="tp-trigger" {disabled} on:click={() => { _parse(value); open = true; }}>
   {#if label}<span class="tp-label">{label}</span>{/if}
-  <span class="tp-value" class:tp-placeholder={!value && placeholder}>{_display(value)}</span>
+  <span class="tp-value" class:tp-placeholder={!value && placeholder}>{_display(value, _ampmLabels)}</span>
   <span class="material-symbols-rounded" style="font-size:18px;color:var(--text-3)">schedule</span>
 </button>
 
@@ -85,7 +89,7 @@
         {#if is24}
           {String(selHour).padStart(2, '0')}:{String(selMinute).padStart(2, '0')}
         {:else}
-          {selHour}:{String(selMinute).padStart(2, '0')} {selAmPm}
+          {selHour}:{String(selMinute).padStart(2, '0')} {selAmPm === 'AM' ? _ampmLabels.AM : _ampmLabels.PM}
         {/if}
       </div>
 
@@ -115,8 +119,8 @@
           <div class="tp-col tp-col-ampm">
             <div class="tp-col-label">&nbsp;</div>
             <div class="tp-ampm">
-              <button class="tp-cell tp-cell-ampm" class:tp-sel={selAmPm === 'AM'} on:click={() => selAmPm = 'AM'}>AM</button>
-              <button class="tp-cell tp-cell-ampm" class:tp-sel={selAmPm === 'PM'} on:click={() => selAmPm = 'PM'}>PM</button>
+              <button class="tp-cell tp-cell-ampm" class:tp-sel={selAmPm === 'AM'} on:click={() => selAmPm = 'AM'}>{$_('ui_misc.time_picker.am')}</button>
+              <button class="tp-cell tp-cell-ampm" class:tp-sel={selAmPm === 'PM'} on:click={() => selAmPm = 'PM'}>{$_('ui_misc.time_picker.pm')}</button>
             </div>
           </div>
         {/if}

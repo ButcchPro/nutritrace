@@ -6,6 +6,21 @@ import { rankOFFResults } from './off-rank.js';
 import { offProductName } from './off-name.js';
 import { asSoldNutriments } from './off-nutrition-sets.js';
 
+// Client-authored API errors shown in toasts are translated at call time.
+// Raw server/provider payloads (e.error, status_verbose) are passed through
+// untouched; English fallbacks cover a missing dictionary.
+async function _say(key, fallback, values) {
+  try {
+    const { get } = await import('svelte/store');
+    const { _ } = await import('svelte-i18n');
+    const t = get(_);
+    const value = t(key, values != null ? { values } : undefined);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // In native mode, call external APIs directly (no CORS in WebView).
 // In web mode, go through the server proxy to avoid CORS.
 //
@@ -383,7 +398,7 @@ const API = {
 
   async contributeToOFF(food, settings) {
     const { name, barcode, brand, portion, unit, nutrition, imgUrl } = food;
-    if (!name || !barcode) throw new Error("Name and barcode required");
+    if (!name || !barcode) throw new Error(await _say('ui_js.api.name_barcode_required', 'Name and barcode required'));
     // Air-gap honor: if the server has OFF_LOCAL_ONLY set, the admin
     // explicitly opted into never calling out to OFF — refuse the upload
     // instead of silently slipping through to the public API. (The lookup
@@ -393,10 +408,14 @@ const API = {
       const { get } = await import('svelte/store');
       const { envLocks } = await import('../stores/settings.js');
       if (get(envLocks)?.off_local_only) {
-        throw new Error('OFF contributions are disabled on this server (air-gap mode).');
+        const err = new Error(await _say('ui_js.api.off_disabled_airgap', 'OFF contributions are disabled on this server (air-gap mode).'));
+        // Stable marker so the catch below doesn't depend on message text
+        // (the message itself is localized).
+        err.code = 'OFF_CONTRIBUTIONS_DISABLED';
+        throw err;
       }
     } catch (e) {
-      if (e.message?.startsWith('OFF contributions are disabled')) throw e;
+      if (e?.code === 'OFF_CONTRIBUTIONS_DISABLED') throw e;
       // Store/import lookup failed for some unrelated reason — don't block
       // the upload over an envLocks fetch glitch.
     }
@@ -444,7 +463,7 @@ const API = {
     }
     const res = await fetch("https://world.openfoodfacts.org/cgi/product_jqm2.pl?" + params);
     const json = await res.json();
-    if (json.status !== 1) throw new Error(json.status_verbose || "Upload failed");
+    if (json.status !== 1) throw new Error(json.status_verbose || await _say('ui_js.api.upload_failed', 'Upload failed'));
 
     // Best-effort image upload as a separate multipart POST. Failure here
     // doesn't roll back the data upload — the product record is already
@@ -924,7 +943,7 @@ const _NtApiHttp = {
       cache: 'no-store',
       body: isUpload ? body : body != null ? JSON.stringify(body) : undefined,
     });
-    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || `API error ${res.status}`); }
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || await _say('ui_js.api.api_error', `API error ${res.status}`, { status: res.status })); }
     return res.json();
   },
 

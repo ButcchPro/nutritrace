@@ -20,9 +20,10 @@
     const hrs = f.end_at ? ((new Date(f.end_at) - new Date(f.start_at)) / 3600000).toFixed(1) : '?';
     const day = new Date(f.start_at).toLocaleDateString();
     const ok = await confirmDialog({
-      title: 'Remove this fast?',
-      message: `${hrs}h fast on ${day} will be deleted from your history. This can't be undone.`,
-      confirmText: 'Remove',
+      title: $_('ui_diary_widgets.fasting_insights.remove_confirm_title'),
+      message: $_('ui_diary_widgets.fasting_insights.remove_confirm_message', { values: { hours: hrs, day } }),
+      confirmText: $_('ui_diary_widgets.common.remove'),
+      cancelText: $_('common.cancel'),
       dangerous: true,
     });
     if (!ok) return;
@@ -109,14 +110,14 @@
       </div>
     {/each}
   </div>
-  <div class="fi-chart-caption">Last 14 days · {_stats.count} fast{_stats.count === 1 ? '' : 's'} logged</div>
+  <div class="fi-chart-caption">{$_('ui_diary_widgets.fasting_insights.caption', { values: { count: _stats.count } })}</div>
 
   {#if $fastHistory && $fastHistory.length > 0}
     <button class="fi-history-toggle" type="button"
       on:click={() => _showHistory = !_showHistory}
       aria-expanded={_showHistory}>
       <span class="material-symbols-rounded" class:rot={_showHistory}>expand_more</span>
-      {_showHistory ? 'Hide' : 'Show'} Recent Fasts
+      {_showHistory ? $_('ui_diary_widgets.fasting_insights.hide_recent') : $_('ui_diary_widgets.fasting_insights.show_recent')}
     </button>
     {#if _showHistory}
       <div class="fi-history" transition:slide={{ duration: 180 }}>
@@ -127,11 +128,11 @@
               <span class="fi-history-day">{_fmtDayLabel(f.start_at)}</span>
               <span class="fi-history-dur">{_fmtDuration(f.start_at, f.end_at)}</span>
               <span class="fi-history-goal" class:met={goalMet}>
-                Goal {f.goal_hours}h{goalMet ? ' ✓' : ''}
+                {$_('ui_diary_widgets.fasting_insights.goal_hours', { values: { hours: f.goal_hours } })}{goalMet ? ' ✓' : ''}
               </span>
             </div>
             <button class="btn-icon fi-history-del" on:click={() => _removeFast(f)}
-              aria-label="Remove this fast" title="Remove this fast">
+              aria-label={$_('ui_diary_widgets.fasting_insights.remove_label')} title={$_('ui_diary_widgets.fasting_insights.remove_label')}>
               <span class="material-symbols-rounded">close</span>
             </button>
           </div>

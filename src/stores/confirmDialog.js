@@ -1,4 +1,15 @@
-import { writable } from 'svelte/store';
+import { writable, get } from 'svelte/store';
+import { _ } from 'svelte-i18n';
+
+/** Look up translated copy at call time; the English source is the fallback. */
+function _say(key, fallback) {
+  try {
+    const value = get(_)(key);
+    return value && value !== key ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 /** Global confirm-dialog store.
  *
@@ -13,10 +24,10 @@ import { writable } from 'svelte/store';
 export const confirmRequest = writable(null);
 
 export function confirmDialog({
-  title = 'Are you sure?',
+  title = _say('ui_js2.confirm.title', 'Are you sure?'),
   message = '',
-  confirmText = 'OK',
-  cancelText = 'Cancel',
+  confirmText = _say('ui_leftovers.dialog.ok', 'OK'),
+  cancelText = _say('common.cancel', 'Cancel'),
   dangerous = false,
 } = {}) {
   return new Promise(resolve => {
