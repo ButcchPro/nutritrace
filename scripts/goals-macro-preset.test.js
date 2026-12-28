@@ -18,6 +18,15 @@ test('macro presets calculate gram targets using the correct calorie densities',
   assert.match(presetBlock, /const fG = Math\.round\(kcal \* preset\.f \/ 100 \/ 9\)/);
 });
 
+test('Goals shows today’s macro intake against the macro goals', () => {
+  assert.match(goalsSrc, /goals-macro-today/);
+  assert.match(goalsSrc, /todayTotals\.proteins \|\| 0/);
+  assert.match(goalsSrc, /todayTotals\.carbohydrates \|\| 0/);
+  assert.match(goalsSrc, /todayTotals\.fat \|\| 0/);
+  assert.match(goalsSrc, /_fmtProgress\(item\.cur, item\.goal, 'g'\)/);
+  assert.match(goalsSrc, /ui_goals_stats\.goals\.today/);
+});
+
 for (const [macro, target] of [
   ['proteins', 'pG'],
   ['carbohydrates', 'cG'],

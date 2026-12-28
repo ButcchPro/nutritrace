@@ -3175,6 +3175,7 @@
       "adaptive_days": "{available} / {required} {required, plural, one {day} other {days}}",
       "reset_all": "Reset all",
       "macros": "Macros",
+      "today": "Today",
       "preset_balanced": "Balanced",
       "preset_keto": "Keto",
       "preset_high_protein": "High-Protein",

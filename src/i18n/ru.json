@@ -3175,6 +3175,7 @@
       "adaptive_days": "{available} / {required} {required, plural, one {день} few {дня} many {дней} other {дня}}",
       "reset_all": "Сбросить все",
       "macros": "БЖУ",
+      "today": "Сегодня",
       "preset_balanced": "Сбалансированный",
       "preset_keto": "Кето",
       "preset_high_protein": "Высокобелковый",

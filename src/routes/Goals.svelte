@@ -608,6 +608,22 @@
          }
        : { p: 0, c: 0, f: 0 };
 
+  // Today's actual intake against the macro gram targets above. The top
+  // cells answer "what are my targets / what split?"; this strip answers
+  // "how much of the target have I eaten today?".
+  $: _macroToday = [
+    { id: 'proteins',      cur: todayTotals.proteins || 0,      goal: _proteinGoalG },
+    { id: 'carbohydrates', cur: todayTotals.carbohydrates || 0, goal: _carbsGoalG },
+    { id: 'fat',           cur: todayTotals.fat || 0,           goal: _fatGoalG },
+  ].map(row => {
+    const goal = row.goal;
+    return {
+      ...row,
+      pct: goal > 0 ? Math.min(100, Math.round(row.cur / goal * 100)) : 0,
+      over: goal != null && row.cur > goal,
+    };
+  });
+
   $: _goalWarnings = (() => {
     const out = [];
     const kcal = _effectiveCalGoal;
@@ -895,6 +911,25 @@
             <span class="gm-val">{_fatGoalG ?? '—'}<span class="gm-u">g</span></span>
             <span class="gm-pct">{_macroPct.f}%</span>
           </button>
+        </div>
+        <div class="goals-macro-today">
+          <div class="gmt-head">{$_('ui_goals_stats.goals.today')}</div>
+          <div class="gmt-grid">
+            {#each _macroToday as item (item.id)}
+              <div class="gmt-cell gmt-{item.id}">
+                <span class="gmt-lbl">{$_(`nutriments.${item.id}`)}</span>
+                {#if item.goal != null}
+                  <span class="gmt-val">{_fmtProgress(item.cur, item.goal, 'g')}</span>
+                  <div class="goal-progress-bar gmt-bar">
+                    <div class="goal-progress-fill" class:over={item.over} style="width:{item.pct}%"></div>
+                  </div>
+                {:else}
+                  <span class="gmt-val">{Math.round(item.cur * 10) / 10} g</span>
+                  <span class="gmt-none">{$_('goals_page.row.no_goal')}</span>
+                {/if}
+              </div>
+            {/each}
+          </div>
         </div>
         <div class="goals-macro-presets">
           <button class="chip" class:chip-active={_currentPreset === 'balanced'} on:click={() => applyMacroPreset('balanced')}>{$_('ui_goals_stats.goals.preset_chip_balanced')}</button>
@@ -1842,6 +1877,26 @@
   .gm-val { font-size: 20px; font-weight: 700; color: var(--text-1); font-variant-numeric: tabular-nums; line-height: 1.1; }
   .gm-u   { font-size: 12px; font-weight: 500; color: var(--text-3); margin-left: 1px; }
   .gm-pct { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .goals-macro-today { margin: 0 0 10px; }
+  .gmt-head {
+    font-size: 11px; color: var(--text-3); text-transform: uppercase;
+    letter-spacing: 0.05em; font-weight: 600; margin-bottom: 6px;
+  }
+  .gmt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .gmt-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .gmt-lbl {
+    font-size: 11px; color: var(--text-3); font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .gmt-proteins .gmt-lbl { color: var(--macro-protein); }
+  .gmt-carbohydrates .gmt-lbl { color: var(--macro-carbs); }
+  .gmt-fat .gmt-lbl { color: var(--macro-fat); }
+  .gmt-val {
+    font-size: 11px; font-weight: 600; color: var(--text-1);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .gmt-bar { width: 100%; max-width: none; margin-top: 1px; }
+  .gmt-none { font-size: 11px; color: var(--text-3); }
   .goals-macro-presets {
     display: flex; flex-wrap: wrap; gap: 6px;
   }
