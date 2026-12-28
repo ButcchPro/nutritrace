@@ -771,6 +771,7 @@ const USDA = {
       // 'Experimental' (research; tiny). Null for old imports that lack it.
       dataType:  item.dataType || null,
       _source:   'usda',
+      _fdcId:    item.fdcId || null,
     };
   },
 
@@ -847,7 +848,26 @@ const USDA = {
       console.error('[USDA] Barcode lookup failed:', e);
       return null;
     }
-  }
+  },
+
+  // Load one product by its FoodData Central id. Search results can be
+  // partial; the detail endpoint returns the full nutrient list. Used by
+  // Trace to log a candidate pinned by fdc_id and by meal replacement.
+  async getByFdcId(fdcId, apiKey) {
+    if (!apiKey || !fdcId) return null;
+    try {
+      const url = _USDA_BASE + '/foods/' + encodeURIComponent(String(fdcId)) + '?api_key=' + encodeURIComponent(apiKey);
+      const res = await _extFetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!data || !data.fdcId) return null;
+      const ss = (data.servingSize && !isNaN(data.servingSize)) ? data.servingSize : 100;
+      return this._mapProduct(data, ss);
+    } catch (e) {
+      console.error('[USDA] Detail lookup failed:', e);
+      return null;
+    }
+  },
 };
 
 // ── NutriTrace Server API ──────────────────────────────────────────────────
