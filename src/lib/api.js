@@ -161,6 +161,10 @@ const _OFF_NUTRIENTS = [
   ['trans-fat', 'trans-fat'],
   ['polyunsaturated-fat', 'polyunsaturated-fat'],
   ['monounsaturated-fat', 'monounsaturated-fat'],
+  // OFF lists long-chain omega-3 fatty acids separately in grams. NutriTrace
+  // stores only their sum, in mg, so both entries target the same id.
+  ['epa-dha', 'eicosapentaenoic-acid', 1000],
+  ['epa-dha', 'docosahexaenoic-acid', 1000],
   ['carbohydrates', 'carbohydrates'],
   ['sugars', 'sugars'],
   ['added-sugars', 'added-sugars'],
@@ -569,7 +573,7 @@ const API = {
     const present = new Set();
     if (has('energy-kcal') || has('energy')) present.add('calories');
     for (const [id, key, mult] of _OFF_NUTRIENTS) {
-      nutrition[id] = g(key, mult);
+      nutrition[id] = (nutrition[id] || 0) + g(key, mult);
       if (has(key)) present.add(id);
     }
     // Salt and sodium are one datum; deriveSodiumSalt fills either from the other.
@@ -592,7 +596,7 @@ const API = {
       pNutrition.calories = Math.round(pKcal * 10) / 10;
       if (pHas('energy-kcal') || pHas('energy')) pPresent.add('calories');
       for (const [id, key, mult] of _OFF_NUTRIENTS) {
-        pNutrition[id] = pg(key, mult);
+        pNutrition[id] = (pNutrition[id] || 0) + pg(key, mult);
         if (pHas(key)) pPresent.add(id);
       }
       if (pPresent.has('salt') || pPresent.has('sodium')) { pPresent.add('salt'); pPresent.add('sodium'); }
@@ -677,7 +681,9 @@ function _rankUSDAResults(items) {
   });
 }
 
-// USDA FoodData Central nutrient ID → our nutrition object key
+// USDA FoodData Central nutrient ID → our nutrition object key, or
+// { key, scale } when the source unit must be converted or two source ids
+// must accumulate into one NutriTrace field.
 const _USDA_NUTRIENT_MAP = {
   1008: 'calories',        // Energy kcal
   1062: 'kilojoules',      // Energy kJ
@@ -687,6 +693,8 @@ const _USDA_NUTRIENT_MAP = {
   1257: 'trans-fat',
   1292: 'monounsaturated-fat',
   1293: 'polyunsaturated-fat',
+  1278: { key: 'epa-dha', scale: 1000 }, // PUFA 20:5 n-3 (EPA), g → mg
+  1272: { key: 'epa-dha', scale: 1000 }, // PUFA 22:6 n-3 (DHA), g → mg
   1005: 'carbohydrates',
   2000: 'sugars',
   1235: 'added-sugars',
@@ -722,11 +730,13 @@ const USDA = {
     for (const fn of (item.foodNutrients || [])) {
       // Search API returns nutrientId directly; detail API nests it under fn.nutrient.id
       const nid = fn.nutrientId || (fn.nutrient && fn.nutrient.id);
-      const key = _USDA_NUTRIENT_MAP[nid];
+      const mapped = _USDA_NUTRIENT_MAP[nid];
+      const key = typeof mapped === 'string' ? mapped : mapped?.key;
+      const scale = typeof mapped === 'object' && mapped ? (mapped.scale || 1) : 1;
       // Search API uses fn.value; Foundation/SR Legacy detail API uses fn.amount
       const raw = fn.value != null ? fn.value : fn.amount;
       if (key && raw != null) {
-        nutrition[key] = Math.round(raw * factor * 10000) / 10000;
+        nutrition[key] = Math.round(((nutrition[key] || 0) + Number(raw) * factor * scale) * 10000) / 10000;
       }
     }
 

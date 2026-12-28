@@ -30,6 +30,9 @@ const NUTRIMENTS = [
   { id: 'added-sugars',  label: 'Added Sugars',  unit: 'g',    category: 'macro',   default: true,  bold: false, dv: 50,   subOf: 'sugars' },
   // Protein
   { id: 'proteins',      label: 'Protein',       unit: 'g',    category: 'macro',   default: true,  bold: true,  dv: 50 },
+  // Long-chain omega-3: the sum of EPA and DHA only (not ALA and not total
+  // polyunsaturated fat). Stored in mg; sources publish both fatty acids in g.
+  { id: 'epa-dha',       label: 'Omega-3 (EPA+DHA)', unit: 'mg', category: 'macro', default: true,  bold: false, dv: null },
   // Vitamins & Minerals (Nutrition Facts order)
   { id: 'vitamin-d',     label: 'Vitamin D',     unit: 'mcg',  category: 'vitamin', default: true,  bold: false, dv: 20 },
   { id: 'calcium',       label: 'Calcium',       unit: 'mg',   category: 'mineral', default: true,  bold: false, dv: 1300 },
