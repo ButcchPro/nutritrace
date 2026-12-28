@@ -2,6 +2,7 @@
   import AttachImageButton from './AttachImageButton.svelte';
   import { closeOnBack } from '../../lib/back-stack.js';
   import { offNutritionStatus, needsFullLookup } from '../../lib/off-nutrition.js';
+  import { missingOmegaFields } from '../../lib/omega-card.js';
   import { onMount, onDestroy, tick } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -794,6 +795,14 @@
             if (!knownIds.has(k)) continue;
             const n = Number(v);
             if (Number.isFinite(n) && n >= 0) clean[k] = Math.round(n * 10) / 10;
+          }
+          const missingOmega = missingOmegaFields({ name, brand, notes, nutrition: clean });
+          if (missingOmega.length) {
+            return {
+              error: `The product text mentions omega-3 fatty acids, but nutrition is missing ${missingOmega.join(', ')}. `
+                + 'Include the combined EPA+DHA amount in nutrition["epa-dha"] in mg (sum EPA and DHA when listed separately) '
+                + 'and ALA in nutrition["ala"] in mg. Never put these amounts only in the name or notes.',
+            };
           }
           const payload = { name, brand, portion, unit, nutrition: clean, notes };
           _pendingFoodProposal = payload;
@@ -1670,6 +1679,7 @@ NUTRITION COVERAGE — populate the full profile:
 - The nutrition object is keyed by NutriTrace nutriment IDs. The complete list of supported keys is: ${NUTRIMENT_ID_LIST}.
 - epa-dha is the combined EPA+DHA amount in **mg**, not grams.
 - ala is ALA (alpha-linolenic acid) in **mg**, not grams.
+- For fish-oil or omega-3 supplements, put the combined EPA+DHA amount in epa-dha and ALA in ala (both mg) from the Supplement Facts. Never leave these amounts only in the product name or notes.
 - You are EXPECTED to estimate every key the food contains in a non-trivial amount, not just the four headline macros. A typical entry should include fiber, sugars, sodium, saturated-fat, and cholesterol whenever the food has them; common foods should also carry calcium, iron, potassium, and any prominent vitamins.
 - The honesty rule still applies — every value must be a real estimate grounded in the food's typical profile, scaled to the portion. Don't fabricate to look thorough. But DO take the time to think through what's actually in the food rather than stopping at calories/protein/carbs/fat.
 - Omit a key only when the value would genuinely round to ~0 (e.g. cholesterol in a salad) or you have no reasonable basis to estimate it.`
