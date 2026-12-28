@@ -2,7 +2,8 @@
 
 Date: 2026-12-28
 
-Status: implemented and deployed (machine version 9).
+Status: implemented; initial build deployed as machine version 9. A same-day
+follow-up (below) was deployed as machine version 10.
 
 ## Problem
 
@@ -90,9 +91,19 @@ stored visibility list is present.
   records presence; the prepared-values path also sums them.
 - Focused tests and the Vite build run before committing/deploying.
 
+## Follow-up (2026-12-28): ALA
+
+The user then asked to count plant omega-3 as well. A second built-in nutrient
+`ala` ("Omega-3 ALA", mg, `default: true`) was added. USDA maps the
+ALA-specific nutrient 1404, falling back to generic 18:3 (1270) only when the
+specific row is absent; Open Food Facts uses `alpha-linolenic-acid`. The
+existing five catalog foods and today's items were backfilled from USDA SR
+Legacy and FNDDS data. An ALA minimum goal of 1600 mg/day (NIH ODS adequate
+intake for adult men) was added. The combined EPA+DHA goal remains unchanged.
+
 ## Non-goals
 
-- ALA, total omega-3 or omega-6.
+- ALA, total omega-3 or omega-6 in the initial EPA+DHA release (ALA was added in the follow-up above).
 - Separate EPA and DHA fields or separate goals.
 - Changing the existing polyunsaturated fat field.
 - Backfilling existing catalog foods.
