@@ -2,6 +2,8 @@
 
 Date: 2026-12-28
 
+Status: implemented and deployed (machine version 9).
+
 ## Problem
 
 NutriTrace has no omega-3 nutrient, so EPA and DHA from USDA and Open Food

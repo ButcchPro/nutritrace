@@ -1,6 +1,8 @@
 # Omega-3 (EPA+DHA) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+Status: complete (2026-12-28); deployed as machine version 9.
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Track combined EPA+DHA as one built-in milligram nutrient, import it from USDA and Open Food Facts, and set one 500 mg daily minimum goal.
 
@@ -18,7 +20,7 @@
 - Modify: `src/lib/notifications.js`
 - Create: `scripts/omega3-epa-dha.test.js`
 
-- [ ] **Step 1: Write failing tests for the field definition and editor text**
+- [x] **Step 1: Write failing tests for the field definition and editor text**
 
 Create `scripts/omega3-epa-dha.test.js` with these tests:
 
@@ -52,13 +54,13 @@ test('the editor shows the field, scans it in mg and scales it like other nutrie
 });
 ```
 
-- [ ] **Step 2: Run the test to see it fail**
+- [x] **Step 2: Run the test to see it fail**
 
 Run: `node --test scripts/omega3-epa-dha.test.js`
 
 Expected: FAIL — no `epa-dha` in `NUTRIMENTS`; Food Editor lacks the initial field and prompt line.
 
-- [ ] **Step 3: Add the nutrient definition**
+- [x] **Step 3: Add the nutrient definition**
 
 In `src/lib/nutrition.js`, after the `proteins` row and before the vitamin rows, add:
 
@@ -68,7 +70,7 @@ In `src/lib/nutrition.js`, after the `proteins` row and before the vitamin rows,
   { id: 'epa-dha',       label: 'Omega-3 (EPA+DHA)', unit: 'mg', category: 'macro', default: true,  bold: false, dv: null },
 ```
 
-- [ ] **Step 4: Add Food Editor and notification support**
+- [x] **Step 4: Add Food Editor and notification support**
 
 In `src/routes/FoodEditor.svelte`, add `'epa-dha': ''` to the initial `food` object beside `proteins`, and add this line to `_buildLabelMessages` after the proteins line:
 
@@ -88,7 +90,7 @@ and add to `GOAL_UNITS`:
   'epa-dha': 'mg',
 ```
 
-- [ ] **Step 5: Run the tests and verify the definition**
+- [x] **Step 5: Run the tests and verify the definition**
 
 Run: `node --test scripts/omega3-epa-dha.test.js`
 
@@ -104,7 +106,7 @@ Expected: all existing focused tests still pass.
 - Modify: `src/lib/api.js`
 - Modify: `scripts/omega3-epa-dha.test.js`
 
-- [ ] **Step 1: Add failing mapper tests**
+- [x] **Step 1: Add failing mapper tests**
 
 Append to `scripts/omega3-epa-dha.test.js`:
 
@@ -184,13 +186,13 @@ test('OFF prepared values also accumulate EPA and DHA', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to see them fail**
+- [x] **Step 2: Run the tests to see them fail**
 
 Run: `node --test scripts/omega3-epa-dha.test.js`
 
 Expected: the three mapping tests fail because the source tables do not contain EPA/DHA and the loops overwrite duplicate target ids.
 
-- [ ] **Step 3: Add the Open Food Facts mapping and accumulation**
+- [x] **Step 3: Add the Open Food Facts mapping and accumulation**
 
 In `_OFF_NUTRIENTS` add:
 
@@ -211,7 +213,7 @@ In both the as-sold loop and the prepared-values loop, replace the assignment wi
         if (pHas(key)) pPresent.add(id);
 ```
 
-- [ ] **Step 4: Add the USDA mapping with unit conversion**
+- [x] **Step 4: Add the USDA mapping with unit conversion**
 
 In `_USDA_NUTRIENT_MAP`, add:
 
@@ -232,7 +234,7 @@ In `_mapProduct`, replace the per-nutrient assignment with table lookup plus acc
       }
 ```
 
-- [ ] **Step 5: Run the focused tests and build**
+- [x] **Step 5: Run the focused tests and build**
 
 Run: `node --test scripts/omega3-epa-dha.test.js scripts/off-nutrition-sets.test.js scripts/off-refresh.test.js scripts/off-prepared.test.js`
 
@@ -248,20 +250,20 @@ Expected: Vite build completes and writes `dist/`.
 - No repo files.
 - Modify remote `/data/db/nutritrace.db` after an online backup.
 
-- [ ] **Step 1: Commit the implementation**
+- [x] **Step 1: Commit the implementation**
 
 ```bash
 git add src/lib/nutrition.js src/routes/FoodEditor.svelte src/lib/notifications.js src/lib/api.js scripts/omega3-epa-dha.test.js docs/superpowers/specs/2026-12-28-omega-3-epa-dha-design.md docs/superpowers/plans/2026-12-28-omega-3-epa-dha-plan.md
 git -c user.name='Andrey Obushev' -c user.email='andrey.obushev@gmail.com' commit -m 'feat: add combined Omega-3 (EPA+DHA) nutrient'
 ```
 
-- [ ] **Step 2: Deploy and verify the web build**
+- [x] **Step 2: Deploy and verify the web build**
 
 Run: `flyctl deploy --remote-only --app nutritrace`
 
 Then fetch `https://nutritrace.fly.dev/`, locate the current JS bundle, and verify it contains `Omega-3 (EPA+DHA)`, `eicosapentaenoic-acid` and `docosahexaenoic-acid`.
 
-- [ ] **Step 3: Back up the profile database and add the goal**
+- [x] **Step 3: Back up the profile database and add the goal**
 
 Use the existing Fly SSH + `better-sqlite3` pattern. First `VACUUM INTO` a backup such as `/data/db/nutritrace-before-omega-3.db`. Then update only the user's:
 
@@ -271,6 +273,6 @@ Use the existing Fly SSH + `better-sqlite3` pattern. First `VACUUM INTO` a backu
 
 Set `updated_at` on both changed rows.
 
-- [ ] **Step 4: Verify in the database**
+- [x] **Step 4: Verify in the database**
 
 Read back the goal, the visible list and confirm `epa-dha` appears once. Do not print any API keys or other secrets.
