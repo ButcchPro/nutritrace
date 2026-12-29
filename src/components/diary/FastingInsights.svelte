@@ -83,7 +83,7 @@
 
 <div class="fasting-insights card">
   <div class="fi-header">
-    <span class="material-symbols-rounded fi-icon">restaurant</span>
+    <span class="material-symbols-rounded fi-icon">timer</span>
     <div class="fi-title">{$_('fasting_insights.title')}</div>
   </div>
 

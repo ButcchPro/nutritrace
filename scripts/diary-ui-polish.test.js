@@ -43,6 +43,13 @@ test('fasting idle card uses one scrollable chip row, a full-width start button 
   assert.doesNotMatch(insights, /#8b5cf6/i);
 });
 
+test('fasting widgets use a stopwatch icon instead of a restaurant icon', () => {
+  assert.match(fasting, /class="material-symbols-rounded fast-icon">timer<\/span>/);
+  assert.match(insights, /class="material-symbols-rounded fi-icon">timer<\/span>/);
+  assert.doesNotMatch(fasting, />restaurant<\/span>/);
+  assert.doesNotMatch(insights, />restaurant<\/span>/);
+});
+
 test('short unit symbols exist in both source locales', () => {
   for (const key of ['g', 'kg', 'ml', 'l', 'fl_oz', 'gal', 'kcal', 'kj', 'h', 'min', 'd']) {
     assert.equal(typeof en.unit_symbols[key], 'string', `en.unit_symbols.${key}`);

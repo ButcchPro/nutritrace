@@ -234,7 +234,7 @@
     <!-- Idle state -->
     <div class="fast-idle">
       <div class="fast-idle-head">
-        <span class="material-symbols-rounded fast-icon">restaurant</span>
+        <span class="material-symbols-rounded fast-icon">timer</span>
         <div class="fast-idle-main">
           <div class="fast-idle-title">{$_('fasting.start_fasting')}</div>
           {#if _lastFast}
