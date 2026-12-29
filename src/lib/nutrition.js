@@ -200,11 +200,30 @@ const Nutrition = {
     const protKcal = (nutrition.proteins || 0) * 4;
     const total = fatKcal + carbKcal + protKcal;
     if (total === 0) return { fat: 0, carbs: 0, protein: 0 };
-    return {
-      fat: Math.round((fatKcal / total) * 100),
-      carbs: Math.round((carbKcal / total) * 100),
-      protein: Math.round((protKcal / total) * 100)
+    // Largest-remainder rounding: every visual percentage in the app uses
+    // this helper, and the rounded values always add up to exactly 100.
+    const raw = {
+      fat: (fatKcal / total) * 100,
+      carbs: (carbKcal / total) * 100,
+      protein: (protKcal / total) * 100
     };
+    const out = {
+      fat: Math.floor(raw.fat),
+      carbs: Math.floor(raw.carbs),
+      protein: Math.floor(raw.protein)
+    };
+    let leftover = 100 - out.fat - out.carbs - out.protein;
+    const remainders = [
+      ['fat', raw.fat - out.fat],
+      ['carbs', raw.carbs - out.carbs],
+      ['protein', raw.protein - out.protein],
+    ].sort((a, b) => b[1] - a[1]);
+    for (const [key] of remainders) {
+      if (leftover <= 0) break;
+      out[key]++;
+      leftover--;
+    }
+    return out;
   },
 
   kcalToKj(kcal) { return (parseFloat(kcal) || 0) * 4.184; },

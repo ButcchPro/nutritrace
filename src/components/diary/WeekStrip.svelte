@@ -16,7 +16,7 @@
    * slot — component itself doesn't gate on viewport size (parent does).
    */
   import { onMount } from 'svelte';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
   import { fade } from 'svelte/transition';
   import { portal } from '../../lib/portal.js';
   import { NtApi } from '../../lib/api.js';
@@ -368,16 +368,16 @@
     transition:fade|local={{ duration: $disableAnimations ? 0 : 120 }}>
     <span class="ws-pop-date">{_formatIsoForUser(day.iso, $dateFormat)}</span>
     <span class="ws-pop-kcal">
-      <span class="ws-pop-num">{day.stats.kcal.toLocaleString()}</span>
-      <span class="ws-pop-unit">kcal</span>
+      <span class="ws-pop-num">{day.stats.kcal.toLocaleString($locale || undefined)}</span>
+      <span class="ws-pop-unit">{$_('unit_symbols.kcal')}</span>
     </span>
     <span class="ws-pop-macros">
-      <span class="ws-pop-macro p">{day.stats.protein}g {$_('ui_diary_widgets.week_strip.macro_protein')}</span>
-      <span class="ws-pop-macro c">{day.stats.carbs}g {$_('ui_diary_widgets.week_strip.macro_carbs')}</span>
-      <span class="ws-pop-macro f">{day.stats.fat}g {$_('ui_diary_widgets.week_strip.macro_fat')}</span>
+      <span class="ws-pop-macro p">{day.stats.protein} {$_('unit_symbols.g')} {$_('ui_diary_widgets.week_strip.macro_protein')}</span>
+      <span class="ws-pop-macro c">{day.stats.carbs} {$_('unit_symbols.g')} {$_('ui_diary_widgets.week_strip.macro_carbs')}</span>
+      <span class="ws-pop-macro f">{day.stats.fat} {$_('unit_symbols.g')} {$_('ui_diary_widgets.week_strip.macro_fat')}</span>
     </span>
     {#if day.stats.water_ml > 0}
-      <span class="ws-pop-water">💧 {(day.stats.water_ml / 1000).toFixed(2)} L</span>
+      <span class="ws-pop-water">💧 {(day.stats.water_ml / 1000).toLocaleString($locale || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {$_('unit_symbols.l')}</span>
     {/if}
     <span class="ws-pop-items">{$_('ui_diary_widgets.week_strip.items_logged', { values: { count: day.stats.item_count } })}</span>
   </button>

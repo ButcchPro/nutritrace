@@ -54,24 +54,13 @@
   $: carbsOffset   = arc(fatKcal, total);
   $: proteinOffset = arc(fatKcal + carbsKcal, total);
 
-  // Macro percentages of total macro calories. Largest-remainder rounding
-  // so the three values sum to exactly 100 even when individual rounds
-  // would drift to 99 or 101. Falls back to all-zero when no macros are
-  // logged yet.
-  $: macroPcts = (() => {
-    if (total <= 0) return { fat: 0, carbs: 0, protein: 0 };
-    const raw = { fat: fatKcal / total * 100, carbs: carbsKcal / total * 100, protein: proteinKcal / total * 100 };
-    const floored = { fat: Math.floor(raw.fat), carbs: Math.floor(raw.carbs), protein: Math.floor(raw.protein) };
-    let leftover = 100 - floored.fat - floored.carbs - floored.protein;
-    const remainders = [
-      ['fat',     raw.fat     - floored.fat],
-      ['carbs',   raw.carbs   - floored.carbs],
-      ['protein', raw.protein - floored.protein],
-    ].sort((a, b) => b[1] - a[1]);
-    const out = { ...floored };
-    for (const [k] of remainders) { if (leftover <= 0) break; out[k]++; leftover--; }
-    return out;
-  })();
+  // Same largest-remainder helper as the meal bars and the bottom summary,
+  // so every displayed macro split is consistent and sums to 100.
+  $: macroPcts = Nutrition.macroPercents({
+    fat: $aFat,
+    carbohydrates: $aCarbs,
+    proteins: $aProtein
+  });
 
   // Rotation so segments appear in order: fat -> carbs -> protein
   $: fatRotate     = -90;
@@ -152,7 +141,7 @@
   <!-- Centre text -->
   <div class="ring-center">
     <span class="ring-cals">{_displayCals.value.toLocaleString()}</span>
-    <span class="ring-unit">{_displayCals.unit}</span>
+    <span class="ring-unit">{$energyUnit === 'kJ' ? $_('unit_symbols.kj') : $_('unit_symbols.kcal')}</span>
     {#if caloriesGoal}
       <span class="ring-goal">{$_('ui_diary.ring.of_goal', { values: { goal: _displayGoal.value.toLocaleString() } })}</span>
     {/if}

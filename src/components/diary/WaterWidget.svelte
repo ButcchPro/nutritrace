@@ -12,7 +12,7 @@
    * Rendered only inside .diary-right-col which is ≥1280px only.
    */
   import { slide } from 'svelte/transition';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
   import { decimalInput, parseDecimal } from '../../lib/decimal-input.js';
 
   export let logs         = [];
@@ -40,17 +40,23 @@
   $: if (totalMl > _lastTotal) { _pulseKey++; }
   $: _lastTotal = totalMl;
 
+  function _unitSymbol() {
+    if (unit === 'oz') return $_('unit_symbols.fl_oz');
+    if (unit === 'L')  return $_('unit_symbols.l');
+    if (unit === 'G')  return $_('unit_symbols.gal');
+    return $_('unit_symbols.ml');
+  }
+  function _fmtNumber(value, opts = {}) {
+    return Number(value).toLocaleString($locale || undefined, opts);
+  }
   function formatMl(ml) {
-    if (unit === 'oz') return `${(ml / 29.5735).toFixed(0)} fl oz`;
-    if (unit === 'L')  return `${(ml / 1000).toFixed(2)} L`;
-    if (unit === 'G')  return `${(ml / 3785.41).toFixed(3)} G`;
-    return `${ml} ml`;
+    if (unit === 'oz') return `${_fmtNumber(ml / 29.5735, { maximumFractionDigits: 0 })} ${_unitSymbol()}`;
+    if (unit === 'L')  return `${_fmtNumber(ml / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${_unitSymbol()}`;
+    if (unit === 'G')  return `${_fmtNumber(ml / 3785.41, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} ${_unitSymbol()}`;
+    return `${_fmtNumber(ml, { maximumFractionDigits: 0 })} ${_unitSymbol()}`;
   }
   function displayContainer(cont) {
-    if (unit === 'oz') return `+${(cont.volumeMl / 29.5735).toFixed(0)} fl oz`;
-    if (unit === 'L')  return `+${(cont.volumeMl / 1000).toFixed(2)} L`;
-    if (unit === 'G')  return `+${(cont.volumeMl / 3785.41).toFixed(3)} G`;
-    return `+${cont.volumeMl} ml`;
+    return `+${formatMl(cont.volumeMl)}`;
   }
   function displayLogAmount(amount) {
     return formatMl(amount);
@@ -118,7 +124,7 @@
         type="text"
         inputmode="decimal"
         use:decimalInput
-        placeholder={unit === 'ml' ? 'ml' : unit === 'oz' ? 'fl oz' : unit}
+        placeholder={_unitSymbol()}
         class="input ww-custom-input"
       />
       <button class="ww-custom-save btn btn-primary" on:click={commitCustom}>{$_('diary.water.add')}</button>
@@ -174,7 +180,7 @@
   }
   .ww-of {
     font-weight: 400;
-    color: var(--text-3);
+    color: var(--text-2);
     margin-left: 2px;
   }
   .ww-open {

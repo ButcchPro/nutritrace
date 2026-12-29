@@ -3,7 +3,7 @@
   import { onMount, onDestroy, tick } from 'svelte';
   import { fold } from '../lib/fold.js';
   import { push } from 'svelte-spa-router';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
   import DatePicker from '../components/ui/DatePicker.svelte';
   import DateInput  from '../components/ui/DateInput.svelte';
   import { resolveAssetUrl, isNative, getServerUrl } from '../lib/platform.js';
@@ -31,7 +31,7 @@
   import { showSuccess, showError, showInfo } from '../stores/toast.js';
   import { confirmDialog } from '../stores/confirmDialog.js';
   import {
-    currentDate, currentEntry, diaryTotals, macroPercents,
+    currentDate, currentEntry, diaryTotals,
     prevDay, nextDay, loadEntry, removeDiaryItem, updateDiaryItem, saveBodyStats,
     addWaterLog,
     copyMealItems, moveMealItems, clearMealItems, copyMealToDate, saveDiaryNote,
@@ -385,6 +385,8 @@
     ? $currentEntry
     : { items: [], bodyStats: {} };
   $: totals = $diaryTotals || {};
+  $: _gramUnit = $_('unit_symbols.g');
+  $: _energyUnitLabel = $energyUnit === 'kJ' ? $_('unit_symbols.kj') : $_('unit_symbols.kcal');
 
   // Bump the week-strip refetch key whenever the day's rendered totals
   // change so the strip's daily-totals cache stays in sync with what
@@ -426,6 +428,23 @@
   let _nsExpanded = null;
   let _nsShowAll  = false;
   $: if (!$diaryShowNutritionSummary) { _nsExpanded = null; _nsShowAll = false; }
+  function _amountAndUnit(amount, unit) {
+    const u = String(unit || 'g').toLowerCase();
+    const symbol = u === 'g' ? $_('unit_symbols.g')
+      : u === 'kg' ? $_('unit_symbols.kg')
+      : u === 'ml' ? $_('unit_symbols.ml')
+      : u === 'l' ? $_('unit_symbols.l')
+      : u === 'fl oz' ? $_('unit_symbols.fl_oz')
+      : null;
+    return symbol ? `${amount} ${symbol}` : amountAndUnit(amount, unit);
+  }
+  function _nutrientUnit(unit) {
+    const u = String(unit || '').toLowerCase();
+    if (u === 'kcal') return $_('unit_symbols.kcal');
+    if (u === 'kj') return $_('unit_symbols.kj');
+    if (u === 'g') return $_('unit_symbols.g');
+    return unit;
+  }
   function _nsToggle(id) {
     _nsExpanded = (_nsExpanded === id) ? null : id;
     _nsShowAll  = false;
@@ -439,7 +458,7 @@
       if (value <= 0) return null;
       const isQuick = it.type === 'quick_calories';
       const portion = isQuick ? null
-        : amountAndUnit(Math.round((it.portion || it.amount || 100) * (it.quantity || 1) * 10) / 10, it.unit);
+        : _amountAndUnit(Math.round((it.portion || it.amount || 100) * (it.quantity || 1) * 10) / 10, it.unit);
       const name = isQuick ? _quickName(it) : (it.name || $_('ui_diary.contributors.item_fallback'));
       return { name, value, isQuick, portion };
     }).filter(Boolean).sort((a, b) => b.value - a.value);
@@ -499,7 +518,6 @@
 
   let barExpanded = false;
   let showWaterQuickAdd = false;
-  $: _mp = Nutrition.macroPercents(totals);
 
   // Meal visual identity (icon + accent color per meal slot)
   // Icons are now computed per meal name via mealIcon(); colors cycle for any number of meals
@@ -869,7 +887,7 @@
   $: _barExpandedExtra = barExpanded
     ? (52 + 48 + ($diaryShowNutritionBar && nutritionBarItems.length > 0 ? 8 + nutritionBarItems.length * 28 : 0) + 8 + (_waterShowInDiary ? 40 : 0))
     : 0;
-  $: _barBaseH = 46 + (_waterShowInDiary ? 8 : 0);
+  $: _barBaseH = 38 + (_waterShowInDiary ? 8 : 0);
   $: contentPad = _hasBottomNav
     ? `calc(var(--nav-h) + ${_barBaseH + _barExpandedExtra + 12}px)`
     : `${_barBaseH + _barExpandedExtra + 12}px`;
@@ -1180,9 +1198,9 @@
     const t = Nutrition.sum(items.map(i => Nutrition.calculate(i)));
     const cal = t.calories || 0;
     if (!cal) return null;
-    const p = Math.round((t.proteins || 0) * 4 / cal * 100);
-    const c = Math.round((t.carbohydrates || 0) * 4 / cal * 100);
-    const f = Math.round((t.fat || 0) * 9 / cal * 100);
+    // Use the same largest-remainder split as MacroRing and the bottom
+    // summary, based on macro calories. Rounded values always sum to 100.
+    const macroPcts = Nutrition.macroPercents(t);
     // cal stays as a number — the meal-macro-footer passes it through
     // Nutrition.displayEnergy() which does parseFloat() internally. Returning
     // a locale-formatted string like "29,710" used to break that parseFloat
@@ -1194,7 +1212,13 @@
     const proteins = Math.round(t.proteins || 0);
     const carbohydrates = Math.round(t.carbohydrates || 0);
     const fat = Math.round(t.fat || 0);
-    return { cal: Math.round(cal), p, c, f, proteins, carbohydrates, fat };
+    return {
+      cal: Math.round(cal),
+      p: macroPcts.protein,
+      c: macroPcts.carbs,
+      f: macroPcts.fat,
+      proteins, carbohydrates, fat
+    };
   }
 
   function getMealItems(entryItems, mealIdx) {
@@ -1582,24 +1606,34 @@
   $: _waterRawPct  = _waterGoalMl > 0 ? Math.round(_waterTotal / _waterGoalMl * 100) : 0;
   $: _waterPct     = Math.min(100, _waterRawPct);
 
+  function _fmtNumber(value, opts = {}) {
+    return Number(value).toLocaleString($locale || undefined, opts);
+  }
+  function _waterSymbol() {
+    if (_waterUnit === 'oz') return $_('unit_symbols.fl_oz');
+    if (_waterUnit === 'L')  return $_('unit_symbols.l');
+    if (_waterUnit === 'G')  return $_('unit_symbols.gal');
+    return $_('unit_symbols.ml');
+  }
   function _waterDisplay(ml) {
-    if (_waterUnit === 'oz') return (ml / 29.5735).toFixed(0)  + ' fl oz';
-    if (_waterUnit === 'L')  return (ml / 1000).toFixed(2)     + ' L';
-    if (_waterUnit === 'G')  return (ml / 3785.41).toFixed(3)  + ' G';
-    return ml + ' ml';
+    if (_waterUnit === 'oz') return `${_fmtNumber(ml / 29.5735, { maximumFractionDigits: 0 })} ${_waterSymbol()}`;
+    if (_waterUnit === 'L')  return `${_fmtNumber(ml / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${_waterSymbol()}`;
+    if (_waterUnit === 'G')  return `${_fmtNumber(ml / 3785.41, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} ${_waterSymbol()}`;
+    return `${_fmtNumber(ml, { maximumFractionDigits: 0 })} ${_waterSymbol()}`;
   }
   function _waterDisplayGoal() {
-    if (_waterUnit === 'oz') return Math.round(_waterGoalMl / 29.5735)    + ' fl oz';
-    if (_waterUnit === 'L')  return (_waterGoalMl / 1000).toFixed(1)      + ' L';
-    if (_waterUnit === 'G')  return (_waterGoalMl / 3785.41).toFixed(2)   + ' G';
-    return _waterGoalMl + ' ml';
+    if (_waterUnit === 'oz') return `${_fmtNumber(_waterGoalMl / 29.5735, { maximumFractionDigits: 0 })} ${_waterSymbol()}`;
+    if (_waterUnit === 'L')  return `${_fmtNumber(_waterGoalMl / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${_waterSymbol()}`;
+    if (_waterUnit === 'G')  return `${_fmtNumber(_waterGoalMl / 3785.41, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${_waterSymbol()}`;
+    return `${_fmtNumber(_waterGoalMl, { maximumFractionDigits: 0 })} ${_waterSymbol()}`;
   }
   function _contDisplay(cont) {
-    if (_waterUnit === 'oz') return (cont.volumeMl / 29.5735).toFixed(0) + ' fl oz';
-    if (_waterUnit === 'L')  return (cont.volumeMl / 1000).toFixed(2)    + ' L';
-    if (_waterUnit === 'G')  return (cont.volumeMl / 3785.41).toFixed(3) + ' G';
-    return cont.volumeMl + ' ml';
+    if (_waterUnit === 'oz') return `${_fmtNumber(cont.volumeMl / 29.5735, { maximumFractionDigits: 0 })} ${_waterSymbol()}`;
+    if (_waterUnit === 'L')  return `${_fmtNumber(cont.volumeMl / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${_waterSymbol()}`;
+    if (_waterUnit === 'G')  return `${_fmtNumber(cont.volumeMl / 3785.41, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} ${_waterSymbol()}`;
+    return `${_fmtNumber(cont.volumeMl, { maximumFractionDigits: 0 })} ${_waterSymbol()}`;
   }
+  $: _waterBadgeText = `${_fmtNumber(_waterTotal / 1000, { maximumFractionDigits: 1 })}/${_fmtNumber(_waterGoalMl / 1000, { maximumFractionDigits: 1 })} ${$_('unit_symbols.l')}`;
 
   // Custom water input — input value is in the user's chosen waterUnit
   // (fl oz / L / G / ml). Convert to ml before logging since storage is
@@ -1945,12 +1979,13 @@
       </button>
     {:else}
       {#if _waterShowInDiary}
-        <button class="btn-icon accent" on:click={() => showWaterQuickAdd = true} aria-label={$_('diary.actions.log_water')} title={$_('diary.actions.log_water_long')}>
+        <button class="btn-icon accent water-topbar-btn" on:click={() => showWaterQuickAdd = true} aria-label={$_('diary.actions.log_water')} title={$_('diary.actions.log_water_long')}>
           <span class="material-symbols-rounded">water_drop</span>
+          <span class="water-topbar-badge" aria-hidden="true">{_waterBadgeText}</span>
         </button>
       {/if}
       <button class="btn-icon accent" on:click={() => diaryShowNutritionSummary.set(true)} aria-label={$_('diary.actions.nutrition_summary')} title={$_('diary.actions.nutrition_summary_long')}>
-        <span class="material-symbols-rounded">monitoring</span>
+        <span class="material-symbols-rounded">summarize</span>
       </button>
       <button class="btn-icon accent" on:click={openBodyStats} aria-label={$_('diary.actions.body_stats')} title={$_('diary.actions.body_stats_long')}>
         <span class="material-symbols-rounded">scale</span>
@@ -2164,11 +2199,11 @@
               <span class="material-symbols-rounded">{_mealDone ? 'task_alt' : 'radio_button_unchecked'}</span>
             </button>
           {/if}
-          {#if items.length > 0 && !$diaryShowMacroSummary}
+          {#if items.length > 0}
             {@const _mealKcal = items.reduce((s,it) => s + formatKcal(it), 0)}
             {@const _mealEnergy = Nutrition.displayEnergy(_mealKcal, $energyUnit)}
-            <span class="meal-kcal text-3 text-sm">
-              {_mealEnergy.value.toLocaleString()} {_mealEnergy.unit}
+            <span class="meal-kcal text-2 text-sm">
+              {_mealEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}
             </span>
           {/if}
           <button class="btn-icon ml-auto meal-menu-btn" on:click={() => openMealActionSheet(mealIdx)} aria-label={$_('ui_diary.meal.actions_for', { values: { meal } })} title={$_('ui_diary.meal.actions')}>
@@ -2177,11 +2212,9 @@
           {#if $showQuickCalories}
             <button class="btn-icon meal-quick-btn" on:click={() => openQuickCalories(mealIdx)} aria-label={$_('ui_diary.meal.quick_calories_for', { values: { meal } })} title={$_('diary.quick_calories.title')}>
               <span class="material-symbols-rounded">bolt</span>
+              <span class="meal-quick-label">+{_energyUnitLabel}</span>
             </button>
           {/if}
-          <button class="btn-icon accent" on:click={() => openAddFood(mealIdx)} aria-label={$_('ui_diary.meal.add_food_to', { values: { meal } })} title={$_('ui_diary.meal.add_food_to', { values: { meal } })}>
-            <span class="material-symbols-rounded">add</span>
-          </button>
         </div>
 
         {#if items.length === 0}
@@ -2229,9 +2262,9 @@
                   <div class="item-info">
                     <span class="item-name truncate">{item.name}</span>
                     <span class="item-meta text-3 text-sm">
-                      {amountAndUnit(Math.round((item.portion || item.amount || 100) * (item.quantity || 1) * 10) / 10, item.unit)}{#if $diaryShowPortionSize && Math.abs((item.quantity || 1) - 1) > 0.001} ({item.quantity || 1} × {amountAndUnit(item.portion || item.amount || 100, item.unit)}){/if}
+                      {_amountAndUnit(Math.round((item.portion || item.amount || 100) * (item.quantity || 1) * 10) / 10, item.unit)}{#if $diaryShowPortionSize && Math.abs((item.quantity || 1) - 1) > 0.001} ({item.quantity || 1} × {_amountAndUnit(item.portion || item.amount || 100, item.unit)}){/if}
                       {#if $diaryShowBrands && item.brand} · {item.brand}{/if}
-                      · {_itemEnergy.value.toLocaleString()} {_itemEnergy.unit}
+                      · {_itemEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}
                       {#if $diaryShowTimestamps && item.addedAt}
                         · {formatTime(item.addedAt)}
                       {/if}
@@ -2255,7 +2288,7 @@
                         aria-label={$_('ui_diary.edit.named_entry', { values: { name: child.name } })} title={$_('ui_diary.edit.serving_size')}>
                         <span class="split-child-name truncate">{child.name}</span>
                         <span class="split-child-meta text-3 text-sm">
-                          {amountAndUnit(Math.round((child.portion || 100) * (child.quantity || 1) * 10) / 10, child.unit)} · {_ce.value.toLocaleString()} {_ce.unit}
+                          {_amountAndUnit(Math.round((child.portion || 100) * (child.quantity || 1) * 10) / 10, child.unit)} · {_ce.value.toLocaleString($locale || undefined)} {_energyUnitLabel}
                         </span>
                       </button>
                       <button type="button" class="btn-icon split-child-del" on:click|stopPropagation={() => onRemoveSplitChild(item._i, ci)}
@@ -2294,7 +2327,7 @@
                       <div class="item-info">
                         <span class="item-name truncate">{_quickName(qItem)}</span>
                         <span class="item-meta text-3 text-sm">
-                          {_qE.value.toLocaleString()} {_qE.unit}
+                          {_qE.value.toLocaleString($locale || undefined)} {_energyUnitLabel}
                           {#if $diaryShowTimestamps && qItem.addedAt} · {formatTime(qItem.addedAt)}{/if}
                         </span>
                       </div>
@@ -2325,7 +2358,7 @@
                         {#if _single}{_quickName(_quickItems[0])}{:else}{$_('ui_diary.quick_calories.multiple_name', { values: { count: _quickItems.length } })}{/if}
                       </span>
                       <span class="item-meta text-3 text-sm">
-                        {_quickTotalEnergy.value.toLocaleString()} {_quickTotalEnergy.unit}
+                        {_quickTotalEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}
                         {#if _quickItems.length > 1} · {_expanded ? $_('ui_diary.quick_calories.tap_to_collapse') : $_('ui_diary.quick_calories.tap_to_expand')}{/if}
                       </span>
                     </div>
@@ -2348,7 +2381,7 @@
                           aria-label={$_('ui_diary.edit.named_entry', { values: { name: _quickName(qItem) } })} title={$_('ui_diary.edit.entry')}>
                           <span class="split-child-name truncate">{_quickName(qItem)}</span>
                           <span class="split-child-meta text-3 text-sm">
-                            {_qcE.value.toLocaleString()} {_qcE.unit}
+                            {_qcE.value.toLocaleString($locale || undefined)} {_energyUnitLabel}
                             {#if $diaryShowTimestamps && qItem.addedAt} · {formatTime(qItem.addedAt)}{/if}
                           </span>
                         </button>
@@ -2381,7 +2414,7 @@
                 <div class="mmb-c" style="width:{mt.c}%" title={$_('ui_diary.macro.percent_title', { values: { name: $_('nutriments.carbohydrates'), value: mt.c } })}></div>
                 <div class="mmb-f" style="width:{mt.f}%" title={$_('ui_diary.macro.percent_title', { values: { name: $_('nutriments.fat'), value: mt.f } })}></div>
               </div>
-              <span class="meal-macro-text text-3 text-sm"><span style="color:var(--macro-protein)">{mt.proteins}g {$_('ui_diary.macro.abbr_protein')}</span> · <span style="color:var(--macro-carbs)">{mt.carbohydrates}g {$_('ui_diary.macro.abbr_carbs')}</span> · <span style="color:var(--macro-fat)">{mt.fat}g {$_('ui_diary.macro.abbr_fat')}</span> · <span style="color:var(--macro-calories)">{_mtEnergy.value.toLocaleString()} {_mtEnergy.unit}</span></span>
+              <span class="meal-macro-text text-2 text-sm"><span style="color:var(--macro-protein)">{mt.proteins} {_gramUnit} {$_('ui_diary.macro.abbr_protein')}</span> · <span style="color:var(--macro-carbs)">{mt.carbohydrates} {_gramUnit} {$_('ui_diary.macro.abbr_carbs')}</span> · <span style="color:var(--macro-fat)">{mt.fat} {_gramUnit} {$_('ui_diary.macro.abbr_fat')}</span> · <span style="color:var(--macro-calories)">{_mtEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span></span>
             </button>
           {/if}
         {/if}
@@ -2448,7 +2481,7 @@
                   <div class="item-info">
                     <span class="item-name truncate">{activityDisplayName(a, $_)}</span>
                     <span class="item-meta text-3 text-sm">
-                      {#if a.duration_min}{a.duration_min} min{/if}{#if a.duration_min && a.distance} | {/if}{#if a.distance}{@const _dStr = String(a.distance).trim()}{_dStr}{#if /^\d+(\.\d+)?$/.test(_dStr)} {$distUnit || 'mi'}{/if}{/if}{#if (a.duration_min || a.distance)} | {/if}<span style="color:#4FFFB0">−{_aEnergy.value.toLocaleString()} {_aEnergy.unit}</span>{#if a.source === 'ai_estimated'} | <span class="text-3" title={$_('ui_diary.activity.estimated_title')}>{$_('diary.activity.estimated_short')}</span>{/if}
+                      {#if a.duration_min}{a.duration_min} min{/if}{#if a.duration_min && a.distance} | {/if}{#if a.distance}{@const _dStr = String(a.distance).trim()}{_dStr}{#if /^\d+(\.\d+)?$/.test(_dStr)} {$distUnit || 'mi'}{/if}{/if}{#if (a.duration_min || a.distance)} | {/if}<span style="color:#4FFFB0">−{_aEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span>{#if a.source === 'ai_estimated'} | <span class="text-3" title={$_('ui_diary.activity.estimated_title')}>{$_('diary.activity.estimated_short')}</span>{/if}
                     </span>
                   </div>
                 </button>
@@ -2464,11 +2497,11 @@
             <div class="meal-macro-bar">
               {#each acts as a (a.id)}
                 {@const _aE = Nutrition.displayEnergy(a.kcal || 0, $energyUnit)}
-                <div class="amb-seg" style="width:{totalActKcal ? (a.kcal / totalActKcal * 100) : 0}%" title={`${activityDisplayName(a, $_)} — ${_aE.value} ${_aE.unit}`}></div>
+                <div class="amb-seg" style="width:{totalActKcal ? (a.kcal / totalActKcal * 100) : 0}%" title={`${activityDisplayName(a, $_)} — ${_aE.value} ${_energyUnitLabel}`}></div>
               {/each}
             </div>
             <span class="meal-macro-text text-3 text-sm">
-              <span style="color:#4FFFB0">−{_totActEnergy.value.toLocaleString()} {_totActEnergy.unit}</span>
+              <span style="color:#4FFFB0">−{_totActEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span>
               {#if wearablePresent && !manualCounted}
                 · <span title={$_('diary.activity.policy_chip')}>{$_('diary.activity.not_counted')}</span>
               {/if}
@@ -2586,13 +2619,6 @@
       class:celebrating={_calGoalCelebrating}
       style="width:{_barsMounted ? calPct : 0}%;{calPct >= 100 ? 'background:var(--danger)' : ''}"></div>
   </div>
-  <!-- Macro proportion bar — outside button so title tooltips work on hover -->
-  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-  <div class="dbb-macro-bar" on:click={() => barExpanded = !barExpanded}>
-    <div class="dbb-mb-p" style="width:{_barsMounted ? _mp.protein : 0}%" title={$_('ui_diary.macro.percent_title', { values: { name: $_('nutriments.proteins'), value: _mp.protein } })}></div>
-    <div class="dbb-mb-c" style="width:{_barsMounted ? _mp.carbs : 0}%"   title={$_('ui_diary.macro.percent_title', { values: { name: $_('nutriments.carbohydrates'), value: _mp.carbs } })}></div>
-    <div class="dbb-mb-f" style="width:{_barsMounted ? _mp.fat : 0}%"     title={$_('ui_diary.macro.percent_title', { values: { name: $_('nutriments.fat'), value: _mp.fat } })}></div>
-  </div>
   <!-- Water progress strip (collapsed, always visible) -->
   {#if _waterShowInDiary}
     <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
@@ -2607,7 +2633,7 @@
   <!-- Text summary row — taps to expand/collapse -->
   <button class="dbb-summary-row" on:click={() => barExpanded = !barExpanded}
     aria-label={barExpanded ? $_('ui_diary.bar.collapse_panel') : $_('ui_diary.bar.expand_panel')}>
-    <span class="dbb-summary-text"><span style="color:var(--macro-protein)">{Math.round(totals.proteins || 0)}g {$_('ui_diary.macro.abbr_protein')}</span> · <span style="color:var(--macro-carbs)">{Math.round(totals.carbohydrates || 0)}g {$_('ui_diary.macro.abbr_carbs')}</span> · <span style="color:var(--macro-fat)">{Math.round(totals.fat || 0)}g {$_('ui_diary.macro.abbr_fat')}</span> · <span style="color:var(--macro-calories)">{_sumEnergy.value.toLocaleString()} {_sumEnergy.unit}</span>{#if _waterShowInDiary} · <span style="color:var(--water-blue)"><span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle">water_drop</span> {_waterDisplay(_waterTotal)}</span>{/if}</span>
+    <span class="dbb-summary-text"><span style="color:var(--macro-protein)">{Math.round(totals.proteins || 0)} {_gramUnit} {$_('ui_diary.macro.abbr_protein')}</span> · <span style="color:var(--macro-carbs)">{Math.round(totals.carbohydrates || 0)} {_gramUnit} {$_('ui_diary.macro.abbr_carbs')}</span> · <span style="color:var(--macro-fat)">{Math.round(totals.fat || 0)} {_gramUnit} {$_('ui_diary.macro.abbr_fat')}</span> · <span style="color:var(--macro-calories)">{_sumEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span>{#if _waterShowInDiary}{' '}· <span style="color:var(--water-blue)"><span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle">water_drop</span> {_waterDisplay(_waterTotal)}</span>{/if}</span>
     <span class="dbb-chevron material-symbols-rounded">{barExpanded ? 'expand_more' : 'expand_less'}</span>
   </button>
 
@@ -2628,11 +2654,11 @@
           {#if _totalsMode === 'remaining'}
             {@const _remEnergy = Nutrition.displayEnergy(caloriesGoalAdjusted - Math.round($_calTween), $energyUnit)}
             <span class="dbb-num">{_remEnergy.value.toLocaleString()}</span>
-            <span class="dbb-unit">{#if $calorieGoalMode === 'dynamic' && _dynamicCaloriesOut != null}⚡ {:else if $calorieGoalMode === 'adaptive' && _adaptiveTdee != null}📈 {/if}{#if _effectiveActive > 0}<span class="material-symbols-rounded dbb-activity-cue" title={$_('ui_diary.bar.adjusted_for_activity')}>directions_run</span> {/if}{$_('ui_diary.bar.energy_left', { values: { unit: _remEnergy.unit } })}</span>
+            <span class="dbb-unit">{#if $calorieGoalMode === 'dynamic' && _dynamicCaloriesOut != null}⚡ {:else if $calorieGoalMode === 'adaptive' && _adaptiveTdee != null}📈 {/if}{#if _effectiveActive > 0}<span class="material-symbols-rounded dbb-activity-cue" title={$_('ui_diary.bar.adjusted_for_activity')}>directions_run</span> {/if}{$_('ui_diary.bar.energy_left', { values: { unit: _energyUnitLabel } })}</span>
           {:else}
             {@const _eatEnergy = Nutrition.displayEnergy($_calTween, $energyUnit)}
             <span class="dbb-num">{_eatEnergy.value.toLocaleString()}</span>
-            <span class="dbb-unit">{#if $calorieGoalMode === 'dynamic' && _dynamicCaloriesOut != null}⚡ {:else if $calorieGoalMode === 'adaptive' && _adaptiveTdee != null}📈 {/if}{$_('ui_diary.bar.energy_eaten', { values: { unit: _eatEnergy.unit } })}</span>
+            <span class="dbb-unit">{#if $calorieGoalMode === 'dynamic' && _dynamicCaloriesOut != null}⚡ {:else if $calorieGoalMode === 'adaptive' && _adaptiveTdee != null}📈 {/if}{$_('ui_diary.bar.energy_eaten', { values: { unit: _energyUnitLabel } })}</span>
           {/if}
         </div>
         <div class="dbb-macros">
@@ -2655,7 +2681,7 @@
         {@const _aE = Nutrition.displayEnergy(_effectiveActive, $energyUnit)}
         {@const _adjE = Nutrition.displayEnergy(caloriesGoalAdjusted, $energyUnit)}
         <div class="dbb-activity-breakdown text-3 text-sm">
-          {$_('ui_diary.bar.goal_value', { values: { value: _gE.value.toLocaleString() } })} <span style="color:#4FFFB0">{$_('ui_diary.bar.activity_value', { values: { value: _aE.value.toLocaleString() } })}</span> {$_('ui_diary.bar.total_value', { values: { value: _adjE.value.toLocaleString(), unit: _adjE.unit } })}
+          {$_('ui_diary.bar.goal_value', { values: { value: _gE.value.toLocaleString() } })} <span style="color:#4FFFB0">{$_('ui_diary.bar.activity_value', { values: { value: _aE.value.toLocaleString() } })}</span> {$_('ui_diary.bar.total_value', { values: { value: _adjE.value.toLocaleString(), unit: _energyUnitLabel } })}
         </div>
       {/if}
       <!-- Water row -->
@@ -2881,7 +2907,7 @@
                      placeholder="0"
                      style="color:var(--macro-protein); --qce-w:{Math.max(1, String(editProtein || '').length)}ch"
                      bind:value={editProtein} />
-              <span class="qce-macro-unit" style="color:var(--macro-protein)">g</span>
+              <span class="qce-macro-unit" style="color:var(--macro-protein)">{_gramUnit}</span>
             </div>
             <span class="qce-macro-label">{$_('diary_deep.protein')}</span>
           </div>
@@ -2891,7 +2917,7 @@
                      placeholder="0"
                      style="color:var(--macro-carbs); --qce-w:{Math.max(1, String(editCarbs || '').length)}ch"
                      bind:value={editCarbs} />
-              <span class="qce-macro-unit" style="color:var(--macro-carbs)">g</span>
+              <span class="qce-macro-unit" style="color:var(--macro-carbs)">{_gramUnit}</span>
             </div>
             <span class="qce-macro-label">{$_('diary_deep.carbs')}</span>
           </div>
@@ -2901,7 +2927,7 @@
                      placeholder="0"
                      style="color:var(--macro-fat); --qce-w:{Math.max(1, String(editFat || '').length)}ch"
                      bind:value={editFat} />
-              <span class="qce-macro-unit" style="color:var(--macro-fat)">g</span>
+              <span class="qce-macro-unit" style="color:var(--macro-fat)">{_gramUnit}</span>
             </div>
             <span class="qce-macro-label">{$_('diary_deep.fat')}</span>
           </div>
@@ -2943,18 +2969,18 @@
       <div class="edit-macros">
         <div class="edit-macro-pill" style="background:var(--macro-calories-dim)">
           <span class="edit-macro-val" style="color:var(--macro-calories)">{_editEnergy.value.toLocaleString()}</span>
-          <span class="edit-macro-label">{_editEnergy.unit}</span>
+          <span class="edit-macro-label">{_energyUnitLabel}</span>
         </div>
         <div class="edit-macro-pill" style="background:var(--macro-protein-dim)">
-          <span class="edit-macro-val" style="color:var(--macro-protein)">{Math.round((editCalc.proteins || 0) * 10)/10}g</span>
+          <span class="edit-macro-val" style="color:var(--macro-protein)">{Math.round((editCalc.proteins || 0) * 10)/10} {_gramUnit}</span>
           <span class="edit-macro-label">{$_('diary_deep.protein')}</span>
         </div>
         <div class="edit-macro-pill" style="background:var(--macro-carbs-dim)">
-          <span class="edit-macro-val" style="color:var(--macro-carbs)">{Math.round((editCalc.carbohydrates || 0) * 10)/10}g</span>
+          <span class="edit-macro-val" style="color:var(--macro-carbs)">{Math.round((editCalc.carbohydrates || 0) * 10)/10} {_gramUnit}</span>
           <span class="edit-macro-label">{$_('diary_deep.carbs')}</span>
         </div>
         <div class="edit-macro-pill" style="background:var(--macro-fat-dim)">
-          <span class="edit-macro-val" style="color:var(--macro-fat)">{Math.round((editCalc.fat || 0) * 10)/10}g</span>
+          <span class="edit-macro-val" style="color:var(--macro-fat)">{Math.round((editCalc.fat || 0) * 10)/10} {_gramUnit}</span>
           <span class="edit-macro-label">{$_('diary_deep.fat')}</span>
         </div>
       </div>
@@ -3224,7 +3250,7 @@
             aria-label={$_('ui_diary.macro.toggle_aria')}
             title={$_('ui_diary.macro.toggle_title')}>
             <span class="ns-lt-opt" class:ns-lt-active={$macroLegendMode === 'percent'}>%</span>
-            <span class="ns-lt-opt" class:ns-lt-active={$macroLegendMode === 'grams'}>g</span>
+            <span class="ns-lt-opt" class:ns-lt-active={$macroLegendMode === 'grams'}>{_gramUnit}</span>
           </button>
         </div>
         <!-- Macro ring -->
@@ -3245,15 +3271,15 @@
              ring center. -->
         <div class="ns-macros">
           <div class="ns-macro-pill" style="background:var(--macro-protein-dim)">
-            <span class="ns-macro-val" style="color:var(--macro-protein)">{Math.round(totals.proteins || 0)}{#if $macroLegendMode === 'grams' && protGoal}/{protGoal}{/if}g</span>
+            <span class="ns-macro-val" style="color:var(--macro-protein)">{Math.round(totals.proteins || 0)}{#if $macroLegendMode === 'grams' && protGoal}/{protGoal}{/if} {_gramUnit}</span>
             <span class="ns-macro-lbl">{$_('diary_deep.protein')}</span>
           </div>
           <div class="ns-macro-pill" style="background:var(--macro-carbs-dim)">
-            <span class="ns-macro-val" style="color:var(--macro-carbs)">{Math.round(totals.carbohydrates || 0)}{#if $macroLegendMode === 'grams' && carbGoal}/{carbGoal}{/if}g</span>
+            <span class="ns-macro-val" style="color:var(--macro-carbs)">{Math.round(totals.carbohydrates || 0)}{#if $macroLegendMode === 'grams' && carbGoal}/{carbGoal}{/if} {_gramUnit}</span>
             <span class="ns-macro-lbl">{$_('diary_deep.carbs')}</span>
           </div>
           <div class="ns-macro-pill" style="background:var(--macro-fat-dim)">
-            <span class="ns-macro-val" style="color:var(--macro-fat)">{Math.round(totals.fat || 0)}{#if $macroLegendMode === 'grams' && fatGoal}/{fatGoal}{/if}g</span>
+            <span class="ns-macro-val" style="color:var(--macro-fat)">{Math.round(totals.fat || 0)}{#if $macroLegendMode === 'grams' && fatGoal}/{fatGoal}{/if} {_gramUnit}</span>
             <span class="ns-macro-lbl">{$_('diary_deep.fat')}</span>
           </div>
         </div>
@@ -3266,7 +3292,7 @@
                  on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); _nsToggle(n.id); } }}>
               <span>{$_(`nutriments.${n.id}`)}</span>
               <span class="ns-row-right">
-                <span class="font-medium">{(Math.round((totals[n.id]||0)*10)/10).toLocaleString()} {n.unit}</span>
+                <span class="font-medium">{(Math.round((totals[n.id]||0)*10)/10).toLocaleString()} {_nutrientUnit(n.unit)}</span>
                 <span class="material-symbols-rounded ns-chev" class:open={isOpen}>chevron_right</span>
               </span>
             </div>
@@ -3283,7 +3309,7 @@
                       <span class="ns-contrib-name">
                         {c.name}{#if c.portion}<span class="ns-contrib-meta"> — {c.portion}</span>{/if}{#if c.isQuick}<span class="ns-contrib-meta"> {$_('ui_diary.contributors.quick_entry')}</span>{/if}
                       </span>
-                      <span class="ns-contrib-val">{(Math.round(c.value*10)/10).toLocaleString()} {n.unit}</span>
+                      <span class="ns-contrib-val">{(Math.round(c.value*10)/10).toLocaleString()} {_nutrientUnit(n.unit)}</span>
                     </div>
                   {/each}
                   {#if _nsContributors.hiddenCount > 0}
@@ -3294,7 +3320,7 @@
                         {$_('ui_diary.contributors.more', { values: { count: _nsContributors.hiddenCount } })}
                         <span class="ns-contrib-meta">{$_('ui_diary.contributors.tap_to_expand')}</span>
                       </span>
-                      <span class="ns-contrib-val">{(Math.round(_nsContributors.hiddenSum*10)/10).toLocaleString()} {n.unit}</span>
+                      <span class="ns-contrib-val">{(Math.round(_nsContributors.hiddenSum*10)/10).toLocaleString()} {_nutrientUnit(n.unit)}</span>
                     </div>
                   {:else if _nsContributors.allShown && _nsContributors.visible.length > 5}
                     <button class="ns-contrib-collapse" on:click|stopPropagation={() => _nsShowAll = false}>
@@ -3318,27 +3344,27 @@
   <div class="ns-body">
     <div class="ns-macros">
       <div class="ns-macro-pill" style="background:var(--macro-protein-dim)">
-        <span class="ns-macro-val" style="color:var(--macro-protein)">{Math.round(_mealTotals.proteins || 0)}g</span>
+        <span class="ns-macro-val" style="color:var(--macro-protein)">{Math.round(_mealTotals.proteins || 0)} {_gramUnit}</span>
         <span class="ns-macro-lbl">{$_('diary_deep.protein')}</span>
       </div>
       <div class="ns-macro-pill" style="background:var(--macro-carbs-dim)">
-        <span class="ns-macro-val" style="color:var(--macro-carbs)">{Math.round(_mealTotals.carbohydrates || 0)}g</span>
+        <span class="ns-macro-val" style="color:var(--macro-carbs)">{Math.round(_mealTotals.carbohydrates || 0)} {_gramUnit}</span>
         <span class="ns-macro-lbl">{$_('diary_deep.carbs')}</span>
       </div>
       <div class="ns-macro-pill" style="background:var(--macro-fat-dim)">
-        <span class="ns-macro-val" style="color:var(--macro-fat)">{Math.round(_mealTotals.fat || 0)}g</span>
+        <span class="ns-macro-val" style="color:var(--macro-fat)">{Math.round(_mealTotals.fat || 0)} {_gramUnit}</span>
         <span class="ns-macro-lbl">{$_('diary_deep.fat')}</span>
       </div>
       <div class="ns-macro-pill" style="background:var(--macro-calories-dim)">
         <span class="ns-macro-val" style="color:var(--macro-calories)">{_nsMealEnergy.value.toLocaleString()}</span>
-        <span class="ns-macro-lbl">{_nsMealEnergy.unit}</span>
+        <span class="ns-macro-lbl">{_energyUnitLabel}</span>
       </div>
     </div>
     <div class="ns-rows">
       {#each NUTRIMENTS.filter(n => ($diaryShowAllNutrients ? true : n.default) && (_mealTotals[n.id] || 0) > 0) as n}
         <div class="ns-row">
           <span>{$_(`nutriments.${n.id}`)}</span>
-          <span class="font-medium">{(Math.round((_mealTotals[n.id]||0)*10)/10).toLocaleString()} {n.unit}</span>
+          <span class="font-medium">{(Math.round((_mealTotals[n.id]||0)*10)/10).toLocaleString()} {_nutrientUnit(n.unit)}</span>
         </div>
       {/each}
     </div>
@@ -3397,6 +3423,34 @@
     align-items: center;
     gap: 2px;
     pointer-events: all;
+  }
+  .water-topbar-btn { flex-direction: column; gap: 1px; }
+  .water-topbar-btn .material-symbols-rounded { font-size: 19px; }
+  .water-topbar-badge {
+    display: inline-block;
+    padding: 1px 4px;
+    border-radius: 999px;
+    background: var(--surface-1);
+    color: var(--accent);
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  /* Calmer diary title: same Inter family as the date and meal names, but
+     without the heavy gradient display treatment used by upstream headers. */
+  .diary-header h1 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .diary-header:not(.banner-gradient):not(.banner-animated) h1 {
+    background: none;
+    -webkit-text-fill-color: var(--text-1);
+    color: var(--text-1);
   }
   /* #207: toggle button's on-state colours the check the same green as the
      WeekStrip completion badge so the two surfaces read as one signal.
@@ -4262,8 +4316,9 @@
     flex-shrink: 0;
     opacity: 0.9;
   }
-  .meal-name   { font-size: 15px; font-weight: 600; color: var(--text-1); }
-  .meal-kcal   { margin-left: 4px; }
+  .meal-name   { font-size: 15px; font-weight: 600; color: var(--text-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meal-kcal   { margin-left: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .meal-header > .btn-icon { flex-shrink: 0; }
   .ml-auto     { margin-left: auto; }
   .meal-empty  {
     display: flex;
@@ -4582,6 +4637,17 @@
   /* Meal header ⋮ menu button — quieter than the accent + */
   .meal-menu-btn { color: var(--text-3); }
   .meal-menu-btn:active { color: var(--text-1); }
+  .meal-quick-btn {
+    width: auto;
+    padding: 0 9px;
+    gap: 3px;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .meal-quick-btn .material-symbols-rounded { font-size: 17px; }
+  .meal-quick-label { line-height: 1; white-space: nowrap; }
 
   /* Copy meal to another date sheet */
   /* The bottom padding has to carry the safe-area inset the .bs-sheet rule
@@ -4777,17 +4843,6 @@
   .dbb-progress-fill.celebrating {
     animation: goal-pulse 1.2s ease-out;
   }
-  /* Colored macro proportion bar (standalone — not inside button so title tooltips work) */
-  .dbb-macro-bar {
-    height: 8px;
-    background: var(--surface-3);
-    display: flex;
-    overflow: hidden;
-    cursor: pointer;
-  }
-  .dbb-mb-p { background: linear-gradient(90deg, #BA68C8, var(--macro-protein)); transition: width 0.7s cubic-bezier(0.34, 1.2, 0.64, 1); }
-  .dbb-mb-c { background: linear-gradient(90deg, #00E676, var(--macro-carbs)); transition: width 0.7s cubic-bezier(0.34, 1.2, 0.64, 1); }
-  .dbb-mb-f { background: linear-gradient(90deg, var(--macro-fat), #E65100); transition: width 0.7s cubic-bezier(0.34, 1.2, 0.64, 1); }
   /* Text summary row button */
   .dbb-summary-row {
     display: flex;

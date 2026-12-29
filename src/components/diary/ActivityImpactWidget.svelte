@@ -37,6 +37,7 @@
   $: adjustedE = Nutrition.displayEnergy(adjustedGoalKcal, energyUnit);
   $: burnE     = Nutrition.displayEnergy(dynamicCaloriesOut ?? 0, energyUnit);
   $: tdeeE     = Nutrition.displayEnergy(adaptiveTdee ?? 0, energyUnit);
+  $: energyLabel = energyUnit === 'kJ' ? $_('unit_symbols.kj') : $_('unit_symbols.kcal');
 </script>
 
 {#if shouldRender}
@@ -55,53 +56,53 @@
       <div class="aw-body">
         <div class="aw-row">
           <span class="aw-label">{$_('ui_diary_widgets.activity_impact.wearable_burn_yesterday')}</span>
-          <span class="aw-val">{burnE.value.toLocaleString()} {burnE.unit}</span>
+          <span class="aw-val">{burnE.value.toLocaleString()} {energyLabel}</span>
         </div>
         <div class="aw-row">
           <span class="aw-label">{$_('ui_diary_widgets.activity_impact.base_goal')}</span>
-          <span class="aw-val">{baseE.value.toLocaleString()} {baseE.unit}</span>
+          <span class="aw-val">{baseE.value.toLocaleString()} {energyLabel}</span>
         </div>
         {#if hasActivity}
           <div class="aw-row">
             <span class="aw-label"><span class="aw-plus">+</span> {$_('ui_diary_widgets.activity_impact.todays_active')}</span>
-            <span class="aw-val aw-val-active">{activeE.value.toLocaleString()} {activeE.unit}</span>
+            <span class="aw-val aw-val-active">{activeE.value.toLocaleString()} {energyLabel}</span>
           </div>
         {/if}
         <div class="aw-row aw-row-total">
           <span class="aw-label">{$_('ui_diary_widgets.activity_impact.adjusted_goal')}</span>
-          <span class="aw-val">{adjustedE.value.toLocaleString()} {adjustedE.unit}</span>
+          <span class="aw-val">{adjustedE.value.toLocaleString()} {energyLabel}</span>
         </div>
       </div>
     {:else if calorieGoalMode === 'adaptive' && adaptiveTdee != null}
       <div class="aw-body">
         <div class="aw-row">
           <span class="aw-label">{$_('ui_diary_widgets.activity_impact.learned_tdee')}</span>
-          <span class="aw-val">{tdeeE.value.toLocaleString()} {tdeeE.unit}</span>
+          <span class="aw-val">{tdeeE.value.toLocaleString()} {energyLabel}</span>
         </div>
         {#if hasActivity}
           <div class="aw-row">
             <span class="aw-label"><span class="aw-plus">+</span> {$_('ui_diary_widgets.activity_impact.todays_active')}</span>
-            <span class="aw-val aw-val-active">{activeE.value.toLocaleString()} {activeE.unit}</span>
+            <span class="aw-val aw-val-active">{activeE.value.toLocaleString()} {energyLabel}</span>
           </div>
         {/if}
         <div class="aw-row aw-row-total">
           <span class="aw-label">{$_('ui_diary_widgets.activity_impact.adjusted_goal')}</span>
-          <span class="aw-val">{adjustedE.value.toLocaleString()} {adjustedE.unit}</span>
+          <span class="aw-val">{adjustedE.value.toLocaleString()} {energyLabel}</span>
         </div>
       </div>
     {:else if hasActivity}
       <div class="aw-body">
         <div class="aw-row">
           <span class="aw-label">{$_('ui_diary_widgets.activity_impact.todays_active_kcal')}</span>
-          <span class="aw-val aw-val-active">{activeE.value.toLocaleString()} {activeE.unit}</span>
+          <span class="aw-val aw-val-active">{activeE.value.toLocaleString()} {energyLabel}</span>
         </div>
         <div class="aw-row">
           <span class="aw-label">{$_('ui_diary_widgets.activity_impact.base_goal')}</span>
-          <span class="aw-val">{baseE.value.toLocaleString()} {baseE.unit}</span>
+          <span class="aw-val">{baseE.value.toLocaleString()} {energyLabel}</span>
         </div>
         <div class="aw-row aw-row-total">
           <span class="aw-label">{$_('ui_diary_widgets.activity_impact.adjusted_goal')}</span>
-          <span class="aw-val">{adjustedE.value.toLocaleString()} {adjustedE.unit}</span>
+          <span class="aw-val">{adjustedE.value.toLocaleString()} {energyLabel}</span>
         </div>
       </div>
     {/if}

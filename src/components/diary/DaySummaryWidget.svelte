@@ -47,7 +47,7 @@
       aria-label={$_('ui_diary_widgets.day_summary.toggle_macro_aria')}
       title={$_('ui_diary_widgets.day_summary.toggle_percent_grams')}>
       <span class="dsw-lt-opt" class:dsw-lt-active={$macroLegendMode === 'percent'}>%</span>
-      <span class="dsw-lt-opt" class:dsw-lt-active={$macroLegendMode === 'grams'}>g</span>
+      <span class="dsw-lt-opt" class:dsw-lt-active={$macroLegendMode === 'grams'}>{$_('unit_symbols.g')}</span>
     </button>
     {#if onOpenTrends}
       <button class="dsw-open dsw-trend" on:click={onOpenTrends} title={$_('ui_diary_widgets.day_summary.view_trend')}>
@@ -75,19 +75,19 @@
   <div class="dsw-macros">
     <div class="dsw-macro-pill" style="--pill-bg:var(--macro-protein-dim);--pill-fg:var(--macro-protein)">
       <span class="dsw-macro-val">
-        {Math.round(protein)}{#if $macroLegendMode === 'grams' && proteinGoal != null}/{Math.round(proteinGoal)}{/if}g
+        {Math.round(protein)}{#if $macroLegendMode === 'grams' && proteinGoal != null}/{Math.round(proteinGoal)}{/if} {$_('unit_symbols.g')}
       </span>
       <span class="dsw-macro-lbl">{$_('nutriments.proteins')}</span>
     </div>
     <div class="dsw-macro-pill" style="--pill-bg:var(--macro-carbs-dim);--pill-fg:var(--macro-carbs)">
       <span class="dsw-macro-val">
-        {Math.round(carbs)}{#if $macroLegendMode === 'grams' && carbGoal != null}/{Math.round(carbGoal)}{/if}g
+        {Math.round(carbs)}{#if $macroLegendMode === 'grams' && carbGoal != null}/{Math.round(carbGoal)}{/if} {$_('unit_symbols.g')}
       </span>
       <span class="dsw-macro-lbl">{$_('nutriments.carbohydrates')}</span>
     </div>
     <div class="dsw-macro-pill" style="--pill-bg:var(--macro-fat-dim);--pill-fg:var(--macro-fat)">
       <span class="dsw-macro-val">
-        {Math.round(fat)}{#if $macroLegendMode === 'grams' && fatGoal != null}/{Math.round(fatGoal)}{/if}g
+        {Math.round(fat)}{#if $macroLegendMode === 'grams' && fatGoal != null}/{Math.round(fatGoal)}{/if} {$_('unit_symbols.g')}
       </span>
       <span class="dsw-macro-lbl">{$_('nutriments.fat')}</span>
     </div>

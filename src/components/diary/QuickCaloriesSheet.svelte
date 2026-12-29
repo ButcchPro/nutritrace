@@ -127,7 +127,7 @@
                  min="0" step="0.1" placeholder="0"
                  style="color:var(--macro-protein); --qc-w:{Math.max(1, String(_protein || '').length)}ch"
                  bind:value={_protein} on:keydown={_onKey} />
-          <span class="qc-macro-unit" style="color:var(--macro-protein)">g</span>
+          <span class="qc-macro-unit" style="color:var(--macro-protein)">{$_('unit_symbols.g')}</span>
         </div>
         <span class="qc-macro-label">{$_('quick_calories.protein')}</span>
       </div>
@@ -137,7 +137,7 @@
                  min="0" step="0.1" placeholder="0"
                  style="color:var(--macro-carbs); --qc-w:{Math.max(1, String(_carbs || '').length)}ch"
                  bind:value={_carbs} on:keydown={_onKey} />
-          <span class="qc-macro-unit" style="color:var(--macro-carbs)">g</span>
+          <span class="qc-macro-unit" style="color:var(--macro-carbs)">{$_('unit_symbols.g')}</span>
         </div>
         <span class="qc-macro-label">{$_('quick_calories.carbs')}</span>
       </div>
@@ -147,7 +147,7 @@
                  min="0" step="0.1" placeholder="0"
                  style="color:var(--macro-fat); --qc-w:{Math.max(1, String(_fat || '').length)}ch"
                  bind:value={_fat} on:keydown={_onKey} />
-          <span class="qc-macro-unit" style="color:var(--macro-fat)">g</span>
+          <span class="qc-macro-unit" style="color:var(--macro-fat)">{$_('unit_symbols.g')}</span>
         </div>
         <span class="qc-macro-label">{$_('nutriments.fat')}</span>
       </div>

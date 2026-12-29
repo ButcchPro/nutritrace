@@ -4766,5 +4766,18 @@
         "developer_dashboard_link": "Withings developer dashboard →"
       }
     }
+  },
+  "unit_symbols": {
+    "g": "g",
+    "kg": "kg",
+    "ml": "ml",
+    "l": "L",
+    "fl_oz": "fl oz",
+    "gal": "gal",
+    "kcal": "kcal",
+    "kj": "kJ",
+    "h": "h",
+    "min": "min",
+    "d": "d"
   }
 }

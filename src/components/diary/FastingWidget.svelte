@@ -16,7 +16,7 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import { slide } from 'svelte/transition';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
   import { activeFast, fastHistory, elapsedMs, loadFasting, startFast, endFast, checkScheduleAndStart } from '../../stores/fasting.js';
   import { fastingDefaultHours, fastingNotifyOnGoal, fastingCustomPresets, dateFormat } from '../../stores/settings.js';
   import { NtApi } from '../../lib/api.js';
@@ -82,6 +82,10 @@
   $: _lastFastDuration = _lastFast
     ? ((new Date(_lastFast.end_at) - new Date(_lastFast.start_at)) / 3600000)
     : 0;
+  $: _lastFastDurationLabel = _lastFastDuration.toLocaleString($locale || undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  });
   $: _lastFastAgo = _lastFast ? _fmtAgo(Date.now() - new Date(_lastFast.end_at).getTime()) : '';
 
   // Goal-reached push fires once per fast.
@@ -93,17 +97,20 @@
   async function _fireReachedNotification() {
     try {
       const { notify } = await import('../../lib/notifications.js');
-      const hours = ((_active.goal_hours) || 16).toFixed(1);
+      const hours = ((_active.goal_hours) || 16).toLocaleString($locale || undefined, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+      });
       await notify('fastingNotifyOnGoal', $_('ui_diary_widgets.fasting.goal_reached_title'), $_('ui_diary_widgets.fasting.goal_reached_body', { values: { hours } }), 5);
     } catch {}
   }
 
   function _fmtElapsed(ms) {
-    if (ms <= 0) return '0h 0m';
+    if (ms <= 0) return `0 ${$_('unit_symbols.h')} 0 ${$_('unit_symbols.min')}`;
     const totalMin = Math.floor(ms / 60000);
     const h = Math.floor(totalMin / 60);
     const m = totalMin % 60;
-    return `${h}h ${m}m`;
+    return `${h} ${$_('unit_symbols.h')} ${m} ${$_('unit_symbols.min')}`;
   }
 
   function _fmtTime(d) {
@@ -180,7 +187,8 @@
       showError($_('ui_diary_widgets.fasting.error_goal_invalid'));
       return;
     }
-    const name = (_customName || `${hrs}h`).trim().slice(0, 20);
+    const duration = hrs.toLocaleString($locale || undefined, { maximumFractionDigits: 1 });
+    const name = (_customName || `${duration} ${$_('unit_symbols.h')}`).trim().slice(0, 20);
     const next = [...($fastingCustomPresets || []), { name, hours: hrs }].slice(-3);
     fastingCustomPresets.set(next);
     _customName = '';
@@ -225,62 +233,64 @@
   {#if !_active}
     <!-- Idle state -->
     <div class="fast-idle">
-      <span class="material-symbols-rounded fast-icon">restaurant</span>
-      <div class="fast-idle-main">
-        <div class="fast-idle-title">{$_('fasting.start_fasting')}</div>
-        {#if _lastFast}
-          <div class="fast-last-hint">
-            {$_('ui_diary_widgets.fasting.last_fast_label')}
-            <strong>{_lastFastDuration.toFixed(1)}h</strong>
-            {$_('ui_diary_widgets.fasting.last_fast_ended', { values: { ago: _lastFastAgo } })}
-          </div>
-        {/if}
-        <div class="fast-idle-presets">
-          {#each BUILTIN_PRESETS as p}
-            <button class="fast-preset" class:active={!_showCustom && _selectedHours === p.hours}
-              on:click={() => { _showCustom = false; _selectedHours = p.hours; }}>
-              {p.label}
-            </button>
-          {/each}
-          {#each ($fastingCustomPresets || []) as p, i}
-            <button class="fast-preset custom-preset"
-              class:active={!_showCustom && _selectedHours === p.hours}
-              on:click={() => { _showCustom = false; _selectedHours = p.hours; }}
-              on:contextmenu|preventDefault={async () => {
-                if (await confirmDialog({
-                  title: $_('ui_diary_widgets.fasting.preset_remove_title', { values: { name: p.name } }),
-                  confirmText: $_('ui_diary_widgets.common.remove'),
-                  cancelText: $_('common.cancel'),
-                  dangerous: true,
-                })) {
-                  _removeCustomPreset(i);
-                }
-              }}
-              title={$_('ui_diary_widgets.fasting.long_press_remove')}>
-              {p.name}
-            </button>
-          {/each}
-          <button class="fast-preset" class:active={_showCustom}
-            on:click={() => { _showCustom = true; if (!_customHours) _customHours = String(_selectedHours); }}>
-            {$_('ui_diary_widgets.fasting.custom')}
-          </button>
+      <div class="fast-idle-head">
+        <span class="material-symbols-rounded fast-icon">restaurant</span>
+        <div class="fast-idle-main">
+          <div class="fast-idle-title">{$_('fasting.start_fasting')}</div>
+          {#if _lastFast}
+            <div class="fast-last-hint">
+              {$_('ui_diary_widgets.fasting.last_fast_label')}
+              <strong>{_lastFastDurationLabel} {$_('unit_symbols.h')}</strong>
+              {$_('ui_diary_widgets.fasting.last_fast_ended', { values: { ago: _lastFastAgo } })}
+            </div>
+          {/if}
         </div>
-        {#if _showCustom}
-          <div class="fast-custom" transition:slide={{ duration: 140 }}>
-            <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={_customHours}
-              placeholder={$_('fasting.hours_ph')} />
-            <span class="fast-custom-suffix">{$_('ui_diary_widgets.fasting.hours_suffix')}</span>
-            {#if ($fastingCustomPresets || []).length < 3}
-              <input class="input fast-custom-name" type="text" maxlength="20"
-                placeholder={$_('fasting.name_ph')} bind:value={_customName} />
-              <button class="btn-icon fast-custom-save" on:click={_saveCustomPreset}
-                title={$_('ui_diary_widgets.fasting.save_as_preset')} aria-label={$_('ui_diary_widgets.fasting.save_as_preset')}>
-                <span class="material-symbols-rounded">bookmark_add</span>
-              </button>
-            {/if}
-          </div>
-        {/if}
       </div>
+      <div class="fast-idle-presets">
+        {#each BUILTIN_PRESETS as p}
+          <button class="fast-preset" class:active={!_showCustom && _selectedHours === p.hours}
+            on:click={() => { _showCustom = false; _selectedHours = p.hours; }}>
+            {p.label}
+          </button>
+        {/each}
+        {#each ($fastingCustomPresets || []) as p, i}
+          <button class="fast-preset custom-preset"
+            class:active={!_showCustom && _selectedHours === p.hours}
+            on:click={() => { _showCustom = false; _selectedHours = p.hours; }}
+            on:contextmenu|preventDefault={async () => {
+              if (await confirmDialog({
+                title: $_('ui_diary_widgets.fasting.preset_remove_title', { values: { name: p.name } }),
+                confirmText: $_('ui_diary_widgets.common.remove'),
+                cancelText: $_('common.cancel'),
+                dangerous: true,
+              })) {
+                _removeCustomPreset(i);
+              }
+            }}
+            title={$_('ui_diary_widgets.fasting.long_press_remove')}>
+            {p.name}
+          </button>
+        {/each}
+        <button class="fast-preset" class:active={_showCustom}
+          on:click={() => { _showCustom = true; if (!_customHours) _customHours = String(_selectedHours); }}>
+          {$_('ui_diary_widgets.fasting.custom')}
+        </button>
+      </div>
+      {#if _showCustom}
+        <div class="fast-custom" transition:slide={{ duration: 140 }}>
+          <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={_customHours}
+            placeholder={$_('fasting.hours_ph')} />
+          <span class="fast-custom-suffix">{$_('ui_diary_widgets.fasting.hours_suffix')}</span>
+          {#if ($fastingCustomPresets || []).length < 3}
+            <input class="input fast-custom-name" type="text" maxlength="20"
+              placeholder={$_('fasting.name_ph')} bind:value={_customName} />
+            <button class="btn-icon fast-custom-save" on:click={_saveCustomPreset}
+              title={$_('ui_diary_widgets.fasting.save_as_preset')} aria-label={$_('ui_diary_widgets.fasting.save_as_preset')}>
+              <span class="material-symbols-rounded">bookmark_add</span>
+            </button>
+          {/if}
+        </div>
+      {/if}
       <button class="btn btn-primary fast-start-btn" on:click={_onStart}>{$_('fasting.start')}</button>
     </div>
   {:else}
@@ -327,31 +337,42 @@
     background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    border-left: 3px solid #8b5cf6;
+    border-left: 3px solid var(--info);
     padding: 12px 14px;
     margin: 0 var(--page-px) 12px;
   }
   .fasting-card.active   { border-left-color: #f59e0b; }
   .fasting-card.reached  { border-left-color: #10b981; }
 
-  .fast-idle { display: flex; align-items: center; gap: 12px; }
-  .fast-icon { font-size: 28px; color: var(--accent); flex-shrink: 0; }
+  .fast-idle { display: flex; flex-direction: column; gap: 10px; }
+  .fast-idle-head { display: flex; align-items: center; gap: 12px; }
+  .fast-icon { font-size: 28px; color: var(--info); flex-shrink: 0; }
   .fasting-card.active   .fast-icon { color: #f59e0b; }
   .fasting-card.reached  .fast-icon { color: #10b981; }
-  .fast-idle-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .fast-idle-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .fast-idle-title { font-size: 14px; font-weight: 600; color: var(--text-1); }
-  .fast-last-hint { font-size: 11px; color: var(--text-3); }
-  .fast-last-hint strong { color: var(--text-2); font-feature-settings: 'tnum'; }
+  .fast-last-hint { font-size: 11px; color: var(--text-2); }
+  .fast-last-hint strong { color: var(--text-1); font-feature-settings: 'tnum'; }
 
-  .fast-idle-presets { display: flex; gap: 4px; flex-wrap: wrap; }
+  .fast-idle-presets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+  .fast-idle-presets::-webkit-scrollbar { display: none; }
   .fast-preset {
     padding: 4px 10px; font-size: 12px; font-weight: 500;
     background: var(--surface-2); border: 1px solid var(--border);
     border-radius: 99px; color: var(--text-2); cursor: pointer;
+    flex-shrink: 0;
   }
   .fast-preset.active {
-    background: color-mix(in srgb, #8b5cf6 18%, transparent);
-    border-color: #8b5cf6; color: #8b5cf6; font-weight: 600;
+    background: color-mix(in srgb, var(--info) 18%, transparent);
+    border-color: var(--info); color: var(--info); font-weight: 600;
   }
   .custom-preset { font-style: italic; }
   .custom-preset.active { font-style: normal; }
@@ -359,19 +380,19 @@
   .fast-custom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .fast-custom .input { width: 90px; height: 32px; font-size: 13px; }
   .fast-custom-name { width: 130px !important; }
-  .fast-custom-suffix { font-size: 12px; color: var(--text-3); }
+  .fast-custom-suffix { font-size: 12px; color: var(--text-2); }
   .fast-custom-save { padding: 4px; color: var(--accent); }
-  .fast-start-btn { height: 36px; padding: 0 16px; font-size: 13px; flex-shrink: 0; }
+  .fast-start-btn { width: 100%; height: 40px; padding: 0 16px; font-size: 14px; flex-shrink: 0; }
 
   .fast-active { display: flex; flex-direction: column; gap: 10px; }
   .fast-active-row { display: flex; align-items: center; gap: 12px; }
   .fast-active-main { flex: 1; min-width: 0; }
   .fast-active-title { font-size: 14px; color: var(--text-1); }
   .fast-active-title strong { color: var(--text-1); font-feature-settings: 'tnum'; }
-  .fast-active-meta { font-size: 12px; color: var(--text-3); margin-top: 2px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .fast-active-meta { font-size: 12px; color: var(--text-2); margin-top: 2px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .fast-edit-start {
     background: none; border: none; padding: 0; cursor: pointer;
-    color: var(--text-3); font-size: 12px;
+    color: var(--text-2); font-size: 12px;
     display: inline-flex; align-items: center; gap: 2px;
     text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px;
   }

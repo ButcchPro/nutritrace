@@ -8,7 +8,7 @@
 <script>
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
-  import { _ } from 'svelte-i18n';
+  import { _, locale } from 'svelte-i18n';
   import { activeFast, fastHistory, loadFasting, fastingStats, deleteFast } from '../../stores/fasting.js';
   import { confirmDialog } from '../../stores/confirmDialog.js';
 
@@ -16,8 +16,15 @@
 
   onMount(() => { loadFasting(); });
 
+  function _num(value, digits = 0) {
+    return Number(value || 0).toLocaleString($locale || undefined, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
   async function _removeFast(f) {
-    const hrs = f.end_at ? ((new Date(f.end_at) - new Date(f.start_at)) / 3600000).toFixed(1) : '?';
+    const hrs = f.end_at ? _num((new Date(f.end_at) - new Date(f.start_at)) / 3600000, 1) : '?';
     const day = new Date(f.start_at).toLocaleDateString();
     const ok = await confirmDialog({
       title: $_('ui_diary_widgets.fasting_insights.remove_confirm_title'),
@@ -40,7 +47,7 @@
     const h = (new Date(end) - new Date(start)) / 3600000;
     const wh = Math.floor(h);
     const m = Math.round((h - wh) * 60);
-    return `${wh}h ${String(m).padStart(2, '0')}m`;
+    return `${wh} ${$_('unit_symbols.h')} ${String(m).padStart(2, '0')} ${$_('unit_symbols.min')}`;
   }
 
   // Build the per-day bars from the last 14 days. End-time anchors the day
@@ -82,19 +89,19 @@
 
   <div class="fi-stats">
     <div class="fi-stat">
-      <div class="fi-stat-value">{_stats.avg_hours || 0}<span class="fi-stat-unit">h</span></div>
+      <div class="fi-stat-value">{_num(_stats.avg_hours, 1)}{' '}<span class="fi-stat-unit">{$_('unit_symbols.h')}</span></div>
       <div class="fi-stat-label">{$_('fasting_insights.avg_duration')}</div>
     </div>
     <div class="fi-stat">
-      <div class="fi-stat-value">{_stats.longest_hours || 0}<span class="fi-stat-unit">h</span></div>
+      <div class="fi-stat-value">{_num(_stats.longest_hours, 1)}{' '}<span class="fi-stat-unit">{$_('unit_symbols.h')}</span></div>
       <div class="fi-stat-label">{$_('fasting_insights.longest')}</div>
     </div>
     <div class="fi-stat">
-      <div class="fi-stat-value">{_stats.current_streak}<span class="fi-stat-unit">d</span></div>
+      <div class="fi-stat-value">{_num(_stats.current_streak)}{' '}<span class="fi-stat-unit">{$_('unit_symbols.d')}</span></div>
       <div class="fi-stat-label">{$_('fasting_insights.current_streak')}</div>
     </div>
     <div class="fi-stat">
-      <div class="fi-stat-value">{_stats.longest_streak}<span class="fi-stat-unit">d</span></div>
+      <div class="fi-stat-value">{_num(_stats.longest_streak)}{' '}<span class="fi-stat-unit">{$_('unit_symbols.d')}</span></div>
       <div class="fi-stat-label">{$_('fasting_insights.longest_streak')}</div>
     </div>
   </div>
@@ -104,7 +111,7 @@
       <div class="fi-chart-col">
         <div class="fi-chart-bar-wrap">
           <div class="fi-chart-bar" style="height:{(d.hours / _maxHours * 100).toFixed(1)}%"
-            title="{d.day} · {d.hours.toFixed(1)}h"></div>
+            title="{d.day} · {_num(d.hours, 1)} {$_('unit_symbols.h')}"></div>
         </div>
         <div class="fi-chart-label">{d.label}</div>
       </div>
@@ -128,7 +135,7 @@
               <span class="fi-history-day">{_fmtDayLabel(f.start_at)}</span>
               <span class="fi-history-dur">{_fmtDuration(f.start_at, f.end_at)}</span>
               <span class="fi-history-goal" class:met={goalMet}>
-                {$_('ui_diary_widgets.fasting_insights.goal_hours', { values: { hours: f.goal_hours } })}{goalMet ? ' ✓' : ''}
+                {$_('ui_diary_widgets.fasting_insights.goal_hours', { values: { hours: _num(f.goal_hours) } })}{goalMet ? ' ✓' : ''}
               </span>
             </div>
             <button class="btn-icon fi-history-del" on:click={() => _removeFast(f)}
@@ -145,10 +152,10 @@
 <style>
   .fasting-insights {
     padding: 14px 16px;
-    border-left: 3px solid #8b5cf6;
+    border-left: 3px solid var(--info);
   }
   .fi-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .fi-icon { font-size: 22px; color: #8b5cf6; }
+  .fi-icon { font-size: 22px; color: var(--info); }
   .fi-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
 
   .fi-stats {
@@ -180,7 +187,7 @@
   }
   .fi-chart-bar {
     width: 100%;
-    background: #8b5cf6;
+    background: var(--info);
     border-radius: 3px 3px 0 0;
     min-height: 2px;
     transition: height 300ms ease;
