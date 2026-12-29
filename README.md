@@ -211,6 +211,7 @@ Start translating at [hosted.weblate.org/projects/nutritrace/](https://hosted.we
 
 - See [ROADMAP.md](ROADMAP.md) for what's next.
 - [CHANGELOG.md](CHANGELOG.md) tracks per-release changes.
+- Fork version line and release rules: [VERSIONING.md](VERSIONING.md).
 - Contributions welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) for coding conventions, translation workflow, and the volunteer thread.
 - Licensed under [AGPL-3.0](LICENSE), the entire codebase.
 

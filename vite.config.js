@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
+
+const { version: pkgVersion } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const APP_VERSION = `v${pkgVersion}`;
 
 export default defineConfig({
   // Use relative asset URLs so the bundle works regardless of the path the
@@ -8,6 +12,9 @@ export default defineConfig({
   // lets the same image run at `/`, `/nutritrace/`, or any other prefix
   // without a rebuild.
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
+  },
   server: {
     proxy: {
       '/api':     'http://localhost:3001',
