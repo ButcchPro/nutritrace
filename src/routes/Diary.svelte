@@ -1189,7 +1189,12 @@
     // (it'd stop at the comma and yield 29), truncating meal kcal totals
     // above 1000 to the leading digit(s). The template handles display-side
     // commas via _mtEnergy.value.toLocaleString() below. (Issue #51)
-    return { cal: Math.round(cal), p, c, f };
+    // Keep the percentage split for the proportion bar; the footer text shows
+    // grams, which is the actionable number.
+    const proteins = Math.round(t.proteins || 0);
+    const carbohydrates = Math.round(t.carbohydrates || 0);
+    const fat = Math.round(t.fat || 0);
+    return { cal: Math.round(cal), p, c, f, proteins, carbohydrates, fat };
   }
 
   function getMealItems(entryItems, mealIdx) {
@@ -2376,7 +2381,7 @@
                 <div class="mmb-c" style="width:{mt.c}%" title={$_('ui_diary.macro.percent_title', { values: { name: $_('nutriments.carbohydrates'), value: mt.c } })}></div>
                 <div class="mmb-f" style="width:{mt.f}%" title={$_('ui_diary.macro.percent_title', { values: { name: $_('nutriments.fat'), value: mt.f } })}></div>
               </div>
-              <span class="meal-macro-text text-3 text-sm"><span style="color:var(--macro-protein)">{mt.p}% {$_('ui_diary.macro.abbr_protein')}</span> · <span style="color:var(--macro-carbs)">{mt.c}% {$_('ui_diary.macro.abbr_carbs')}</span> · <span style="color:var(--macro-fat)">{mt.f}% {$_('ui_diary.macro.abbr_fat')}</span> · <span style="color:var(--macro-calories)">{_mtEnergy.value.toLocaleString()} {_mtEnergy.unit}</span></span>
+              <span class="meal-macro-text text-3 text-sm"><span style="color:var(--macro-protein)">{mt.proteins}g {$_('ui_diary.macro.abbr_protein')}</span> · <span style="color:var(--macro-carbs)">{mt.carbohydrates}g {$_('ui_diary.macro.abbr_carbs')}</span> · <span style="color:var(--macro-fat)">{mt.fat}g {$_('ui_diary.macro.abbr_fat')}</span> · <span style="color:var(--macro-calories)">{_mtEnergy.value.toLocaleString()} {_mtEnergy.unit}</span></span>
             </button>
           {/if}
         {/if}
@@ -2602,7 +2607,7 @@
   <!-- Text summary row — taps to expand/collapse -->
   <button class="dbb-summary-row" on:click={() => barExpanded = !barExpanded}
     aria-label={barExpanded ? $_('ui_diary.bar.collapse_panel') : $_('ui_diary.bar.expand_panel')}>
-    <span class="dbb-summary-text"><span style="color:var(--macro-protein)">{_mp.protein}% {$_('ui_diary.macro.abbr_protein')}</span> · <span style="color:var(--macro-carbs)">{_mp.carbs}% {$_('ui_diary.macro.abbr_carbs')}</span> · <span style="color:var(--macro-fat)">{_mp.fat}% {$_('ui_diary.macro.abbr_fat')}</span> · <span style="color:var(--macro-calories)">{_sumEnergy.value.toLocaleString()} {_sumEnergy.unit}</span>{#if _waterShowInDiary} · <span style="color:var(--water-blue)"><span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle">water_drop</span> {_waterDisplay(_waterTotal)}</span>{/if}</span>
+    <span class="dbb-summary-text"><span style="color:var(--macro-protein)">{Math.round(totals.proteins || 0)}g {$_('ui_diary.macro.abbr_protein')}</span> · <span style="color:var(--macro-carbs)">{Math.round(totals.carbohydrates || 0)}g {$_('ui_diary.macro.abbr_carbs')}</span> · <span style="color:var(--macro-fat)">{Math.round(totals.fat || 0)}g {$_('ui_diary.macro.abbr_fat')}</span> · <span style="color:var(--macro-calories)">{_sumEnergy.value.toLocaleString()} {_sumEnergy.unit}</span>{#if _waterShowInDiary} · <span style="color:var(--water-blue)"><span class="material-symbols-rounded" style="font-size:14px;vertical-align:middle">water_drop</span> {_waterDisplay(_waterTotal)}</span>{/if}</span>
     <span class="dbb-chevron material-symbols-rounded">{barExpanded ? 'expand_more' : 'expand_less'}</span>
   </button>
 
