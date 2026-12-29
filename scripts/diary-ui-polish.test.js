@@ -29,6 +29,9 @@ test('meal cards keep one add-food affordance and label the quick-calorie action
 });
 
 test('fasting idle card uses one scrollable chip row, a full-width start button and the blue accent', () => {
+  const cardCss = fasting.slice(fasting.indexOf('.fasting-card {'), fasting.indexOf('.fasting-card.active'));
+  assert.match(cardCss, /margin: 0;/);
+  assert.doesNotMatch(cardCss, /var\(--page-px\)/);
   assert.match(fasting, /class="fast-idle-head"/);
   assert.match(fasting, /\.fast-idle-presets \{[\s\S]*?flex-wrap: nowrap;[\s\S]*?overflow-x: auto;/);
   assert.match(fasting, /\.fast-start-btn \{ width: 100%;/);

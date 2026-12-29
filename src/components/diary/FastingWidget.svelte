@@ -339,7 +339,7 @@
     border-radius: var(--radius-lg);
     border-left: 3px solid var(--info);
     padding: 12px 14px;
-    margin: 0 var(--page-px) 12px;
+    margin: 0;
   }
   .fasting-card.active   { border-left-color: #f59e0b; }
   .fasting-card.reached  { border-left-color: #10b981; }
