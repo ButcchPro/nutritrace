@@ -43,8 +43,8 @@ No component or server version file should be edited by hand at release time.
    deployment counter. It is not the app version and must not be copied into
    `package.json`.
 
-The maintainer controls pushes, tags and releases; none of those happen
-automatically.
+The maintainer controls pushes, tags, releases and deployments; none of those
+happen automatically.
 
 ## Upstream
 
