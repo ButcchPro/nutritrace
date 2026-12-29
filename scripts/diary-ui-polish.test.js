@@ -50,6 +50,13 @@ test('fasting widgets use a stopwatch icon instead of a restaurant icon', () => 
   assert.doesNotMatch(insights, />restaurant<\/span>/);
 });
 
+test('fasting built-in presets no longer offer 20:4', () => {
+  assert.doesNotMatch(fasting, /label:\s*'20:4'/);
+  for (const label of ['14:10', '16:8', '18:6', 'OMAD']) {
+    assert.match(fasting, new RegExp(`label:\\s*'${label}'`));
+  }
+});
+
 test('short unit symbols exist in both source locales', () => {
   for (const key of ['g', 'kg', 'ml', 'l', 'fl_oz', 'gal', 'kcal', 'kj', 'h', 'min', 'd']) {
     assert.equal(typeof en.unit_symbols[key], 'string', `en.unit_symbols.${key}`);

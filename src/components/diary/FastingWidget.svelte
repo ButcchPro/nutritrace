@@ -30,7 +30,6 @@
     { label: '14:10', hours: 14 },
     { label: '16:8',  hours: 16 },
     { label: '18:6',  hours: 18 },
-    { label: '20:4',  hours: 20 },
     { label: 'OMAD',  hours: 23 },
   ];
 
