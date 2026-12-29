@@ -14,11 +14,10 @@
   Mounted only when settings.fastingEnabled is true (parent gates).
 -->
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { slide } from 'svelte/transition';
   import { _ } from 'svelte-i18n';
   import { activeFast, fastHistory, elapsedMs, loadFasting, startFast, endFast, checkScheduleAndStart } from '../../stores/fasting.js';
-  import { onDestroy } from 'svelte';
   import { fastingDefaultHours, fastingNotifyOnGoal, fastingCustomPresets, dateFormat } from '../../stores/settings.js';
   import { NtApi } from '../../lib/api.js';
   import { showSuccess, showError } from '../../stores/toast.js';
@@ -39,6 +38,8 @@
   let _showCustom = false;
   let _customHours = '';
   let _customName = '';
+  let _onVis = null;
+  let _isDestroyed = false;
 
   let _editingStart = false;
   let _editStartDate = ''; // YYYY-MM-DD (DateInput)
@@ -52,9 +53,16 @@
     await loadFasting();
     // Recurring schedule — fire on Diary mount + on tab return
     await checkScheduleAndStart();
-    const onVis = () => { if (document.visibilityState === 'visible') checkScheduleAndStart(); };
-    document.addEventListener('visibilitychange', onVis);
-    onDestroy(() => document.removeEventListener('visibilitychange', onVis));
+    if (_isDestroyed) return;
+    _onVis = () => { if (document.visibilityState === 'visible') checkScheduleAndStart(); };
+    document.addEventListener('visibilitychange', _onVis);
+  });
+
+  // Register cleanup synchronously. Calling onDestroy() after the awaits in
+  // onMount throws lifecycle_outside_component in Svelte 5.
+  onDestroy(() => {
+    _isDestroyed = true;
+    if (_onVis) document.removeEventListener('visibilitychange', _onVis);
   });
 
   $: _active = $activeFast;
