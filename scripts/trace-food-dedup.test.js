@@ -39,7 +39,7 @@ test('the food card reuses an existing local food and keeps the reviewed diary v
 test('log_food exposes candidate identifiers and handles them directly', () => {
   assert.match(log, /if \(source === 'local' && food\.id != null\) c\.food_id = food\.id;/);
   assert.match(log, /if \(source === 'off' && food\.barcode\) c\.barcode = food\.barcode;/);
-  assert.match(log, /foodId, barcode \}/);
+  assert.match(log, /foodId, barcode, searchOnly = false/);
   assert.match(log, /const hit = localFoods\.find\(f => String\(f\.id\) === String\(foodId\)\);/);
   assert.match(log, /const localHit = localFoods\.find\(f => f\.barcode && String\(f\.barcode\) === code\);/);
   assert.match(log, /const existing = local\.find\(f => f\.barcode && chosen\.barcode && f\.barcode === chosen\.barcode\);/);

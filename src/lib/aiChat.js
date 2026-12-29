@@ -174,7 +174,7 @@ export const TOOLS = [
   },
   {
     name: 'log_food',
-    description: "Log a REAL FOOD entry to the user's diary with full nutrition (protein, carbs, fat, fiber, sodium, vitamins, etc. — NOT just calories). USE THIS — not log_quick_calories — whenever the user NAMES a food they want to log.\n\nSEARCHES ALL ENABLED SOURCES: (1) the user's local food catalog; (2) Open Food Facts (via the local mirror when enabled); (3) USDA FoodData Central when Settings → Food Sources → USDA is enabled with an API key. If exactly one exact name match exists across the searched sources it is logged automatically. Otherwise the tool returns candidates with a \"source\" field (local/off/usda); local candidates carry \"food_id\", OFF candidates carry \"barcode\", and USDA candidates carry \"fdc_id\" and \"data_type\". Present the candidates to the user and ask which one fits, then call log_food again with the chosen name and \"source\"; for a local candidate pass its \"food_id\", for an OFF candidate its \"barcode\", and for a USDA candidate its \"fdc_id\". If the user says the food is already in My Foods, pin \"source\":\"local\" and use that local candidate's \"food_id\" instead of creating a new food. USDA entries usually carry the most complete vitamins and minerals.\n\nMEAL PHOTO: when the user logs a photographed meal, identify each distinct component and call log_food once per component, so each becomes a separate diary entry with full nutrition from the food database. Never collapse a multi-component meal into one quick-calories entry. If candidates come back, ask which one fits; never pick one yourself.\n\nRETURN SHAPES — branch on these:\n- {ok: true, meal_name, food_name, kcal, source, ...} — logged. Use meal_name (the actual name, not just an index) when you confirm to the user; do NOT assume the meal name from the index you passed.\n- {candidates: [...]} — multiple plausible matches across the sources. Show the names, source and calories back to the user and ask which one fits; then call log_food again with the chosen name, source and identifier (food_id, barcode or fdc_id).\n- {no_match: true, suggestion} — nothing found. Tell the user to add the food via the Foods tab (barcode scan or manual entry) and then try again.\n- {no_nutrition: true, food_name, as_prepared_only, message}: Open Food Facts has the product but no \"as sold\" values, so nothing was logged. Relay the message; do not log it another way (such as quick calories) to force it in.\n- {error: \"...\"} — something else went wrong. Relay verbatim.\n\nDO NOT CALL THIS TOOL when the user wants a food SAVED rather than LOGGED (\"create a food called X\", \"add it to my foods\", \"save it but don't log it\", \"don't add it to my diary\"). That always writes a diary entry. Use propose_food instead: its card has a Save to Foods button and touches nothing else.",
+    description: "Log a REAL FOOD entry to the user's diary with full nutrition (protein, carbs, fat, fiber, sodium, vitamins, etc. — NOT just calories). USE THIS — not log_quick_calories — whenever the user NAMES a food they want to log.\n\nSEARCHES ALL ENABLED SOURCES: (1) the user's local food catalog; (2) Open Food Facts (via the local mirror when enabled); (3) USDA FoodData Central when Settings → Food Sources → USDA is enabled with an API key. If exactly one exact name match exists across the searched sources it is logged automatically. Otherwise the tool returns candidates with a \"source\" field (local/off/usda); local candidates carry \"food_id\", OFF candidates carry \"barcode\", and USDA candidates carry \"fdc_id\" and \"data_type\". Present the candidates to the user and ask which one fits, then call log_food again with the chosen name and \"source\"; for a local candidate pass its \"food_id\", for an OFF candidate its \"barcode\", and for a USDA candidate its \"fdc_id\". If the user says the food is already in My Foods, pin \"source\":\"local\" and use that local candidate's \"food_id\" instead of creating a new food. USDA entries usually carry the most complete vitamins and minerals.\n\nMEAL PHOTO: never use log_food as a search step for a photo. First use search_foods (and get_meals for local recipes/meals) to build a plan, present it and wait for the user's confirmation. For a whole dish, log it once after confirmation; for separate components, call log_food once per component after confirmation so each becomes its own separate diary entry. Never collapse a multi-component meal into one quick-calories entry. If candidates come back, ask which one fits; never pick one yourself.\n\nRETURN SHAPES — branch on these:\n- {ok: true, meal_name, food_name, kcal, source, ...} — logged. Use meal_name (the actual name, not just an index) when you confirm to the user; do NOT assume the meal name from the index you passed.\n- {candidates: [...]} — multiple plausible matches across the sources. Show the names, source and calories back to the user and ask which one fits; then call log_food again with the chosen name, source and identifier (food_id, barcode or fdc_id).\n- {no_match: true, suggestion} — nothing found. Tell the user to add the food via the Foods tab (barcode scan or manual entry) and then try again.\n- {no_nutrition: true, food_name, as_prepared_only, message}: Open Food Facts has the product but no \"as sold\" values, so nothing was logged. Relay the message; do not log it another way (such as quick calories) to force it in.\n- {error: \"...\"} — something else went wrong. Relay verbatim.\n\nDO NOT CALL THIS TOOL when the user wants a food SAVED rather than LOGGED (\"create a food called X\", \"add it to my foods\", \"save it but don't log it\", \"don't add it to my diary\"). That always writes a diary entry. Use propose_food instead: its card has a Save to Foods button and touches nothing else.",
     parameters: {
       type: 'object',
       properties: {
@@ -203,6 +203,35 @@ export const TOOLS = [
         },
       },
       required: ['food', 'meal'],
+    },
+  },
+  {
+    name: 'search_foods',
+    description: 'Read-only search for foods. Use this during PHOTO analysis to look up a whole dish or each component WITHOUT writing to the diary or to Foods. Searches the local Food library, Open Food Facts and USDA FoodData Central (when enabled), and returns {match}, {candidates} or {no_match}. Present the result to the user and ask for confirmation; only after the user confirms call log_food with the chosen name, source and identifier (food_id, barcode or fdc_id). Never call log_food as a search step.',
+    parameters: {
+      type: 'object',
+      properties: {
+        food: { type: 'string', description: 'Food or dish name to search for.' },
+        source: { type: 'string', enum: ['local', 'off', 'usda'], description: 'Optional source to pin after a candidates result.' },
+        food_id: { type: 'number', description: 'Optional local food id from a previous result.' },
+        barcode: { type: 'string', description: 'Optional Open Food Facts barcode from a previous result.' },
+        fdc_id: { type: 'string', description: 'Optional USDA FoodData Central id from a previous result.' },
+      },
+      required: ['food'],
+    },
+  },
+  {
+    name: 'log_meal',
+    description: 'Log a saved Meal or Recipe from the user\'s library to a diary meal. Use get_meals to find its id. Show the user what will be logged and ask for confirmation before calling. Does not create a new food. Returns {ok:true, meal_name, food_name, ...} after writing.',
+    parameters: {
+      type: 'object',
+      properties: {
+        meal_id: { type: 'number', description: 'The saved Meal/Recipe id from get_meals.' },
+        meal: { type: 'number', description: 'Diary meal index per YOUR MEALS.' },
+        date: { type: 'string', description: 'Optional YYYY-MM-DD; defaults to today.' },
+        quantity: { type: 'number', description: 'Optional number of servings, defaults to 1.' },
+      },
+      required: ['meal_id', 'meal'],
     },
   },
   {

@@ -40,7 +40,7 @@ test('propose_food is stripped only while a card is waiting on the user', () => 
 });
 
 test('a photo turn still loses the silent-write tool', () => {
-  assert.match(toolFilter, /image\s*\?\s*TOOLS\.filter\(t => t\.name !== 'log_quick_calories'\)/);
+  assert.match(toolFilter, /image[\s\S]{0,200}\?\s*TOOLS\.filter\(t => !\['log_quick_calories', 'log_food', 'log_meal'\]\.includes\(t\.name\)\)/);
 });
 
 test('log_food tells the model to stay out of save-only asks', () => {

@@ -576,6 +576,48 @@
             return { error: 'Failed to log food: ' + (e?.message || String(e)) };
           }
         }
+        case 'search_foods': {
+          const foodQuery = String(args?.food || '').trim();
+          if (!foodQuery) return { error: 'food name is required.' };
+          const { logFoodTool } = await import('../../lib/trace-food-log.js');
+          try {
+            return await logFoodTool({
+              query: foodQuery, mealIdx: 0, mealName: '', quantity: 1,
+              portionOverride: null, unitOverride: null, date: localDateStr(),
+              source: args?.source, fdcId: args?.fdc_id,
+              foodId: args?.food_id, barcode: args?.barcode,
+              searchOnly: true,
+            });
+          } catch (e) {
+            return { error: 'Failed to search food: ' + (e?.message || String(e)) };
+          }
+        }
+        case 'log_meal': {
+          const mealId = Number(args?.meal_id);
+          if (!Number.isFinite(mealId)) return { error: 'meal_id must be a number.' };
+          const mealIdxRaw = args?.meal;
+          if (mealIdxRaw == null) return { error: 'meal index is required. Match the user\'s named meal to the YOUR MEALS list in the system prompt.' };
+          if (!Number.isFinite(Number(mealIdxRaw))) return { error: 'meal must be a numeric index.' };
+          const mNames = mealNames.get() || ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+          const mealIdx = Math.max(0, Math.min(mNames.length - 1, Math.round(Number(mealIdxRaw))));
+          const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
+          const q = Number(args?.quantity);
+          const quantity = Number.isFinite(q) && q > 0 ? q : 1;
+          try {
+            const saved = await NtApi.getMeal(mealId);
+            if (!saved) return { error: 'Saved meal or recipe not found.' };
+            const { addDiaryItem } = await import('../../stores/diary.js');
+            await addDiaryItem({
+              ...saved,
+              portion: saved.portion || 100,
+              unit: saved.unit || 'g',
+              quantity,
+            }, mealIdx, date);
+            return { ok: true, meal_name: mNames[mealIdx], food_name: saved.name, meal_id: saved.id, quantity, is_recipe: !!saved.is_recipe };
+          } catch (e) {
+            return { error: 'Failed to log meal: ' + (e?.message || String(e)) };
+          }
+        }
         case 'replace_meal_with_usda': {
           const mealIdxRaw = args?.meal;
           if (mealIdxRaw == null) return { error: 'meal index is required. Match the user\'s named meal to the YOUR MEALS list in the system prompt.' };
@@ -1692,7 +1734,15 @@ PHOTO MEAL HANDLING — When the user attaches a MEAL PHOTO, the user's intent d
 
 1. INFO ONLY ("what is this?", "how many calories in this?", "is this healthy?", "tell me about this"): do NOT call any propose_* or log_* tool. Just describe what you see and give a brief nutrition estimate in plain text. The user is asking a question, not logging anything.
 
-2. LOG THE MEAL AS SEPARATE PRODUCTS (the default for "log this", "add this to lunch", "запиши обед", "внеси обед"): identify each distinct food component in the photo and estimate its weight. Call log_food once per component with a short search name (English works best for USDA), the meal index from YOUR MEALS, and the estimated portion in grams (pass unit "g"). Each component becomes its own diary entry with full nutrition from the database. Quick Calories is NOT used for meal photos unless the user explicitly asks for it. If log_food returns candidates, show the candidate names, brands, calories and sources and ask which one fits; never pick one yourself. After the user chooses, call log_food again with that candidate's name, source and identifier (food_id, barcode or fdc_id). If a component has no match, say so and ask how to handle that component; do not silently collapse the meal into a quick-calorie entry. Do not call log_food again for a component that already returned ok:true. If the photo is a single dish, call log_food once.
+2. LOGGING A PHOTO — BUILD A PLAN AND ASK FIRST (for "log this", "add this to lunch", "запиши обед", "внеси обед"):
+   a. Identify the food and classify it:
+      - ONE WHOLE DISH (soup, cake, casserole, pizza, burger, smoothie, packaged product): search for an analog as a whole; do not split it into ingredients.
+      - SEPARATE COMPONENTS (a plate of chicken + rice + vegetables, a simple sandwich, soup + bread): split into dish-level components, not the ingredients of each component; estimate each component's weight.
+      - UNCERTAIN whether to split (for example a burger with visible layers or a mixed salad): ask the user one short question with two choices — whole dish or separate components — and do not search or write yet.
+   b. Whole dish: first search the user's saved Meals and Recipes with get_meals and match by name. Then use search_foods (local Foods, Open Food Facts, USDA) for the dish itself. If a match or candidates are found, show the plan — name, source, portion and calories/macros — and ask the user to confirm. If nothing is found, say so and ask the user; do not invent an estimate.
+   c. Separate components: list every component and its estimated weight, then call search_foods for each one. If a component is missing or has several candidates, show those and ask; never pick one yourself. Include significant hidden ingredients such as oil, sauce or butter as components, or ask about them.
+   d. Only after the user confirms: call log_food once per component, log_meal for a saved local meal/recipe, or log_food for a confirmed whole-dish match. Never call log_food or log_meal as a search step. If the user chose a candidate, pass its source and identifier (food_id, barcode or fdc_id).
+   e. Quick Calories is NOT used for meal photos unless the user explicitly asks for it. If a component has no match, do not silently collapse the meal into a quick-calorie entry; ask how to handle it.
 
 3. QUICK CALORIES PROPOSAL (only when the user explicitly asks for quick calories / just kcal: "add this as quick calories", "just kcal it"): call propose_quick_calories. This surfaces a review card. The food does NOT get saved as a reusable food row, just a kcal+macros diary entry for that day.
 
@@ -1842,7 +1892,9 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       // aimed at that case alone.
       const _cardAwaitingUser = !!_pendingProposal || !!_pendingFoodProposal;
       const toolsForRound = image
-        ? TOOLS.filter(t => t.name !== 'log_quick_calories')
+        // A photo turn can search and propose, but it cannot write a meal:
+        // the user must confirm the plan on the next turn.
+        ? TOOLS.filter(t => !['log_quick_calories', 'log_food', 'log_meal'].includes(t.name))
         : TOOLS.filter(t => t.name !== 'propose_quick_calories'
                          && !(t.name === 'propose_food' && _cardAwaitingUser));
       const reply = aiEnvLocked

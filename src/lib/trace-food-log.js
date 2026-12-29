@@ -123,7 +123,7 @@ async function logUsda(hit, ctx) {
   };
 }
 
-export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId, foodId, barcode }) {
+export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId, foodId, barcode, searchOnly = false }) {
   const foodQuery = String(query || '').trim();
   if (!foodQuery) return { error: 'food name is required.' };
   const ctx = { mealIdx, mealName, quantity, portionOverride, unitOverride, date };
@@ -139,11 +139,13 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
     if (!usdaKey) return { error: 'USDA FoodData Central is not enabled or has no API key. Enable Settings → Food Sources → USDA and add the free key first.' };
     const food = await USDA.getByFdcId(fdc, usdaKey).catch(() => null);
     if (!food) return { error: `USDA product ${fdc} could not be loaded. Please search again.` };
+    if (searchOnly) return { match: candidateOf('usda', food) };
     return await logUsda(food, ctx);
   }
   if (foodId != null) {
     const hit = localFoods.find(f => String(f.id) === String(foodId));
     if (!hit) return { error: `Local food ${foodId} was not found.` };
+    if (searchOnly) return { match: candidateOf('local', hit) };
     try { return await logLocal(hit, ctx); }
     catch (e) { return { error: 'Failed to log food: ' + (e?.message || String(e)) }; }
   }
@@ -151,6 +153,7 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
     const code = String(barcode).trim();
     const localHit = localFoods.find(f => f.barcode && String(f.barcode) === code);
     if (localHit) {
+      if (searchOnly) return { match: candidateOf('local', localHit) };
       try { return await logLocal(localHit, ctx); }
       catch (e) { return { error: 'Failed to log food: ' + (e?.message || String(e)) }; }
     }
@@ -158,6 +161,7 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
     try {
       const food = await API.fetchProductByCode(code);
       if (!food) return { error: `Open Food Facts product ${code} could not be loaded.` };
+      if (searchOnly) return { match: candidateOf('off', food) };
       return await logOff(food, ctx);
     } catch (e) {
       return { error: 'Failed to log food: ' + (e?.message || String(e)) };
@@ -181,6 +185,7 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
 
   const exact = findSingleExactMatch({ local: localHits, off: offHits, usda: usdaHits }, foodQuery);
   if (exact) {
+    if (searchOnly) return { match: candidateOf(exact.source, exact.item) };
     try {
       if (exact.source === 'local') return await logLocal(exact.item, ctx);
       if (exact.source === 'off') return await logOff(exact.item, ctx);
