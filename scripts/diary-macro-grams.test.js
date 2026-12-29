@@ -20,21 +20,27 @@ test('getMealTotals returns rounded macro grams alongside the proportion data', 
   assert.match(body, /proteins, carbohydrates, fat/);
 });
 
-test('meal footer and bottom summary show grams, not macro percentages', () => {
+test('meal footer and bottom summary show labeled macro grams, not percentages', () => {
   const footerStart = diary.indexOf('<span class="meal-macro-text');
   const footer = diary.slice(footerStart, diary.indexOf('</button>', footerStart));
-  assert.match(footer, /\{mt\.proteins\} \{_gramUnit\}/);
-  assert.match(footer, /\{mt\.carbohydrates\} \{_gramUnit\}/);
-  assert.match(footer, /\{mt\.fat\} \{_gramUnit\}/);
+  assert.match(footer, /abbr_protein'\)\}: \{mt\.proteins\} \{_gramUnit\}/);
+  assert.match(footer, /abbr_carbs'\)\}: \{mt\.carbohydrates\} \{_gramUnit\}/);
+  assert.match(footer, /abbr_fat'\)\}: \{mt\.fat\} \{_gramUnit\}/);
+  assert.doesNotMatch(footer, /\{mt\.proteins\} \{_gramUnit\} \{\$_/);
+  assert.doesNotMatch(footer, /\{mt\.carbohydrates\} \{_gramUnit\} \{\$_/);
+  assert.doesNotMatch(footer, /\{mt\.fat\} \{_gramUnit\} \{\$_/);
   assert.doesNotMatch(footer, /\{mt\.p\}%/);
   assert.doesNotMatch(footer, /\{mt\.c\}%/);
   assert.doesNotMatch(footer, /\{mt\.f\}%/);
 
   const summaryStart = diary.indexOf('<span class="dbb-summary-text">');
   const summary = diary.slice(summaryStart, diary.indexOf('</button>', summaryStart));
-  assert.match(summary, /\{Math\.round\(totals\.proteins \|\| 0\)\} \{_gramUnit\}/);
-  assert.match(summary, /\{Math\.round\(totals\.carbohydrates \|\| 0\)\} \{_gramUnit\}/);
-  assert.match(summary, /\{Math\.round\(totals\.fat \|\| 0\)\} \{_gramUnit\}/);
+  assert.match(summary, /abbr_protein'\)\}: \{Math\.round\(totals\.proteins \|\| 0\)\} \{_gramUnit\}/);
+  assert.match(summary, /abbr_carbs'\)\}: \{Math\.round\(totals\.carbohydrates \|\| 0\)\} \{_gramUnit\}/);
+  assert.match(summary, /abbr_fat'\)\}: \{Math\.round\(totals\.fat \|\| 0\)\} \{_gramUnit\}/);
+  assert.doesNotMatch(summary, /\{Math\.round\(totals\.proteins \|\| 0\)\} \{_gramUnit\} \{\$_/);
+  assert.doesNotMatch(summary, /\{Math\.round\(totals\.carbohydrates \|\| 0\)\} \{_gramUnit\} \{\$_/);
+  assert.doesNotMatch(summary, /\{Math\.round\(totals\.fat \|\| 0\)\} \{_gramUnit\} \{\$_/);
   assert.doesNotMatch(summary, /\{_mp\.protein\}%/);
   assert.doesNotMatch(summary, /\{_mp\.carbs\}%/);
   assert.doesNotMatch(summary, /\{_mp\.fat\}%/);
