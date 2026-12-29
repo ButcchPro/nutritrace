@@ -111,7 +111,8 @@ test('every modal overlay in the app is registered', () => {
       if (!/use:closeOnBack=/.test(tag)) missing.push(`${rel}: ${tag.replace(/\s+/g, ' ').slice(0, 90)}`);
     }
   }
-  assert.ok(checked >= 16, `found the overlays (${checked})`);
+  // 15 after the day Nutrition Summary modal was removed; it used to be 16.
+  assert.ok(checked >= 15, `found the overlays (${checked})`);
   assert.deepEqual(missing, []);
 });
 

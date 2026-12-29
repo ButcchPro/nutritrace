@@ -60,7 +60,10 @@ test('macro percentage rounding is shared and always adds up to 100', () => {
   assert.match(macroRing, /\$: macroPcts = Nutrition\.macroPercents\(/);
 });
 
-test('the collapsed bottom bar has only calorie and water strips', () => {
+test('the collapsed bottom bar has no macro or calorie strip', () => {
   assert.doesNotMatch(diary, /class="dbb-macro-bar"/);
   assert.doesNotMatch(diary, /class="dbb-mb-/);
+  assert.doesNotMatch(diary, /class="dbb-progress"/);
+  assert.doesNotMatch(diary, /dbb-progress-fill/);
+  assert.match(diary, /class="dbb-water-strip"/);
 });

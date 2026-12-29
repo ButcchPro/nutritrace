@@ -125,14 +125,16 @@ test('WeekStrip accepts drops via application/x-nt-meal-idx MIME type', () => {
   assert.match(weekStripSrc, /on:drop/);
 });
 
-// ── Day Summary widget matches sheet (Phase 4 refactor) ───────────────────
-test('DaySummaryWidget mirrors the Nutrition Summary sheet conventions', () => {
-  // Percent/grams toggle uses shared macroLegendMode store
-  assert.match(daySummarySrc, /macroLegendMode\.set\(/);
-  // Three macro pill cards, not colored side-rule rows
+// ── Day Summary widget is the diary's ring + gram cards ──────────────────
+test('DaySummaryWidget shows the ring and gram-only macro cards', () => {
+  // The old percent/grams toggle and summary-sheet link are gone.
+  assert.doesNotMatch(daySummarySrc, /macroLegendMode/);
+  assert.doesNotMatch(daySummarySrc, /open_in_full/);
+  // Three macro pill cards, not colored side-rule rows.
   assert.match(daySummarySrc, /dsw-macro-pill/);
-  // Open-full-summary button present
-  assert.match(daySummarySrc, /open_in_full/);
+  // The ring's percent legend is suppressed here; grams are always shown.
+  assert.match(daySummarySrc, /hideLegend=\{true\}/);
+  assert.match(daySummarySrc, /unit_symbols\.g/);
   // MacroRing (not a hand-rolled ring) reused for the visualization
   assert.match(daySummarySrc, /import\s+MacroRing/);
 });

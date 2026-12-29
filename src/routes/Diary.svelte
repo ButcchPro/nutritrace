@@ -37,14 +37,14 @@
     copyMealItems, moveMealItems, clearMealItems, copyMealToDate, saveDiaryNote,
     setDayCompletion, setMealCompletion,
     splitRecipeItem, removeSplitChild, updateSplitChild,
-    diaryShowNutritionSummary, diaryShowBodyStats, diaryLoadError,
+    diaryShowBodyStats, diaryLoadError,
     buildDiaryWritePayload,
     _newUuid as _diaryUuid
   } from '../stores/diary.js';
   import { mealNames, goals, energyUnit, weightUnit, lengthUnit, navStyle,
            diaryShowBrands, diaryShowThumbnails,
            diaryShowTimestamps, diaryShowMacroSummary, diaryPromptQuantity,
-           diaryShowPortionSize, diaryShowNotes, diaryShowNutritionBar, diaryTotalsMode, macroLegendMode, distUnit,
+           diaryShowPortionSize, diaryShowNotes, diaryShowNutritionBar, diaryTotalsMode, distUnit,
            diaryShowAllNutrients, diaryShowNutritionUnits, visibleNutriments, hiddenBodyStats,
            showQuickCalories, quickCaloriesDisplay,
            dateFormat, timeFormat, disableAnimations, goalCelebrations, pageBanners, bannerStyle,
@@ -420,14 +420,6 @@
   })();
   $: if (_weekStripSig) { _weekStripRefreshKey = (_weekStripRefreshKey + 1); }
 
-  // Nutrition Summary drill-down: tap a nutrient row → show top contributing
-  // items for that nutrient sorted descending. Only one expanded at a time so
-  // the modal stays compact. Auto-collapses when the modal closes. The
-  // "+N more" rollup row is itself clickable — tap to swap from top-5 to the
-  // full list.
-  let _nsExpanded = null;
-  let _nsShowAll  = false;
-  $: if (!$diaryShowNutritionSummary) { _nsExpanded = null; _nsShowAll = false; }
   function _amountAndUnit(amount, unit) {
     const u = String(unit || 'g').toLowerCase();
     const symbol = u === 'g' ? $_('unit_symbols.g')
@@ -445,29 +437,6 @@
     if (u === 'g') return $_('unit_symbols.g');
     return unit;
   }
-  function _nsToggle(id) {
-    _nsExpanded = (_nsExpanded === id) ? null : id;
-    _nsShowAll  = false;
-  }
-  $: _nsContributors = (() => {
-    if (!_nsExpanded || !entry?.items?.length) return null;
-    const id = _nsExpanded;
-    const rows = entry.items.map(it => {
-      const calc = Nutrition.calculate(it);
-      const value = calc[id] || 0;
-      if (value <= 0) return null;
-      const isQuick = it.type === 'quick_calories';
-      const portion = isQuick ? null
-        : _amountAndUnit(Math.round((it.portion || it.amount || 100) * (it.quantity || 1) * 10) / 10, it.unit);
-      const name = isQuick ? _quickName(it) : (it.name || $_('ui_diary.contributors.item_fallback'));
-      return { name, value, isQuick, portion };
-    }).filter(Boolean).sort((a, b) => b.value - a.value);
-    const visible    = _nsShowAll ? rows : rows.slice(0, 5);
-    const hidden     = _nsShowAll ? []   : rows.slice(5);
-    const hiddenSum  = hidden.reduce((s, c) => s + c.value, 0);
-    return { visible, hiddenCount: hidden.length, hiddenSum, allShown: _nsShowAll };
-  })();
-
   // Dynamic calorie goal — fetch yesterday's calories_out when mode = 'dynamic'
   let _dynamicCaloriesOut = null;   // raw burn from device (yesterday)
   let _dynamicGoalDate    = null;   // which diary date we fetched for
@@ -553,9 +522,7 @@
   let _barsMounted = false;
 
   // Goal celebration
-  let _calGoalCelebrating   = false;
   let _waterGoalCelebrating = false;
-  let _prevCalPct   = null;
   let _prevWaterPct = null;
 
   // Phase 6: week strip refetch key. Bumped whenever entry data changes
@@ -874,11 +841,6 @@
     // so it'll pick up the source meal's name without an assignment.
     _lockAndOpen(() => showCopySheet = true);
   }
-  $: if (_prevCalPct !== null && $goalCelebrations && !$disableAnimations && calPct >= 100 && _prevCalPct < 100) {
-    _calGoalCelebrating = true;
-    setTimeout(() => { _calGoalCelebrating = false; }, 1200);
-  }
-  $: _prevCalPct = calPct;
   $: if (_prevWaterPct !== null && $goalCelebrations && !$disableAnimations && _waterPct >= 100 && _prevWaterPct < 100) {
     _waterGoalCelebrating = true;
     setTimeout(() => { _waterGoalCelebrating = false; }, 1200);
@@ -887,7 +849,7 @@
   $: _barExpandedExtra = barExpanded
     ? (52 + 48 + ($diaryShowNutritionBar && nutritionBarItems.length > 0 ? 8 + nutritionBarItems.length * 28 : 0) + 8 + (_waterShowInDiary ? 40 : 0))
     : 0;
-  $: _barBaseH = 38 + (_waterShowInDiary ? 8 : 0);
+  $: _barBaseH = 30 + (_waterShowInDiary ? 8 : 0);
   $: contentPad = _hasBottomNav
     ? `calc(var(--nav-h) + ${_barBaseH + _barExpandedExtra + 12}px)`
     : `${_barBaseH + _barExpandedExtra + 12}px`;
@@ -906,7 +868,6 @@
   $: fatGoal   = _macroGoal('fat', $currentDate);
   $: carbGoal  = _macroGoal('carbohydrates', $currentDate);
   $: protGoal  = _macroGoal('proteins', $currentDate);
-  $: calPct    = Math.min(100, ((totals.calories||0) / caloriesGoalAdjusted) * 100);
 
   function formatDate(d) {
     if (!d) return '';
@@ -1909,11 +1870,6 @@
       carbs={$_carbTween}
       fat={$_fatTween}
       goalKcal={caloriesGoalAdjusted}
-      proteinGoal={protGoal}
-      carbGoal={carbGoal}
-      fatGoal={fatGoal}
-      onOpenSummary={() => diaryShowNutritionSummary.set(true)}
-      onOpenTrends={() => push('#/statistics?metric=calories&range=1M')}
     />
   {/if}
   {#if $diaryRailShowWater && _waterShowInDiary}
@@ -1984,9 +1940,6 @@
           <span class="water-topbar-badge" aria-hidden="true">{_waterBadgeText}</span>
         </button>
       {/if}
-      <button class="btn-icon accent" on:click={() => diaryShowNutritionSummary.set(true)} aria-label={$_('diary.actions.nutrition_summary')} title={$_('diary.actions.nutrition_summary_long')}>
-        <span class="material-symbols-rounded">summarize</span>
-      </button>
       <button class="btn-icon accent" on:click={openBodyStats} aria-label={$_('diary.actions.body_stats')} title={$_('diary.actions.body_stats_long')}>
         <span class="material-symbols-rounded">scale</span>
       </button>
@@ -2152,6 +2105,21 @@
     <!-- Intermittent fasting widget — opt-in via Settings → Diary -->
     {#if $fastingEnabled}
       <FastingWidget />
+    {/if}
+    <!-- Daily ring + gram-only macro cards. On wide screens the same
+         widget lives in the right rail; here it is the mobile (and
+         force-mobile) home after the old Nutrition Summary sheet was
+         removed. -->
+    {#if !_railInline && (!_wideViewport || $forceMobileLayout)}
+      <div class="diary-main-summary">
+        <DaySummaryWidget
+          eatenKcal={$_calTween}
+          protein={$_protTween}
+          carbs={$_carbTween}
+          fat={$_fatTween}
+          goalKcal={caloriesGoalAdjusted}
+        />
+      </div>
     {/if}
     <!-- Meal groups. Rendered via a Svelte 5 snippet `mealCard` so we
          can consume it twice below — once per column (mealsLeft +
@@ -2611,14 +2579,6 @@
 
 <!-- Persistent bottom nutrition bar -->
 <div use:portal={'#bottom-dock-slot'} class="diary-bottom-bar">
-  <!-- Calorie progress strip -->
-  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-  <div class="dbb-progress" on:click={() => barExpanded = !barExpanded}
-    title={$_('ui_diary.bar.calories_title', { values: { value: Math.round(calPct) } })}>
-    <div class="dbb-progress-fill"
-      class:celebrating={_calGoalCelebrating}
-      style="width:{_barsMounted ? calPct : 0}%;{calPct >= 100 ? 'background:var(--danger)' : ''}"></div>
-  </div>
   <!-- Water progress strip (collapsed, always visible) -->
   {#if _waterShowInDiary}
     <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
@@ -3219,124 +3179,6 @@
   </div>
 {/if}
 
-<!-- Nutrition Summary Modal -->
-{#if $diaryShowNutritionSummary}
-  {@const _nsTotEnergy = Nutrition.displayEnergy(totals.calories || 0, $energyUnit)}
-  <div use:portal class="sheet-backdrop" role="dialog" aria-modal="true"
-    on:click={() => { if (!_sheetLock) diaryShowNutritionSummary.set(false); }} use:closeOnBack={() => diaryShowNutritionSummary.set(false)} on:keydown={() => {}}>
-    <div class="ns-sheet" on:click|stopPropagation on:keydown={() => {}}>
-      <div class="sheet-handle"></div>
-      <div class="sheet-header-row">
-        <h3 class="sheet-title">{$_('diary_deep.nutrition_summary')}</h3>
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="text-3 text-sm">{formatDateSub($currentDate, $dateFormat)}</span>
-          <button class="btn-icon sheet-close-btn" on:click={() => diaryShowNutritionSummary.set(false)} aria-label={$_('common.close')} title={$_('common.close')}>
-            <span class="material-symbols-rounded">close</span>
-          </button>
-        </div>
-      </div>
-      <div class="ns-body">
-        <!-- Sheet toolbar: legend-mode toggle (percent / grams). Sits
-             just under the header, always visible so the toggle has a
-             stable home regardless of what the ring/legend/pills below
-             render. Grams mode swaps the macro pill values from plain
-             consumed to consumed-over-goal (e.g. 203g → 203/301g) and
-             hides the ring's percent legend since the pills carry the
-             same data with goal context. #95. -->
-        <div class="ns-toolbar">
-          <button
-            class="ns-legend-toggle"
-            on:click={() => macroLegendMode.set($macroLegendMode === 'grams' ? 'percent' : 'grams')}
-            aria-label={$_('ui_diary.macro.toggle_aria')}
-            title={$_('ui_diary.macro.toggle_title')}>
-            <span class="ns-lt-opt" class:ns-lt-active={$macroLegendMode === 'percent'}>%</span>
-            <span class="ns-lt-opt" class:ns-lt-active={$macroLegendMode === 'grams'}>{_gramUnit}</span>
-          </button>
-        </div>
-        <!-- Macro ring -->
-        <div class="ns-ring-wrap">
-          <MacroRing
-            calories={totals.calories || 0}
-            caloriesGoal={caloriesGoalAdjusted}
-            fat={totals.fat || 0}
-            carbs={totals.carbohydrates || 0}
-            protein={totals.proteins || 0}
-            proteinGoal={protGoal} {carbGoal} {fatGoal}
-          />
-        </div>
-        <!-- Macros highlight. In grams mode the values switch to
-             "consumed / goal" (e.g. 203/301g) when a goal exists, or
-             fall back to plain grams when it doesn't. KCAL pill is
-             mode-agnostic; the calorie goal is already visible in the
-             ring center. -->
-        <div class="ns-macros">
-          <div class="ns-macro-pill" style="background:var(--macro-protein-dim)">
-            <span class="ns-macro-val" style="color:var(--macro-protein)">{Math.round(totals.proteins || 0)}{#if $macroLegendMode === 'grams' && protGoal}/{protGoal}{/if} {_gramUnit}</span>
-            <span class="ns-macro-lbl">{$_('diary_deep.protein')}</span>
-          </div>
-          <div class="ns-macro-pill" style="background:var(--macro-carbs-dim)">
-            <span class="ns-macro-val" style="color:var(--macro-carbs)">{Math.round(totals.carbohydrates || 0)}{#if $macroLegendMode === 'grams' && carbGoal}/{carbGoal}{/if} {_gramUnit}</span>
-            <span class="ns-macro-lbl">{$_('diary_deep.carbs')}</span>
-          </div>
-          <div class="ns-macro-pill" style="background:var(--macro-fat-dim)">
-            <span class="ns-macro-val" style="color:var(--macro-fat)">{Math.round(totals.fat || 0)}{#if $macroLegendMode === 'grams' && fatGoal}/{fatGoal}{/if} {_gramUnit}</span>
-            <span class="ns-macro-lbl">{$_('diary_deep.fat')}</span>
-          </div>
-        </div>
-        <!-- All nutrients — tap a row to drill into top contributors -->
-        <div class="ns-rows">
-          {#each NUTRIMENTS.filter(n => ($diaryShowAllNutrients ? true : n.default) && (totals[n.id] || 0) > 0) as n}
-            {@const isOpen = _nsExpanded === n.id}
-            <div class="ns-row ns-row-clickable" role="button" tabindex="0"
-                 on:click={() => _nsToggle(n.id)}
-                 on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); _nsToggle(n.id); } }}>
-              <span>{$_(`nutriments.${n.id}`)}</span>
-              <span class="ns-row-right">
-                <span class="font-medium">{(Math.round((totals[n.id]||0)*10)/10).toLocaleString()} {_nutrientUnit(n.unit)}</span>
-                <span class="material-symbols-rounded ns-chev" class:open={isOpen}>chevron_right</span>
-              </span>
-            </div>
-            {#if isOpen && _nsContributors}
-              <div class="ns-contrib" transition:slide={{ duration: 160 }}>
-                <div class="ns-contrib-head">
-                  {_nsContributors.allShown ? $_('ui_diary.contributors.all') : $_('ui_diary.contributors.top')}
-                </div>
-                {#if _nsContributors.visible.length === 0}
-                  <div class="ns-contrib-empty">{$_('ui_diary.contributors.none')}</div>
-                {:else}
-                  {#each _nsContributors.visible as c}
-                    <div class="ns-contrib-row">
-                      <span class="ns-contrib-name">
-                        {c.name}{#if c.portion}<span class="ns-contrib-meta"> — {c.portion}</span>{/if}{#if c.isQuick}<span class="ns-contrib-meta"> {$_('ui_diary.contributors.quick_entry')}</span>{/if}
-                      </span>
-                      <span class="ns-contrib-val">{(Math.round(c.value*10)/10).toLocaleString()} {_nutrientUnit(n.unit)}</span>
-                    </div>
-                  {/each}
-                  {#if _nsContributors.hiddenCount > 0}
-                    <div class="ns-contrib-row ns-contrib-more" role="button" tabindex="0"
-                         on:click|stopPropagation={() => _nsShowAll = true}
-                         on:keydown|stopPropagation={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); _nsShowAll = true; } }}>
-                      <span class="ns-contrib-name">
-                        {$_('ui_diary.contributors.more', { values: { count: _nsContributors.hiddenCount } })}
-                        <span class="ns-contrib-meta">{$_('ui_diary.contributors.tap_to_expand')}</span>
-                      </span>
-                      <span class="ns-contrib-val">{(Math.round(_nsContributors.hiddenSum*10)/10).toLocaleString()} {_nutrientUnit(n.unit)}</span>
-                    </div>
-                  {:else if _nsContributors.allShown && _nsContributors.visible.length > 5}
-                    <button class="ns-contrib-collapse" on:click|stopPropagation={() => _nsShowAll = false}>
-                      {$_('ui_diary.contributors.show_top_5')}
-                    </button>
-                  {/if}
-                {/if}
-              </div>
-            {/if}
-          {/each}
-        </div>
-      </div>
-    </div>
-  </div>
-{/if}
-
 <!-- Per-meal nutrition totals sheet -->
 <Sheet open={mealTotalsIdx != null} title={mealTotalsIdx != null ? $_('ui_diary.meal.totals_title', { values: { meal: meals[mealTotalsIdx] } }) : ''}
   on:close={() => mealTotalsIdx = null}>
@@ -3720,6 +3562,7 @@
     gap: 12px;
     min-width: 0;   /* prevents grid children from overflowing on long text */
   }
+  .diary-main-summary { display: block; }
   /* Meal columns.
      Below 1280px: .meal-cols is a plain flex-column; .meal-col children
      use display:contents so all meal cards become direct flex children
@@ -4669,46 +4512,8 @@
     padding: 4px 0;
   }
 
-  /* Nutrition summary sheet */
-  .ns-sheet {
-    background: var(--surface-1);
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    width: 100%; max-width: 600px; margin: 0 auto;
-    max-height: min(85dvh, calc(100dvh - var(--safe-top) - 8px)); display: flex; flex-direction: column;
-    padding-bottom: var(--safe-bottom);
-  }
+  /* Nutrition totals sheet */
   .ns-body { flex: 1; overflow-y: auto; padding: 0 16px 16px; }
-  .ns-toolbar {
-    display: flex;
-    align-items: center;
-    padding: 8px 0 0;
-  }
-  .ns-legend-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0;
-    padding: 3px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    border: 1px solid var(--surface-3);
-    cursor: pointer;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-  }
-  .ns-lt-opt {
-    min-width: 22px;
-    padding: 3px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-3);
-    border-radius: 999px;
-    line-height: 1;
-    transition: color 120ms, background-color 120ms;
-  }
-  .ns-lt-active {
-    background: var(--accent);
-    color: var(--on-accent, #fff);
-  }
-  .ns-ring-wrap { padding: 8px 0 16px; }
   .ns-macros { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
   .ns-macro-pill {
     border-radius: var(--radius-md); padding: 10px 4px;
@@ -4719,67 +4524,6 @@
   .ns-rows { display: flex; flex-direction: column; gap: 6px; }
   .ns-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
   .ns-row:last-child { border-bottom: none; }
-  .ns-row-clickable {
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-    border-radius: var(--radius-sm, 6px);
-    transition: background 120ms;
-  }
-  .ns-row-clickable:hover { background: color-mix(in srgb, var(--text-1) 4%, transparent); }
-  .ns-row-right { display: inline-flex; align-items: center; gap: 6px; }
-  .ns-chev {
-    font-size: 18px;
-    color: var(--text-3);
-    transition: transform 160ms;
-  }
-  .ns-chev.open { transform: rotate(90deg); }
-  .ns-contrib {
-    padding: 8px 10px 10px 14px;
-    background: var(--surface-2);
-    border-left: 2px solid var(--accent);
-    border-radius: var(--radius-sm, 6px);
-    margin: 2px 0 4px;
-    display: flex; flex-direction: column; gap: 4px;
-    font-size: 13px;
-  }
-  .ns-contrib-head {
-    font-size: 11px; font-weight: 700;
-    letter-spacing: 0.06em; text-transform: uppercase;
-    color: var(--text-3);
-    margin-bottom: 2px;
-  }
-  .ns-contrib-empty { color: var(--text-3); font-style: italic; padding: 2px 0; }
-  .ns-contrib-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 2px 0; }
-  .ns-contrib-name { color: var(--text-1); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ns-contrib-meta { color: var(--text-3); font-size: 12px; }
-  .ns-contrib-val { font-weight: 600; color: var(--text-1); white-space: nowrap; }
-  .ns-contrib-more {
-    color: var(--text-3); font-style: italic;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-    border-radius: var(--radius-sm, 6px);
-    transition: background 120ms;
-    margin: 2px -6px 0;
-    padding: 4px 6px;
-  }
-  .ns-contrib-more:hover { background: color-mix(in srgb, var(--text-1) 5%, transparent); }
-  .ns-contrib-more .ns-contrib-name, .ns-contrib-more .ns-contrib-val { color: var(--text-3); }
-  .ns-contrib-collapse {
-    margin-top: 6px;
-    background: none;
-    border: none;
-    color: var(--accent);
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 0;
-    align-self: flex-start;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .ns-contrib-collapse:hover { text-decoration: underline; }
-
   /* Meal macro footer */
   .meal-macro-footer {
     padding: 8px 16px 10px; border-top: 1px solid var(--border);
@@ -4823,25 +4567,11 @@
     border-top: 1px solid var(--border);
     box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
   }
-  .dbb-progress {
-    height: 8px;
-    background: var(--surface-3);
-    overflow: hidden;
-    cursor: pointer;
-  }
   @keyframes goal-pulse {
     0%   { filter: brightness(1); }
     30%  { filter: brightness(1.6) saturate(1.4); box-shadow: 0 0 12px currentColor; }
     70%  { filter: brightness(1.3); }
     100% { filter: brightness(1); }
-  }
-  .dbb-progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--macro-calories), #FF8F00);
-    transition: width 0.7s cubic-bezier(0.34, 1.2, 0.64, 1);
-  }
-  .dbb-progress-fill.celebrating {
-    animation: goal-pulse 1.2s ease-out;
   }
   /* Text summary row button */
   .dbb-summary-row {

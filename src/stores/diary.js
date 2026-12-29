@@ -27,17 +27,12 @@ export const currentDate  = writable(todayStr());
 export const currentEntry = writable(null);
 export const diaryLoadError = writable(false);
 export const diaryLoadErrorMsg = writable('');
-// UI state — controlled from App.svelte topbar buttons, consumed in Diary.svelte
-export const diaryShowNutritionSummary = writable(false);
-export const diaryShowBodyStats        = writable(false);
+// UI state — body stats sheet controlled from Diary's topbar.
+export const diaryShowBodyStats = writable(false);
 
 export const diaryTotals = derived(currentEntry, $entry => {
   if (!$entry || !$entry.items) return {};
   return Nutrition.sum($entry.items.map(i => Nutrition.calculate(i)));
-});
-
-export const macroPercents = derived(diaryTotals, $t => {
-  return Nutrition.macroPercents($t);
 });
 
 // Map API snake_case → app camelCase, resolve image URLs for native server mode

@@ -9,12 +9,32 @@ const insights = read('../src/components/diary/FastingInsights.svelte');
 const en = JSON.parse(read('../src/i18n/en.json'));
 const ru = JSON.parse(read('../src/i18n/ru.json'));
 
-test('diary header actions are distinct and the water button carries progress', () => {
-  assert.match(diary, /<span class="material-symbols-rounded">summarize<\/span>/);
-  assert.doesNotMatch(diary, /<span class="material-symbols-rounded">monitoring<\/span>/);
+test('diary header keeps water progress and no summary shortcut', () => {
+  assert.doesNotMatch(diary, /<span class="material-symbols-rounded">summarize<\/span>/);
+  assert.doesNotMatch(diary, /diaryShowNutritionSummary/);
+  assert.doesNotMatch(diary, /diary\.actions\.nutrition_summary/);
   assert.match(diary, /water-topbar-badge/);
   assert.match(diary, /_waterBadgeText/);
   assert.match(diary, /_energyUnitLabel = \$energyUnit === 'kJ'/);
+});
+
+test('the diary owns the ring and gram-only macro cards; the old summary sheet is gone', () => {
+  assert.doesNotMatch(diary, /Nutrition Summary Modal/);
+  assert.doesNotMatch(diary, /ns-sheet/);
+  assert.doesNotMatch(diary, /open_full_summary/);
+  assert.match(diary, /class="diary-main-summary"/);
+  const daySummary = read('../src/components/diary/DaySummaryWidget.svelte');
+  assert.match(daySummary, /hideLegend=\{true\}/);
+  assert.doesNotMatch(daySummary, /macroLegendMode/);
+  assert.doesNotMatch(daySummary, /open_in_full/);
+  assert.match(daySummary, /dsw-macro-pill/);
+  assert.match(daySummary, /unit_symbols\.g/);
+});
+
+test('the diary bottom bar has no orange calorie progress strip', () => {
+  assert.doesNotMatch(diary, /class="dbb-progress"/);
+  assert.doesNotMatch(diary, /dbb-progress-fill/);
+  assert.match(diary, /class="dbb-water-strip"/);
 });
 
 test('meal cards keep one add-food affordance and label the quick-calorie action', () => {

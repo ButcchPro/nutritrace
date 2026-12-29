@@ -16,6 +16,10 @@
   export let proteinGoal = null;
   export let carbGoal    = null;
   export let fatGoal     = null;
+  // Diary's daily card always shows grams; the old summary sheet's
+  // percent/grams legend must not reappear there even if the saved
+  // macroLegendMode preference is still 'percent'.
+  export let hideLegend  = false;
 
   // Display values switch to user's chosen energy unit (kcal | kJ).
   // Internal arithmetic stays in kcal for the macro arc math.
@@ -154,7 +158,7 @@
      .svelte's .ns-macros row) and rendering it here would duplicate.
      The mode toggle itself lives in Diary.svelte's sheet toolbar so
      it stays visible regardless of what's rendered here. #95. -->
-{#if $macroLegendMode !== 'grams'}
+{#if !hideLegend && $macroLegendMode !== 'grams'}
   <div class="macro-legend" transition:slide|local={{ duration: 220, easing: cubicOut }}>
     <div class="macro-item">
       <span class="dot protein"></span>
