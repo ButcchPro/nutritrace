@@ -24,6 +24,7 @@
   import { draftKey as _mkDraftKey, loadDraft, loadDraftImg, clearDraft, makeDebouncedPersist, sweepDrafts } from '../lib/editor-draft.js';
   import { acquireScreenWakeLock } from '../lib/wake-lock.js';
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
+  import { normalizeFoodBasis } from '../lib/food-basis.js';
 
   // ── Photo capture / upload ─────────────────────────────────
   let fileInput;
@@ -726,7 +727,9 @@
         }
         if (Object.keys(flags).length) _nutrition._derived = flags;
       }
-      const item = { ...food, nutrition: _nutrition };
+      // Foods are stored per 100 g/ml, or as one portion for non-mass units.
+      // This keeps AI estimates and manual edits on the same basis.
+      const item = normalizeFoodBasis({ ...food, nutrition: _nutrition });
       const saved = food.id
         ? await NtApi.updateFood(food.id, item)
         : await NtApi.createFood(item);
@@ -989,6 +992,7 @@
           <span class="material-symbols-rounded" style="font-size:20px">{linked ? 'link' : 'link_off'}</span>
         </button>
       </div>
+      <div class="form-hint">{$_('food_editor.basis_hint')}</div>
 
       <!-- Issues #69 + #70: nutrition_basis + alt_units + density editor.
            Gated on _showUnitMetadataUI: visible only when the user opted

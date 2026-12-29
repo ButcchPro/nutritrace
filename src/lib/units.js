@@ -57,6 +57,7 @@ export const UNIT_GROUPS = [
     units: [
       { abbr: 'piece', get full() { return _unitText('ui_misc.units.names.piece'); } },
       { abbr: 'slice', get full() { return _unitText('ui_misc.units.names.slice'); } },
+      { abbr: 'serving', get full() { return _unitText('ui_misc.units.names.serving'); } },
     ],
   },
 ];

@@ -4,6 +4,7 @@
   import { offNutritionStatus, needsFullLookup } from '../../lib/off-nutrition.js';
   import { missingOmegaFields } from '../../lib/omega-card.js';
   import { findExistingFood } from '../../lib/trace-existing-food.js';
+  import { normalizeFoodBasis, MASS_VOLUME_UNITS } from '../../lib/food-basis.js';
   import { onMount, onDestroy, tick } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -818,6 +819,8 @@
           const portionRaw = Number(args?.portion);
           const portion = Number.isFinite(portionRaw) && portionRaw > 0 ? Math.round(portionRaw) : 100;
           const unit  = (typeof args?.unit === 'string' && args.unit.trim()) ? args.unit.trim().slice(0, 16) : 'g';
+          const servingRaw = Number(args?.serving_grams);
+          const serving_grams = Number.isFinite(servingRaw) && servingRaw > 0 ? Math.round(servingRaw * 10) / 10 : null;
           const notes    = typeof args?.notes === 'string' ? args.notes.trim().slice(0, 120) : '';
           const knownIds = new Set(NUTRIMENTS.map(n => n.id));
           const clean = {};
@@ -834,7 +837,7 @@
                 + 'and ALA in nutrition["ala"] in mg. Never put these amounts only in the name or notes.',
             };
           }
-          const payload = { name, brand, portion, unit, nutrition: clean, notes };
+          const payload = { name, brand, portion, unit, nutrition: clean, notes, ...(serving_grams != null ? { serving_grams } : {}) };
           _pendingFoodProposal = payload;
           _foodProposalCommitted = false;
           _foodProposalCommittedKind = '';
@@ -1683,6 +1686,7 @@ CREATING A FOOD WITHOUT LOGGING IT (no photo): when the user asks you to add a f
 - If the user says anything like "don't log it", "don't add it to my diary", "just save it", then the card's Save to Foods button is the whole point. Tell them to tap it and stop there. Do NOT call log_food afterwards, and do not treat their refusal as a reason to skip the card.
 - Pass the user's own numbers when they give them. If they describe the food instead, estimate it under the honesty rules below and say the numbers are an estimate they can correct on the card.
 - Ask for the serving size when the user has not said one and you cannot infer it. A food row saved against the wrong portion basis is worse than one more question.
+- Food basis rule: by default foods are stored per 100 g/ml. For a gram/ml proposal, pass the amount being logged in \`portion\`/\`unit\` and nutrition for that amount; the library row is normalized to 100 g/ml automatically. Only when the user explicitly specified a portion ("2 slices", "1 capsule") use unit \`serving\` (or \`slice\`/\`piece\`), portion 1, and \`serving_grams\` for that portion's weight. Never save an arbitrary gram estimate such as 45 g or 50 g as the food basis.
 
 PHOTO MEAL HANDLING — When the user attaches a MEAL PHOTO, the user's intent decides which path you take:
 
@@ -2021,7 +2025,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       const existing = findExistingFood(foods, p);
       if (existing) return existing;
     } catch { /* lookup unavailable: fall through to create */ }
-    return NtApi.createFood({
+    const normalized = normalizeFoodBasis({
       name:      p.name,
       brand:     p.brand || null,
       portion:   p.portion,
@@ -2030,6 +2034,13 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       notes:     p.notes || null,
       visibility: 'private',
     });
+    const servingGrams = Number(p.serving_grams);
+    if (Number.isFinite(servingGrams) && servingGrams > 0 && !MASS_VOLUME_UNITS.has(normalized.unit)) {
+      const originalPortion = Number(p.portion) > 0 ? Number(p.portion) : 1;
+      normalized.alt_units = [{ abbr: normalized.unit, grams: servingGrams / originalPortion }];
+    }
+    delete normalized.serving_grams;
+    return NtApi.createFood(normalized);
   }
 </script>
 

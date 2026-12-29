@@ -1389,6 +1389,7 @@
     "field_brand": "Brand",
     "field_serving_size": "Serving Size",
     "field_unit": "Unit",
+    "basis_hint": "Foods are stored per 100 g/ml, or as one portion when the unit is serving, piece or slice.",
     "field_nutrition_basis": "Nutrition Basis",
     "field_serving_units": "Serving Units",
     "field_barcode": "Barcode",
@@ -3694,7 +3695,8 @@
         "fluid_ounce": "fluid ounce",
         "cup": "cup",
         "piece": "piece",
-        "slice": "slice"
+        "slice": "slice",
+        "serving": "serving"
       }
     },
     "password_strength": {
