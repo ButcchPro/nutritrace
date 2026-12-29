@@ -4,12 +4,18 @@ Orientation for new contributors. Covers the shape of the codebase,
 the design decisions worth knowing before touching things, and the
 house conventions that aren't obvious from reading the source.
 
+> **Fork scope:** mobile web/PWA only. The native Android shell (`android/`),
+> its build tooling, and Android-specific build/test hooks were removed.
+> Android and iPhone use the same web client. Some Capacitor-guarded modules
+> remain in the web source as legacy code paths; they are not a supported
+> native runtime. This document describes the supported web architecture.
+
 ## Stack
 
 - **Frontend:** Svelte 5 in compatibility mode (`runes: false`, so components
   keep Svelte 4 syntax), svelte-spa-router v4 (hash routing), Vite 6
 - **Server:** Node + Express, better-sqlite3
-- **Mobile:** PWA + Capacitor 8 (Android)
+- **Mobile:** PWA (mobile web; the same client on Android and iPhone)
 - **Deploy:** `docker compose up -d`, serves on port 3001
 
 ## Layout
@@ -17,10 +23,8 @@ house conventions that aren't obvious from reading the source.
 The important reads:
 
 - `src/App.svelte`, root, `{#key $location}` destroys/recreates routes on nav
-- `src/lib/api.js` (via `src/lib/apiFetch.js` interceptor), routes API calls between HTTP and native SQLite per platform
-- `src/lib/db.js`, IndexedDB abstraction for PWA
-- `src/lib/db-native.js`, on-device SQLite for Android local mode
-- `src/lib/sync.js`, differential push/pull orchestrator for Android server mode
+- `src/lib/api.js` (via `src/lib/apiFetch.js` interceptor), routes API calls over HTTP with the browser offline fallback
+- `src/lib/db.js`, IndexedDB abstraction for the PWA
 - `src/lib/aiChat.js`, multi-provider AI (Claude/OpenAI/Gemini) with tool-use loop
 - `src/stores/diary.js`, `currentDate`, `currentEntry`, `diaryTotals`, mutations
 - `src/stores/settings.js`, all settings as `createSettingStore` instances
@@ -87,8 +91,8 @@ tools to fetch real data rather than relying on context. See
 
 ### Notifications: two delivery channels
 
-Device notifications (`src/lib/notifications.js`) using Capacitor
-local notifications on native or Web Notification API on PWA. Push
+Device notifications (`src/lib/notifications.js`) use the Web
+Notification API on the PWA. Push
 service channel (Apprise / Gotify / ntfy, one at a time). Device
 reminders use `every: 'day'` for infinite repeat and re-schedule on
 app open. Server scheduler (`server/lib/scheduler.js`) runs every 15
@@ -132,91 +136,22 @@ IndexedDB mirror; unreachable, it answers the diary, your foods,
 meals, recipes, activity, settings, goals, fasts and profile from the
 mirror and queues writes in an outbox. Back online, queued days and
 food, meal, activity and fast edits go up through `/api/sync/push`, so
-the server merges browser edits exactly as it merges the phone's. It deliberately avoids the Background Sync API
+the server merges browser edits through the same sync endpoint. It deliberately avoids the Background Sync API
 (Safari lacks it, and iPhone is why this exists); the page flushes on
 a backoff and on the `online` event, and a Web Lock keeps two tabs
 from sending at once. The merge rules are pure functions in
 `src/lib/offline-edits.js` so they test without a browser.
 
-### Android account protection
-
-One phone can sign in to more than one account or server, and the
-local SQLite copy is tagged with the account it belongs to
-(`src/lib/local-account.js`). Signing in as someone else clears the
-copy, and unsynced changes from the previous account are never pushed
-under the new one (the app asks first). Every change of account bumps
-an account generation, and a sync started before it writes nothing
-after it. Each switch and sign-out also forgets NutriTrace's own
-cookies (`nt_token`, `nt_oidc_logout`) so the server can't answer as
-the previous account, while a sign-in gate's cookies in front of the
-server stay. `src/lib/user-state.js` resets the in-memory stores
-(day on show, activities, fasts, settings, editor state) before
-anything is shown.
-
 ### Fold framework
 
 `src/lib/fold-core.js` is pure and tested: size classes and fold
 reports turned into `{ posture, start, end }`. `src/lib/fold.js` reads
-the fold from the Android `FoldPlugin` (Jetpack WindowManager) or the
-browser's Viewport Segments API and sets `fold-book`, `fold-tabletop`
+the fold from the browser's Viewport Segments API and sets `fold-book`, `fold-tabletop`
 or `fold-flat` plus `--fold-start` / `--fold-end` on `<html>`.
 `src/styles/fold.css` moves only surfaces that can't be scrolled out
 of the way (dialogs, sheets, menus, Trace) off the crease; a diary,
 chart or photo may cross it. Wide layouts gate on `html.wide-content`
 (720px of content beside the sidebar), not on the viewport width.
-
-## Android Local Mode
-
-NutriTrace on Android runs **standalone (offline-only)** or
-**server-connected** at the user's choice. First-launch wizard
-picks the mode; Settings, then Mode, changes it later.
-
-- **Mode toggle:** stored in Capacitor Preferences
-- **Native API:** `src/lib/api-native.js` implements every server
-  CRUD endpoint against local SQLite
-- **Native DB:** `src/lib/db-native.js` mirrors server tables (foods,
-  meals, diary, user_settings, workouts). Settings sync-queue helpers
-  read/write 'pending' rows for eventual push
-- **Merge on connect:** when connecting to a server with existing
-  local data, a dialog lets the user push local foods / meals / diary
-  to the server and choose which settings win (local or server)
-- **Barcode scanning:** `@capacitor-mlkit/barcode-scanning` with
-  Google Code Scanner fallback. Replaces the web QuaggaJS scanner on
-  native
-- **HTTP:** `CapacitorHttp.get()` for OFF / USDA API calls to bypass
-  CORS restrictions that block `fetch()` inside the WebView
-- **API routing:** every `fetch('/api/...')` call uses `apiUrl()` to
-  prefix the server URL when in connected mode. In local mode, calls
-  go to `NtApiNative` instead
-- **Service worker disabled in Capacitor:** `src/registerSW.js`
-  checks `isNative` and no-ops to prevent the offline.html redirect
-  from intercepting WebView navigation
-- **Settings gating in local mode:**
-  - Server-only features hidden: User Management, Email / SMTP, Food
-    Sharing, persistent sidebar, flashlight toggle, Full Backup
-  - Fitbit / Garmin / Withings toggles show a disabled state (OAuth
-    requires server for token exchange), with a pointer to Health
-    Connect as the recommended alternative
-  - Health Connect is the recommended path for local-only users
-  - Gotify works in local mode via `CapacitorHttp` (no server proxy
-    needed, bypasses CORS)
-- **Mobile OAuth** (`src/lib/oauth-native.js`): Fitbit, Garmin, and
-  Withings flows on Android open the system browser via
-  `@capacitor/browser` instead of an in-app WebView. Callback via the
-  `nutritrace://` deep link scheme
-- **Mobile OIDC SSO** (server mode only): same
-  `@capacitor/browser` pattern. Any installed app can register for
-  `nutritrace://`, so the deep link never carries the session token.
-  Before opening the sign-in page the app makes a random secret and
-  sends only its SHA-256 as `app_challenge`
-  (`src/lib/oidc-app-handoff.js`). The server callback
-  (`server/routes/oidc.js`) redirects to
-  `nutritrace://oidc-callback/?code=<code>` with a single-use code, and
-  the app swaps code plus secret for the token at
-  `POST /api/auth/oidc/handoff`. An app that caught the link has the
-  code but not the secret. Builds too old to send `app_challenge` still
-  get the token in the link. Keep the trailing slash: Chrome Custom
-  Tabs needs it to dispatch the OS intent reliably
 
 ## Svelte Reactivity Rules
 
@@ -252,8 +187,6 @@ See `.env.example` for the full list. Key ones:
 - **Cookie / storage prefix:** `wl_u<id>_<key>` (legacy from
   waistline; intentional)
 - **Auth cookie:** `nutritrace_token`
-- **Deep-link scheme:** `nutritrace://`
-- **Android app id:** `com.nutritrace.app`
 - **Comments:** state the non-obvious constraint or say nothing.
   Skip comments that restate the next line
 
@@ -262,15 +195,9 @@ See `.env.example` for the full list. Key ones:
 ```bash
 npm run dev                    # local dev server
 npm run build                  # PWA build to dist/
-npm run android:build          # vite build + cap sync android
-npm run android:run            # build, sync, and install on connected device
-npx cap open android           # open Android Studio for signing and debug
 ```
 
-`android/keystore.properties` (gitignored) configures release
-signing. Debug and release builds sign with the shared TraceApps
-keystore so swapping between them doesn't trigger Android's
-signature-mismatch reinstall (which wipes the local SQLite DB).
+There are no native Android/iOS build targets in this fork.
 
 ## Related Docs
 

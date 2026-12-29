@@ -14,7 +14,7 @@ No accounts, no telemetry, no cloud sync unless you opt in.</p>
   <a href="https://github.com/traceapps/nutritrace/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/traceapps/nutritrace?label=release&color=orange"></a>
   <a href="https://github.com/traceapps/nutritrace/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/traceapps/nutritrace/total?label=downloads&color=brightgreen"></a>
   <a href="https://github.com/traceapps/nutritrace/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/traceapps/nutritrace?style=social"></a>
-  <a href="https://traceapps.github.io/docs/getting-started/compose/"><img alt="Platform" src="https://img.shields.io/badge/platform-Web%20%7C%20Android%20%7C%20Docker-lightgrey"></a>
+  <a href="https://traceapps.github.io/docs/getting-started/compose/"><img alt="Platform" src="https://img.shields.io/badge/platform-Web%20%7C%20PWA%20%7C%20Docker-lightgrey"></a>
   <br/>
   <a href="https://traceapps.github.io/docs/nutritrace/"><img alt="Documentation" src="https://img.shields.io/badge/docs-traceapps.github.io-8A2BE2?logo=readthedocs&logoColor=white"></a>
   <a href="https://github.com/traceapps/nutritrace/pkgs/container/nutritrace"><img alt="GHCR" src="https://img.shields.io/badge/ghcr.io-traceapps%2Fnutritrace-181717?logo=github&logoColor=white"></a>
@@ -22,10 +22,7 @@ No accounts, no telemetry, no cloud sync unless you opt in.</p>
   <a href="https://hosted.weblate.org/engage/nutritrace/"><img alt="Translation status" src="https://hosted.weblate.org/widget/nutritrace/svg-badge.svg"></a>
 </p>
 
-<p align="center">
-  <b>Coming to Apple devices:</b> the Trace apps have no iPhone app yet, because building and testing one needs a Mac and an iPhone.
-  <a href="https://ko-fi.com/traceapps">Chip in on Ko-fi</a>. Self-hosting stays free either way.
-</p>
+> **Fork focus: mobile web and PWA.** Android and iPhone use the same web client. There is no native Android client, APK, or native app build in this fork; work and deployment focus on the PWA. See [FORK_CHANGES.md](FORK_CHANGES.md) for fork-specific changes.
 
 ---
 
@@ -35,7 +32,7 @@ No accounts, no telemetry, no cloud sync unless you opt in.</p>
 
 ## What NutriTrace is
 
-NutriTrace runs as a single Docker container on your own hardware, with a PWA for the browser and a native Android app for your phone. No accounts on external services, no data leaving your network, no subscriptions.
+NutriTrace runs as a single Docker container on your own hardware, with a PWA for Android, iPhone, iPad, and desktop browsers. No accounts on external services, no data leaving your network, no subscriptions.
 
 ## Principles
 
@@ -64,17 +61,16 @@ NutriTrace runs as a single Docker container on your own hardware, with a PWA fo
 - **Model Context Protocol (MCP).** Expose your diary, goals, foods, steps and body composition to external AI agents (Claude Desktop, Cursor, Codex) via the standard MCP Streamable HTTP transport. 20 tools: 13 read tools, plus logging tools behind `MCP_WRITE_ENABLED=1` and the `mcp:write` scope, and delete, edit and create-food tools behind `MCP_DESTROY_ENABLED=1`, the `mcp:destroy` scope and a confirm on every call. Off by default; opt in with `MCP_ENABLED=1`. [Full guide](https://traceapps.github.io/docs/nutritrace/mcp/).
 - **Migrations.** MyFitnessPal (with nomad64 scraper), Lose It, Cronometer, Waistline. [Full guide](https://traceapps.github.io/docs/nutritrace/migrate-mfp/).
 - **Multi-user + OIDC SSO.** Authentik/Keycloak/Pocket ID/Authelia/Google/Auth0. [Full guide](https://traceapps.github.io/docs/auth/oidc/).
-- **Offline mode in the browser.** Your diary, your own foods, meals and recipes, manual activity, settings and goals, the fasting timer and your profile are kept in the browser, so the app opens without a connection and the day still adds up. Changes go up on their own when the connection returns. Open Food Facts, USDA, Mealie and CookTrace lookups, wellness providers, Trace and admin need a connection. Works on iPhone too. [What works offline](https://traceapps.github.io/docs/nutritrace/features/#offline).
-- **Native Android app.** Offline mode or server-sync, WorkManager native reminders. [Full guide](https://traceapps.github.io/docs/mobile/install/).
+- **Offline mode in the browser.** Your diary, your own foods, meals and recipes, manual activity, settings and goals, the fasting timer and your profile are kept in the browser, so the app opens without a connection and the day still adds up. Changes go up on their own when the connection returns. Open Food Facts, USDA, Mealie and CookTrace lookups, wellness providers, Trace and admin need a connection. Works on Android and iPhone, in the browser or as an installed PWA. [What works offline](https://traceapps.github.io/docs/nutritrace/features/#offline).
+- **Mobile web and PWA.** The same client runs on Android and iPhone; add it to the home screen for full-screen use. There is no native app or APK to install.
 - **Foldables (preliminary).** Half open like a book, Settings puts its section list on one side of the crease and the section on the other, the day's meals fall onto the two pages, and dialogs, sheets, pickers and Trace keep off the fold. Opened flat or on a tablet, the wider layouts turn on: Foods two cards across, side rails on Diary and Goals, and the food and meal editors side by side.
 
 ---
 
 ## Apps
 
-- **Web (PWA).** Runs in any modern browser; add to home screen for full-screen use. Keeps working offline: your diary, foods and settings stay on the device and sync when the connection returns.
-- **Android.** Native Capacitor build; works standalone or connected to your NutriTrace server. Signed APK on the [Releases page](https://github.com/traceapps/nutritrace/releases/latest).
-- **iOS.** Not currently available (requires Mac + Apple Developer account; see [Support](#support)).
+- **Web / PWA.** Runs in any modern browser on Android, iPhone, iPad, and desktop; add to home screen for full-screen use. Keeps working offline: your diary, foods and settings stay on the device and sync when the connection returns.
+- **Native apps.** Not provided by this fork. Android and iPhone use the same web client; there is no Android APK or native iOS app.
 
 ---
 
@@ -120,7 +116,7 @@ Open `http://localhost:3001` and the first-run wizard will walk you through user
 
 Full compose recipes with SMTP, Docker secrets (`*_FILE`), reverse-proxy examples, and multi-provider OIDC at [docs/getting-started/compose/](https://traceapps.github.io/docs/getting-started/compose/). Tag policy (`:latest`, `:1`, `:1.0`, `:1.0.0`, `:dev`, legacy `:1.0.0-rc.N`) in [DEPLOY.md](DEPLOY.md).
 
-Pre-release testers can grab the rolling `dev-latest` APK; occasional milestone builds also get numbered `-devNN` pre-releases. See [DEPLOY.md](DEPLOY.md) for details.
+Pre-release testers can use the rolling `dev-latest` container tag; occasional milestone builds also get numbered `-devNN` pre-releases. See [DEPLOY.md](DEPLOY.md) for details.
 
 ---
 
@@ -186,7 +182,7 @@ The database schema migrates automatically on startup.
 | Layer | Technology |
 |---|---|
 | Frontend | Svelte 5 (compat mode), svelte-spa-router, Vite 6, PWA (service worker) |
-| Mobile | Capacitor 8 (Android), `@capacitor-community/sqlite`, ML Kit barcode, Health Connect |
+| Mobile | Mobile web/PWA — the same client on Android, iPhone, iPad, and desktop; no native shell |
 | Backend | Node.js, Express 5, better-sqlite3, optional DuckDB for the local OFF mirror |
 | Auth | JWT (httpOnly cookie), bcryptjs, OpenID Connect 1.0 (PKCE + state + nonce) |
 
@@ -213,17 +209,13 @@ Start translating at [hosted.weblate.org/projects/nutritrace/](https://hosted.we
 - See [ROADMAP.md](ROADMAP.md) for what's next.
 - [CHANGELOG.md](CHANGELOG.md) tracks per-release changes.
 - Contributions welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) for coding conventions, translation workflow, and the volunteer thread.
-- Licensed under [AGPL-3.0](LICENSE), entire codebase including the Android app source.
+- Licensed under [AGPL-3.0](LICENSE), the entire codebase.
 
 ## Support
 
-NutriTrace is free to self-host and always will be. No paid tier, nothing behind a donation, no telemetry. It's built and maintained by one person.
+NutriTrace is free to self-host and always will be. No paid tier, nothing behind a donation, no telemetry.
 
-**The current goal is a Mac and an iPhone.** None of the Trace apps run properly on an iPhone, because building and testing for iOS needs Apple hardware, plus the developer accounts for both app stores. That comes to about $1,300, and the itemised breakdown is on the [Support page](https://traceapps.github.io/docs/support/).
-
-Helping doesn't have to cost anything: starring the repo, reporting bugs with detail, and translating all count, and stars are how self-hosted projects get found.
-
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Toward_a_Mac_and_iPhone-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/traceapps) [![GitHub Sponsors](https://img.shields.io/badge/GitHub_Sponsors-Sponsor_monthly-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/TraceApps?metadata_app=nutritrace&metadata_from=readme)
+This fork focuses on the mobile web/PWA client. Fork-specific changes are listed in [FORK_CHANGES.md](FORK_CHANGES.md). Upstream support and funding links are on the [TraceApps/nutritrace repository](https://github.com/TraceApps/nutritrace).
 
 ## Credits
 

@@ -1,5 +1,5 @@
 {
-  "_about": "Shared by the JS Health Connect sleep builder (src/lib/sleep-sessions.js) and its Kotlin port (android/.../SleepDerivation.kt). Expected values are worked by hand from the stage timelines, not produced by either implementation. Stage names are AndroidX STAGE_TYPE_* without the prefix. Change a case here and both test suites see it (#236).",
+  "_about": "Used by the JS Health Connect sleep builder tests (src/lib/sleep-sessions.js). Expected values are worked by hand from the stage timelines, not produced by the implementation. Stage names are AndroidX STAGE_TYPE_* without the prefix. Change a case here and the JS test suite sees it (#236).",
   "cases": [
     {
       "name": "one session without stages: duration only",

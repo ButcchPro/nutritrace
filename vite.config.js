@@ -25,7 +25,7 @@ export default defineConfig({
       }
     }
   },
-  // Capacitor native build: output to dist/ (default) — capacitor.config.ts points webDir here
+// PWA build output — dist/ is what the web server and service worker serve
   // The build is identical for web and native; platform branching happens at runtime via platform.js
   plugins: [
     svelte(),

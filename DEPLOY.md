@@ -1,5 +1,7 @@
 # NutriTrace — Deployment Guide
 
+> **Fork note:** this fork is mobile web/PWA only. The native Android app, APK releases, and native build are not supported; Android and iPhone use the same web client. Android-specific instructions inherited from upstream were removed.
+
 ## Quick Start
 
 ```bash
@@ -45,7 +47,7 @@ Two mechanisms cover pre-release testing between stable releases.
 
 ### `dev-latest` (rolling, primary)
 
-Every dev-worthy build refreshes the [`dev-latest`](https://github.com/traceapps/nutritrace/releases/tag/dev-latest) GitHub pre-release. The APK is signed with the same keystore as stable releases, so it upgrades in place. Same guarantees as the Docker `:dev` tag, which auto-publishes on every push to `dev`. This is the default channel for testers who want "always the newest thing."
+Every dev-worthy build refreshes the [`dev-latest`](https://github.com/traceapps/nutritrace/releases/tag/dev-latest) GitHub pre-release. The Docker `:dev` tag auto-publishes on every push to `dev`. This is the default channel for testers who want "always the newest thing."
 
 ### Milestone `v<version>-devNN` (occasional, pinnable)
 
@@ -252,10 +254,6 @@ docker compose restart
 - **`OFF_LOCAL_DB` set, `OFF_LOCAL_ONLY=1`**: true air-gap mode. The mirror is treated as authoritative; the public OFF API is never contacted for reads. Misses return "product not found". OFF account uploads (contributions) are also refused client-side in this mode, with a clear toast, so an air-gapped admin's users can't accidentally leak data outbound by hitting the upload button.
 - **`OFF_LOCAL_DB` unset**: original behavior; always hit the public OFF API.
 
-### Notes for Android users
-
-The native Android client normally calls `api.openfoodfacts.org` directly (bypassing the server proxy) to avoid CORS issues in the WebView. When the server reports that a local OFF mirror is configured (via `/api/app-config/env-locks`), the Android client switches to routing OFF lookups through the server proxy automatically, so the mirror gets used end-to-end. **Server-connected Android: works as expected.** Standalone Android (no server configured) has no proxy to route through, so the mirror doesn't apply — those users keep hitting the public OFF API directly.
-
 ### Backups
 
 The mirror file is **deliberately excluded from NutriTrace's full-backup ZIPs**. It's a ~4 GB reproducible snapshot of public OFF data; bundling it would balloon backups for no real benefit. Backups continue to contain only your SQLite database (foods, meals, diary, settings, etc.) and your uploaded photos. Your chosen Auto-Refresh interval is preserved (it's a tiny `app_config` row), so after restoring on a fresh install the schedule comes back automatically; the next refresh cycle (or a manual Refresh Now) re-populates the mirror file itself.
@@ -329,55 +327,6 @@ When you connect Fitbit / Withings / Garmin OAuth, register the callback URL wit
 ### Service worker and PWA install
 
 The PWA service worker registers correctly under the subpath. Installing the PWA from a subpath uses the prefixed URL as `start_url`. Both work, but the in-app browser experience is the primary supported case for subpath deployments.
-
-### Native Android app
-
-If you connect the Android app to a server running at a subpath, enter the full URL including the prefix when prompted by the setup wizard (e.g. `https://example.com/nutritrace`). All subsequent API calls preserve the path.
-
----
-
-## Connecting from Android
-
-The Android app ships with a strict network security policy on **release-signed APKs** (the ones distributed via Play Store / GitHub Releases): only HTTPS traffic is allowed to a user's NutriTrace server, to protect auth tokens on open WiFi. Debug-signed APKs (built locally) are unrestricted and can use plain HTTP.
-
-This only affects **server mode** — local-only Android users never hit this.
-
-Four supported paths for server-mode Android users:
-
-### Path 1 — Real domain + Let's Encrypt (recommended)
-
-Point a real domain at your server (`nutritrace.yourdomain.com`) and terminate TLS with a publicly-trusted cert via Caddy, Traefik, nginx + certbot, etc. The DNS-01 challenge works fine even when your server is on an internal IP — no port forwarding needed. Enter `https://nutritrace.yourdomain.com` in the app and you're done.
-
-### Path 2 — Cloudflare Tunnel / Tailscale Funnel / Tailscale mesh
-
-These hand out publicly-trusted certs automatically, no domain or cert management on your end. Enter the tunnel URL (`https://nutritrace.yourtunnel.example.com`) in the app. See the Cloudflare Tunnel section above for the free-tier upload caveat.
-
-### Path 3 — Self-signed cert + install your CA on Android
-
-If you generate your own root CA and use it to sign certs for `nutritrace.home.arpa` (or whatever internal domain you use), the strict APK won't trust it out of the box — but you can install your CA on the device once and the app will accept any cert your CA signed.
-
-1. Export your CA's certificate as a `.crt` or `.pem` file
-2. On your phone: Settings → Security & Privacy → More security settings → Encryption & credentials → Install a certificate → CA certificate
-3. Browse to the file and install. Android will warn that anyone with this CA can monitor your traffic — that's expected, you're explicitly trusting your own CA
-4. Open NutriTrace and connect to `https://nutritrace.home.arpa`
-
-This survives app updates. You only need to repeat it if you regenerate the CA or factory-reset the device.
-
-### Path 4 — Plain HTTP (build the APK yourself)
-
-If you really don't want HTTPS at all (LAN-only, fully isolated network, willing to accept the risk), the source includes a permissive debug build profile. Clone the repo and run:
-
-```bash
-npm run build && cd android && ./gradlew assembleDebug
-```
-
-The APK at `android/app/build/outputs/apk/debug/app-debug.apk` allows cleartext (`http://`) connections. Sideload it instead of the release APK.
-
-This is also the fallback if you hit any cert issues with paths 1–3 — the debug build connects to anything.
-
-### What you'll see in the app
-
-If a release-built app tries to connect to an `http://` URL, the connection fails and the in-app error explicitly mentions the HTTPS requirement and points back to this section.
 
 ---
 

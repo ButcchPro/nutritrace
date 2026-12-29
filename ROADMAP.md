@@ -3,6 +3,8 @@
 Ideas and planned enhancements. Grouped by area. No commitment to order or timeline.
 Items marked ~~strikethrough~~ have been implemented.
 
+> **Fork scope:** mobile web/PWA only. Android and iPhone use the same web client; there is no native Android/iOS app in this fork. Native-app items below are inherited from upstream and are not part of the fork's roadmap.
+
 ---
 
 ## From README (moved 2026-07-27)

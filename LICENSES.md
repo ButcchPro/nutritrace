@@ -7,7 +7,7 @@ This file lists them so operators and contributors know what applies to what.
 ## Code
 
 - **NutriTrace** — AGPL-3.0 (see [LICENSE](LICENSE)). Applies to the entire
-  codebase in this repository including the Android app source.
+  codebase in this repository.
 
 ## Data sources
 

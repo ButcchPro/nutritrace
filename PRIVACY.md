@@ -2,6 +2,8 @@
 
 **Last updated:** August 3, 2026
 
+> **Fork scope:** this fork is mobile web/PWA only. It does not ship a native Android client or an APK. The "Android App" section below is inherited from upstream for historical context and does not describe this fork.
+
 ## Overview
 
 NutriTrace is a self-hosted nutrition and wellness tracker. Your data is stored on **your own server**, not on any central server, not in the cloud, and not shared with third parties.

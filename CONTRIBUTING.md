@@ -2,11 +2,13 @@
 
 Thanks for your interest in NutriTrace.
 
+**Fork scope:** this fork focuses on the mobile web/PWA client. Android and iPhone use the same web client; native Android/iOS builds are not supported. See [FORK_CHANGES.md](FORK_CHANGES.md).
+
 ## Reporting bugs
 
 - Open an issue at [github.com/traceapps/nutritrace/issues](https://github.com/traceapps/nutritrace/issues).
 - Include your version (Settings → About), what you expected, and what you saw.
-- For sync issues, include whether you're on PWA or native Android, and your server version.
+- For sync issues, include your browser and device type (Android, iPhone, desktop), and your server version.
 - Don't paste server logs publicly without redacting — debug output can contain personal health data, and trace request bodies can contain diary entries, notes, or other private content despite credential redaction.
 
 ## Suggesting features
@@ -21,7 +23,7 @@ Thanks for your interest in NutriTrace.
 - Match the existing code style (Svelte 4, no TypeScript).
 - For server changes, ensure all SQL is parameterized and every new route has appropriate `requireAuth` / `requireAdmin` middleware.
 - Update `CHANGELOG.md` under the unreleased section if your change is user-visible.
-- The Android shell lives in `android/`; if you change web assets the maintainer will run `npx cap sync android` and rebuild the APK.
+- The mobile app is the PWA; there is no native Android/iOS shell to build or sync in this fork.
 - No DCO or CLA required.
 
 ## Translations

@@ -1,12 +1,10 @@
 /**
  * #236: Health Connect sleep, multiple sessions per night.
  *
- * The fixtures in scripts/fixtures/sleep-sessions.json are shared with the
- * Kotlin port the background worker runs (SleepDataTest.kt is generated from
- * them), and their expected values were worked by hand, not taken from
- * either implementation. Here they run through the JS builder exactly as the
- * foreground sync feeds it: the plugin's record shape, with the plugin's
- * SLEEP_STAGE_* strings.
+ * The fixtures in scripts/fixtures/sleep-sessions.json have expected values
+ * worked by hand, not taken from the implementation. Here they run through
+ * the JS builder exactly as the sync feeds it: the plugin's record shape,
+ * with the plugin's SLEEP_STAGE_* strings.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,9 +105,4 @@ test('the foreground sync reads the whole night and attributes it to the synced 
   assert.match(hc, /deriveHealthConnectSleep\(records, dateStr \|\| localDate\(now\.getTime\(\)\)\)/);
   const sleepBlock = hc.slice(hc.indexOf('const sleepFrom'), hc.indexOf('// Exercise sessions'));
   assert.doesNotMatch(sleepBlock, /records\[records\.length - 1\]/, 'no more "keep the last record"');
-});
-
-test('the plugin patch that lets AWAKE_IN_BED through is in postinstall', () => {
-  const pi = read('./postinstall.cjs');
-  assert.match(pi, /7 -> "SLEEP_STAGE_AWAKE_IN_BED"/);
 });

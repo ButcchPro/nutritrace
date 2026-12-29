@@ -109,18 +109,6 @@ test('#207: Diary passes completedDays into the DatePicker', () => {
   assert.match(diary, /completedDays=\{pickerCompletedDays\}/);
 });
 
-test('#207: bedtime notification carries the Close today action + receiver exists', () => {
-  const worker  = readFileSync(new URL('../android/app/src/main/java/com/nutritrace/app/ReminderWorker.java', import.meta.url), 'utf8');
-  const receiver = readFileSync(new URL('../android/app/src/main/java/com/nutritrace/app/DiaryCompletionReceiver.java', import.meta.url), 'utf8');
-  const manifest = readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
-  assert.match(worker,  /postBedtimeNotification/);
-  assert.match(worker,  /isTodayCompleted/);
-  assert.match(worker,  /DiaryCompletionReceiver\.ACTION_CLOSE_TODAY/);
-  assert.match(receiver,/ACTION_CLOSE_TODAY/);
-  assert.match(receiver,/UPDATE.*diary/i);
-  assert.match(manifest,/DiaryCompletionReceiver/);
-});
-
 test('#207: weekly summary push + email include a completion line', () => {
   const push  = readFileSync(new URL('../server/lib/push-notify.js', import.meta.url), 'utf8');
   const email = readFileSync(new URL('../server/email.js', import.meta.url), 'utf8');
@@ -181,11 +169,6 @@ test('#207: Statistics KPI + tick plugin gated on diaryShowCompletion', () => {
   const stats = readFileSync(new URL('../src/routes/Statistics.svelte', import.meta.url), 'utf8');
   assert.match(stats, /\$diaryShowCompletion && completionStats/);
   assert.match(stats, /if \(!\$diaryShowCompletion\)/);
-});
-
-test('#207: bedtime notification action gated on diaryShowCompletion', () => {
-  const worker = readFileSync(new URL('../android/app/src/main/java/com/nutritrace/app/ReminderWorker.java', import.meta.url), 'utf8');
-  assert.match(worker, /getBoolSetting\(db, "diaryShowCompletion"\)/);
 });
 
 test('#207: weekly summary push gated on diaryShowCompletion', () => {

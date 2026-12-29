@@ -6,8 +6,7 @@ on:
     # workflow and publishes :latest to both registries; a tag push would
     # fire it again with no matching tag rule (branches-only metadata),
     # producing a spurious failure. Historical versions live on the GitHub
-    # Releases page with signed APKs; Docker consumers pin :latest or use
-    # manifest digests.
+    # Releases page; Docker consumers pin :latest or use manifest digests.
     branches: [ main, dev ]
   workflow_dispatch:
 
@@ -62,9 +61,8 @@ jobs:
       # tags are intentionally not emitted. Registry stays uncluttered
       # and users pick one of two known-good pins: :latest for stable
       # releases (main), :dev for the leading edge. Historical release
-      # artifacts live on the GitHub Releases page (source + signed APK
-      # per tag); reproducibility for a specific version uses manifest
-      # digests instead of a semver tag.
+      # artifacts live on the GitHub Releases page; reproducibility for a
+      # specific version uses manifest digests instead of a semver tag.
       - name: Docker metadata
         id: meta
         uses: docker/metadata-action@v5

@@ -9,10 +9,8 @@
  * with its own rules is how Health Connect came to store different numbers
  * under different names (#236).
  *
- * The Android background worker carries a Kotlin port
- * (android/.../SleepDerivation.kt). Both are held to the same fixtures in
- * scripts/fixtures/sleep-sessions.json, so a change here that is not made
- * there fails a test.
+ * scripts/sleep-sessions.test.js holds this derivation to the shared fixtures
+ * in scripts/fixtures/sleep-sessions.json.
  *
  * Input: segments shaped { type, startTime, endTime }, type one of AWAKE,
  * LIGHT, DEEP, REM (anything else is ignored), times as anything `new Date`
