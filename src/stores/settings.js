@@ -53,6 +53,8 @@ export const USER_PREFS = new Set([
   // the server's full_name / nickname / avatar_url). In USER_PREFS so they're
   // captured by the local full-backup ZIP. In server mode they're unused.
   'localUserName','localUserNickname','localUserAvatar',
+  // 'aiProvider' is legacy data: it stays in USER_PREFS so older clients can
+  // still sync it, but this fork has only one OpenAI-compatible protocol.
   'aiEnabled','aiProvider','aiApiKey','aiModel','aiBaseUrl','aiAssistantName','aiKeyVerified','quickLogEnabled','aiGoalInsights','smartLogVoiceLang',
   'usdaEnabled','usdaApiKey','offUsername','offPassword',
   'mealieEnabled','mealieBaseUrl','mealieApiToken',
@@ -940,21 +942,20 @@ export const defaultShareVisibility = createSettingStore('defaultShareVisibility
 
 // AI Assistant (Trace)
 export const aiEnabled       = createSettingStore('aiEnabled',       false);
-export const aiProvider      = createSettingStore('aiProvider',      'claude');
 export const aiApiKey        = createSettingStore('aiApiKey',        '');
 export const aiModel         = createSettingStore('aiModel',         '');
-// Base URL for the OpenAI-compatible (custom) provider — Ollama, LM Studio,
-// LocalAI, vLLM, llama.cpp's server, DeepSeek, Groq, Together AI, Mistral La
-// Plateforme, etc. Stored as a setting so users can point at any
-// /v1/chat/completions-compatible endpoint without rebuilding the app.
+// Base URL for any OpenAI-compatible Chat Completions endpoint — OpenAI,
+// Ollama, LM Studio, LocalAI, vLLM, llama.cpp's server, OpenCode, DeepSeek,
+// Groq, Together AI, Mistral La Plateforme, etc. Empty means OpenAI's public
+// endpoint. Stored as a setting so users can point anywhere without a rebuild.
 export const aiBaseUrl       = createSettingStore('aiBaseUrl',       '');
 export const aiAssistantName = createSettingStore('aiAssistantName', 'Trace');
-// Whether the AI key + provider combo has been successfully test-called.
+// Whether the AI endpoint has been successfully test-called.
 // Set true by SettingsTrace's save-and-test flow. Read by the Trace FAB
 // (in src/components/ai/Trace.svelte) to decide whether to render — a
 // half-configured AI shouldn't put a non-working chat button on every
-// page. Cleared automatically when any auth field (provider, model,
-// key, baseUrl) changes, so the user has to re-verify.
+// page. Cleared automatically when the model changes, so the user has to
+// re-verify.
 export const aiKeyVerified   = createSettingStore('aiKeyVerified',   false);
 // Smart Log voice input language. 'auto' (default) means use the device
 // locale via navigator.language. Anything else is a BCP-47 tag passed
@@ -989,7 +990,7 @@ try {
     DB.setSetting('aiAssistantName', 'Trace');
   }
 } catch {}
-// Quick Log — natural-language food entry powered by the assistant's AI provider.
+// Quick Log — natural-language food entry powered by the assistant's AI endpoint.
 // Off by default. Only usable when aiEnabled is true.
 export const quickLogEnabled  = createSettingStore('quickLogEnabled',  false);
 export const aiGoalInsights   = createSettingStore('aiGoalInsights',   false);

@@ -18,7 +18,7 @@
   import { takePhoto } from '../lib/camera.js';
   import { isNative } from '../lib/platform.js';
   import BarcodeScanner from '../components/foods/BarcodeScanner.svelte';
-  import { foodsShowCategories, foodsShowLabels, foodsShowNotes, foodCategories, visibleNutriments, nutrimentsOrder, customNutriments, cropPhotos, offUsername, offPassword, offUploadCountry, aiEffectivelyEnabled, envLocks, aiProvider, aiApiKey, aiModel, aiBaseUrl, energyUnit, showUnitMetadata, warnUnitMismatch, catName as _catName, catDisplay as _catDisplay, disableAnimations } from '../stores/settings.js';
+  import { foodsShowCategories, foodsShowLabels, foodsShowNotes, foodCategories, visibleNutriments, nutrimentsOrder, customNutriments, cropPhotos, offUsername, offPassword, offUploadCountry, aiEffectivelyEnabled, envLocks, aiApiKey, aiModel, aiBaseUrl, energyUnit, showUnitMetadata, warnUnitMismatch, catName as _catName, catDisplay as _catDisplay, disableAnimations } from '../stores/settings.js';
   import { callAI, callAIProxy } from '../lib/aiChat.js';
   import { fitImageDataUrl } from '../lib/image-fit.js';
   import { draftKey as _mkDraftKey, loadDraft, loadDraftImg, clearDraft, makeDebouncedPersist, sweepDrafts } from '../lib/editor-draft.js';
@@ -445,7 +445,7 @@
 
   // ── Scan Label (AI vision) ──────────────────────────────────────────────────
   // Camera flow: user taps the icon in the Nutrition card header, takes a photo
-  // of the food's nutrition label, the configured AI provider extracts values,
+  // of the food's nutrition label, the configured AI endpoint extracts values,
   // and OVERWRITES the form's nutrition fields (the label is the source of
   // truth in this moment, unlike Refresh from OFF, which updates only what OFF has).
   // Gated on $aiEffectivelyEnabled — button is hidden when AI isn't configured.
@@ -488,9 +488,9 @@
     });
   }
 
-  function _buildLabelMessages(provider, image) {
-    // Build the prompt + image payload. Each provider has its own multimodal
-    // format. Same shape pattern used by Trace.svelte#_buildImageMessage.
+  function _buildLabelMessages(image) {
+    // Build the prompt + image payload in the OpenAI chat-completions format.
+    // Same shape pattern used by Trace.svelte#_buildImageMessage.
     const prompt = [
       'Extract nutrition facts from this label image.',
       'Return ONLY a JSON object with these keys (omit keys you cannot read):',
@@ -510,22 +510,10 @@
       'Use numbers, not strings. Use the units specified, not the label\'s.',
       'No commentary, no markdown — JSON only.',
     ].join('\n');
-    if (provider === 'claude') {
-      return [{ role: 'user', content: [
-        { type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.base64 } },
-        { type: 'text', text: prompt },
-      ]}];
-    }
-    if (provider === 'openai' || provider === 'oai-compat') {
-      return [{ role: 'user', content: [
-        { type: 'image_url', image_url: { url: `data:${image.mimeType};base64,${image.base64}` } },
-        { type: 'text', text: prompt },
-      ]}];
-    }
-    if (provider === 'gemini') {
-      return [{ role: 'user', content: prompt, _image: image }];
-    }
-    return [{ role: 'user', content: prompt }];
+    return [{ role: 'user', content: [
+      { type: 'image_url', image_url: { url: `data:${image.mimeType};base64,${image.base64}` } },
+      { type: 'text', text: prompt },
+    ]}];
   }
 
   function _parseJsonFromReply(text) {
@@ -549,13 +537,12 @@
     // screen times out and the WebView suspends, killing the fetch.
     const _releaseWakeLock = await acquireScreenWakeLock();
     try {
-      const provider = $aiProvider || 'claude';
-      const messages = _buildLabelMessages(provider, image);
+      const messages = _buildLabelMessages(image);
       const systemPrompt = 'You are a nutrition label parser. Return JSON only.';
       const reply = $envLocks.ai
         ? await callAIProxy({ messages, systemPrompt })
         : await callAI({
-            provider, apiKey: $aiApiKey, model: $aiModel, baseUrl: $aiBaseUrl,
+            apiKey: $aiApiKey, model: $aiModel, baseUrl: $aiBaseUrl,
             messages, systemPrompt,
           });
       const parsed = _parseJsonFromReply(reply);

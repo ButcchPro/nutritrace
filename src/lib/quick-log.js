@@ -7,8 +7,10 @@
  *   3. (user reviews + edits in confirmation modal)
  *   4. saveItems(matchedItems, mealSlot) → writes to diary
  *
- * Uses the same AI provider configured for the AI Assistant. Setting `quickLogEnabled`
- * gates the feature; `aiEnabled` + a valid `aiApiKey` are required.
+ * Uses the same OpenAI-compatible endpoint configured for the AI Assistant.
+ * Setting `quickLogEnabled` gates the feature; `aiEnabled` is required. An
+ * API key is required only for OpenAI's public endpoint, not for custom
+ * OpenAI-compatible endpoints.
  */
 
 import { get } from 'svelte/store';
@@ -17,6 +19,7 @@ import { API, NtApi } from './api.js';
 import { offNutritionStatus, needsFullLookup } from './off-nutrition.js';
 import { callAI, callAIProxy } from './aiChat.js';
 import { envLocks } from '../stores/settings.js';
+import { aiRequiresApiKey } from './ai-endpoint.js';
 import { foldText } from './search-text.js';
 
 // Failure messages and generated display names are shown in the Smart Log
@@ -118,17 +121,17 @@ Output: {"meal":null,"items":[{"name":"protein shaker","quantity":1,"unit":"prot
  */
 export async function parseInput(text, userMealNames) {
   if (!text || !text.trim()) return { meal: null, items: [] };
-  const provider = DB.getSetting('aiProvider', 'claude');
   const apiKey   = DB.getSetting('aiApiKey', '');
   const model    = DB.getSetting('aiModel', '');
   const baseUrl  = DB.getSetting('aiBaseUrl', '');
-  // When AI is configured via server env vars (AI_PROVIDER + AI_API_KEY), the
+  // When AI is configured via server env vars, the
   // proxy handles auth and no per-user key is needed. Read the current envLocks
   // snapshot rather than the apiKey setting alone.
   const locks = get(envLocks) || {};
   const envLocked = !!locks.ai;
-  // OpenAI-compatible endpoints (Ollama etc.) don't need an API key.
-  if (!apiKey && provider !== 'oai-compat' && !envLocked) {
+  // Custom OpenAI-compatible endpoints (Ollama etc.) may not need an API key;
+  // the public OpenAI endpoint does.
+  if (!apiKey && !envLocked && aiRequiresApiKey(baseUrl)) {
     throw new Error(await _say('ui_js.quick_log.ai_not_configured', 'AI provider not configured. Set up the AI Assistant in Settings first.'));
   }
 
@@ -139,7 +142,7 @@ export async function parseInput(text, userMealNames) {
   const reply = envLocked
     ? await callAIProxy({ messages, systemPrompt, tools: [] })
     : await callAI({
-        provider, apiKey, model, baseUrl,
+        apiKey, model, baseUrl,
         messages, systemPrompt, tools: [],
       });
 

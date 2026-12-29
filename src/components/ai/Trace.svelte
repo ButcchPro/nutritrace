@@ -19,7 +19,8 @@
   import NutritionFactsBox from '../ui/NutritionFactsBox.svelte';
   import { readBodyStat, LENGTH_KEYS } from '../../lib/body-stats-unit.js';
   import { callAI, callAIProxy, TOOLS, setToolHandler } from '../../lib/aiChat.js';
-  import { aiEnabled, aiEffectivelyEnabled, envLocks, aiKeyVerified, aiAssistantName, aiApiKey, aiProvider, aiModel, aiBaseUrl, goals, mealNames, energyUnit, dateFormat, timeFormat, tempUnit, quickLogEnabled, aiGoalInsights, healthConnectEnabled, smartLogVoiceLang, usdaEnabled, usdaApiKey } from '../../stores/settings.js';
+  import { aiRequiresApiKey } from '../../lib/ai-endpoint.js';
+  import { aiEnabled, aiEffectivelyEnabled, envLocks, aiKeyVerified, aiAssistantName, aiApiKey, aiModel, aiBaseUrl, goals, mealNames, energyUnit, dateFormat, timeFormat, tempUnit, quickLogEnabled, aiGoalInsights, healthConnectEnabled, smartLogVoiceLang, usdaEnabled, usdaApiKey } from '../../stores/settings.js';
 
   // Resolve the configured voice-input language. Shared with SmartLogModal:
   // 'auto' (default) means use device locale; explicit BCP-47 tags override.
@@ -1760,13 +1761,12 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     if (loading) return;
 
     const key      = $aiApiKey;
-    const provider = aiProvider.get() || 'claude';
     const model    = aiModel.get()    || undefined;
     const baseUrl  = aiBaseUrl.get()  || undefined;
 
-    // OpenAI-compatible endpoints (Ollama etc.) don't need an API key —
-    // skip the key gate for that provider only.
-    if (!aiEnvLocked && !key && provider !== 'oai-compat') {
+    // Custom OpenAI-compatible endpoints (Ollama etc.) may not need an API
+    // key; the public OpenAI endpoint does.
+    if (!aiEnvLocked && !key && aiRequiresApiKey(baseUrl)) {
       showError($_('ui_trace.chat.api_key_missing')); return;
     }
 
@@ -1803,18 +1803,12 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       const apiMessages  = messages
         .map(m => ({ role: m.role, content: m.content }))
         .slice(-20);
-      // If image attached, modify the last user message to include it.
-      // Env-locked path uses the proxy's OpenAI-shape wire format
-      // regardless of the underlying provider — the server translates to
-      // Claude / Gemini at the boundary.
+      // If an image is attached, put it in the last user message using the
+      // OpenAI chat-completions image_url shape (used by both the direct
+      // path and the server proxy).
       if (image) {
         const lastIdx = apiMessages.length - 1;
-        // Env-locked deployments always speak OpenAI wire shape over the
-        // proxy (the server normalises for Claude/Gemini). `oai-compat`
-        // endpoints (e.g. LiteLLM in front of Bedrock) also want OpenAI
-        // shape natively, regardless of env-lock. #114.
-        const imgProvider = (aiEnvLocked || provider === 'oai-compat') ? 'openai' : provider;
-        apiMessages[lastIdx] = _buildImageMessage(imgProvider, content || 'What is this?', image);
+        apiMessages[lastIdx] = _buildImageMessage(content || 'What is this?', image);
       }
       const onToolCall = (toolName) => { _toolStatus = $_('ui_trace.chat.tool_status', { values: { tool: toolName.replace(/_/g, ' ') } }); };
       // Photo turn: REMOVE the silent-write quick-calories tool. A meal
@@ -1846,7 +1840,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
                          && !(t.name === 'propose_food' && _cardAwaitingUser));
       const reply = aiEnvLocked
         ? await callAIProxy({ messages: apiMessages, systemPrompt, tools: toolsForRound, onToolCall })
-        : await callAI({ provider, apiKey: key, model, baseUrl, messages: apiMessages, systemPrompt, tools: toolsForRound, onToolCall });
+        : await callAI({ apiKey: key, model, baseUrl, messages: apiMessages, systemPrompt, tools: toolsForRound, onToolCall });
       messages = [...messages, { role: 'assistant', content: reply, time: fmtTime() }];
       // Persist assistant reply to server (best-effort)
       NtApi.post('/api/ai/history', { role: 'assistant', content: reply }).catch(() => {});
@@ -1862,22 +1856,11 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     }
   }
 
-  function _buildImageMessage(provider, text, image) {
-    if (provider === 'claude') {
-      return { role: 'user', content: [
-        { type: 'image', source: { type: 'base64', media_type: image.mimeType, data: image.base64 } },
-        { type: 'text', text },
-      ]};
-    } else if (provider === 'openai' || provider === 'oai-compat') {
-      return { role: 'user', content: [
-        { type: 'image_url', image_url: { url: `data:${image.mimeType};base64,${image.base64}` } },
-        { type: 'text', text },
-      ]};
-    } else if (provider === 'gemini') {
-      // Gemini handles images differently — pass through and let aiChat.js handle it
-      return { role: 'user', content: text, _image: image };
-    }
-    return { role: 'user', content: text };
+  function _buildImageMessage(text, image) {
+    return { role: 'user', content: [
+      { type: 'image_url', image_url: { url: `data:${image.mimeType};base64,${image.base64}` } },
+      { type: 'text', text },
+    ]};
   }
 
   // From the shared attach button: an array of image Files. Trace takes one.
@@ -2144,7 +2127,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
 
       <!-- Messages -->
       <div class="ai-messages" bind:this={messagesEl}>
-        {#if !apiKey && !aiEnvLocked}
+        {#if !apiKey && !aiEnvLocked && aiRequiresApiKey($aiBaseUrl)}
           <!-- Setup needed. Skipped when env-locked: the server proxy handles
                auth so no per-user API key is required. This was the rc.33
                #36 follow-up I missed — the chat send path correctly routed
@@ -2155,7 +2138,6 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
             <span class="material-symbols-rounded ai-setup-icon">key</span>
             <p class="ai-setup-title">{$_('trace.setup.api_key_required')}</p>
             <p class="ai-setup-desc">{@html $_('trace.setup.api_key_desc')}</p>
-            <p class="ai-setup-desc" style="margin-top:4px">{$_('trace.setup.supported_providers')}</p>
             <a href="#/settings" class="btn btn-primary" style="margin-top:16px" on:click={() => panelOpen = false}>
               {$_('trace.setup.open_settings')}
             </a>

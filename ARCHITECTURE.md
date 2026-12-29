@@ -25,7 +25,8 @@ The important reads:
 - `src/App.svelte`, root, `{#key $location}` destroys/recreates routes on nav
 - `src/lib/api.js` (via `src/lib/apiFetch.js` interceptor), routes API calls over HTTP with the browser offline fallback
 - `src/lib/db.js`, IndexedDB abstraction for the PWA
-- `src/lib/aiChat.js`, multi-provider AI (Claude/OpenAI/Gemini) with tool-use loop
+- `src/lib/aiChat.js`, OpenAI-compatible Chat Completions client with tool-use loop
+- `src/lib/ai-endpoint.js`, shared Base URL/model defaults (mirrored in `server/lib/`)
 - `src/stores/diary.js`, `currentDate`, `currentEntry`, `diaryTotals`, mutations
 - `src/stores/settings.js`, all settings as `createSettingStore` instances
 - `src/routes/Diary.svelte`, main diary
@@ -80,13 +81,11 @@ workout maps.
 
 ### AI Assistant tool use
 
-The assistant (default name "Trace") uses function calling across all
-providers (Claude, OpenAI, Gemini). Seven tools: `get_wellness_data`,
-`get_body_composition`, `get_diary` (items + day notes + per-item
-notes + brand), `get_workouts`, `get_goals`, `get_diary_averages`,
-`get_meals` (saved Meals/Recipes library, cap 50). Execution loop
-runs up to 5 rounds. System prompt instructs the AI to always use
-tools to fetch real data rather than relying on context. See
+The assistant (default name "Trace") uses function calling over an
+OpenAI-compatible Chat Completions endpoint. Tools cover wellness, body
+composition, diary, workouts, goals, averages, saved meals, and more. The
+execution loop runs up to 5 rounds. System prompt instructs the AI to always
+use tools to fetch real data rather than relying on context. See
 `src/lib/aiChat.js`.
 
 ### Notifications: two delivery channels

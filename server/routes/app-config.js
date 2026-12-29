@@ -10,7 +10,7 @@ const router = Router();
 
 const ALLOWED_KEYS = new Set([
   'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_user', 'smtp_pass', 'smtp_from',
-  'ai_enabled', 'ai_provider', 'ai_api_key', 'ai_model',
+  'ai_enabled', 'ai_api_key', 'ai_model', 'ai_base_url',
   'session_hours',
   'fitbit_client_id', 'fitbit_client_secret', 'fitbit_redirect_uri',
   'withings_client_id', 'withings_client_secret', 'withings_redirect_uri',

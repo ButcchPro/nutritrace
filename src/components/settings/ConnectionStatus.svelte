@@ -7,7 +7,7 @@
    * the same across Settings.
    *
    * Used by:
-   *   - Trace AI (API key + provider, simple "Connected" state)
+   *   - Trace AI (endpoint settings, simple "Connected" state)
    *   - Mealie (URL + token)
    *   - Wellness OAuth: Fitbit / Garmin / Withings / Google Health
    *     (Linked + last sync, custom action via slot)

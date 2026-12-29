@@ -1982,7 +1982,7 @@
       "provider": "Provider",
       "base_url": "Base URL",
       "base_url_ph": "http://localhost:11434  or  https://api.deepseek.com",
-      "base_url_desc": "Any OpenAI Compatible /v1/chat/completions endpoint, Ollama, LM Studio, LocalAI, vLLM, llama.cpp's server, DeepSeek, Groq, Together AI, Mistral La Plateforme, etc. Don't include the path, just the origin.",
+      "base_url_desc": "Any OpenAI-compatible /v1/chat/completions endpoint: OpenAI, Ollama, LM Studio, LocalAI, vLLM, OpenCode, DeepSeek, Groq, Together AI, Mistral La Plateforme, etc. Enter the base URL without /v1/chat/completions, but keep any path prefix the service uses (for example https://opencode.ai/inference/go/openai). Leave blank for https://api.openai.com. The public OpenAI API needs an API key; local endpoints usually don't.",
       "model": "Model",
       "custom_model_id": "Custom Model ID",
       "custom_model_hint": "Enter the exact model ID from the vendor. Use this if the preset dropdown doesn't have the model you want.",

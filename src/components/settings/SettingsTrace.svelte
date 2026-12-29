@@ -5,7 +5,7 @@
   import ConnectionStatus from './ConnectionStatus.svelte';
   import { showSuccess, showError } from '../../stores/toast.js';
   import {
-    aiEnabled, aiProvider, aiApiKey, aiModel, aiBaseUrl, aiAssistantName,
+    aiEnabled, aiApiKey, aiModel, aiBaseUrl, aiAssistantName,
     aiKeyVerified, quickLogEnabled, aiGoalInsights, smartLogVoiceLang,
     activityAutoEstimate, diaryShowActivity,
   } from '../../stores/settings.js';
@@ -40,7 +40,8 @@
     { value: 'hi-IN', label: $_('settings_trace.voice_langs.hi_IN') },
     { value: 'ar-SA', label: $_('settings_trace.voice_langs.ar_SA') },
   ];
-  import { AI_PROVIDERS, AI_MODELS, AI_DEFAULT_MODELS, renamedModel, callAI, callAIProxy } from '../../lib/aiChat.js';
+  import { callAI, callAIProxy } from '../../lib/aiChat.js';
+  import { AI_DEFAULT_MODEL, aiRequiresApiKey } from '../../lib/ai-endpoint.js';
   import { DB } from '../../lib/db.js';
   import { scheduleSave } from '../../stores/settings.js';
   import { isNative, getServerUrl } from '../../lib/platform.js';
@@ -51,7 +52,6 @@
 
   // ── AI Assistant state ───────────────────────────────────────────────────────
   let aiEnabledVal       = DB.getSetting('aiEnabled',       false);
-  let aiProviderVal      = DB.getSetting('aiProvider',      'claude');
   let aiApiKeyVal        = DB.getSetting('aiApiKey',        '');
   let aiModelVal         = DB.getSetting('aiModel',         '');
   let aiBaseUrlVal       = DB.getSetting('aiBaseUrl',       '');
@@ -66,85 +66,37 @@
   // toggle stuck OFF because aiEnabled in user_settings was never flipped.
   // Issue #36.
   $: _displayedAiEnabled = envLocks.ai ? !!envLocks.ai_enabled : aiEnabledVal;
+  $: _needsApiKey = aiRequiresApiKey(aiBaseUrlVal);
   // "Effectively connected" — green banner when the user has all the
   // required pieces in place, even if they haven't gone through Save
   // (covers users upgrading from a release before the verified flag
   // existed, whose AI was working fine and shouldn't suddenly look
   // disconnected). An explicit $aiKeyVerified=true overrides too.
   // The most recent test error trumps either path.
-  // When env-locked, the operator has supplied every required field on
-  // the server side (AI_PROVIDER + AI_API_KEY + AI_MODEL, plus AI_BASE_URL
-  // when needed). The client's local model/key/baseUrl are stale or empty
-  // in that scenario, so trust the env state. Without this short-circuit
-  // the connection-status banner stays blank under env-lock.
+  // When env-locked, the operator has supplied the endpoint on the server
+  // side (AI_API_KEY, AI_MODEL, and AI_BASE_URL for a custom endpoint). The
+  // client's local model/key/baseUrl are stale or empty in that scenario, so
+  // trust the env state. Without this short-circuit the connection-status
+  // banner stays blank under env-lock.
   $: _hasAll = envLocks.ai
     ? !!envLocks.ai_enabled
     : (aiEnabledVal
         && !!aiModelVal?.trim()
-        && !!aiApiKeyVal?.trim()
-        && (aiProviderVal !== 'oai-compat' || !!aiBaseUrlVal?.trim()));
+        && (!_needsApiKey || !!aiApiKeyVal?.trim()));
   $: testStatus = testing
     ? 'testing'
     : testError
       ? 'fail'
       : ($aiKeyVerified || _hasAll ? 'ok' : '');
 
-  // Branded providers (claude/openai/gemini) render a <select>. To let users
-  // pick a model outside the hardcoded list (e.g. after a vendor renames), the
-  // select includes a 'Custom…' option that reveals a free-text input.
-  //   aiModelSelectVal    — the <select>'s current option ('__custom__' or preset id)
-  //   aiCustomModelVal    — the free-text input's value (only meaningful in custom mode)
-  //   aiModelVal          — source-of-truth persisted to settings; derived from the two above
-  let aiModelSelectVal;
-  let aiCustomModelVal = '';
-  {
-    // A model saved under a name that has since changed shows (and is kept)
-    // under its new name. Not for OpenAI Compatible: its names are the
-    // server's own.
-    if (aiProviderVal !== 'oai-compat' && aiModelVal && renamedModel(aiModelVal) !== aiModelVal) {
-      aiModelVal = renamedModel(aiModelVal);
-    }
-    const saved = aiModelVal;
-    const isPreset = AI_MODELS[aiProviderVal]?.some(m => m.value === saved && m.value !== '__custom__');
-    if (saved && !isPreset && aiProviderVal !== 'oai-compat') {
-      aiModelSelectVal = '__custom__';
-      aiCustomModelVal = saved;
-    } else {
-      aiModelSelectVal = saved || AI_DEFAULT_MODELS[aiProviderVal] || '';
-    }
-  }
-
-  // Explicit handlers (not reactives) to avoid a Svelte cyclical-dependency
-  // error between aiModelVal, aiModelSelectVal, and _hasAll.
-  function _syncModelFromSelect() {
-    if (aiProviderVal === 'oai-compat') return;
-    aiModelVal = (aiModelSelectVal === '__custom__')
-      ? aiCustomModelVal.trim()
-      : (aiModelSelectVal || '');
-  }
-  function _onProviderChange() {
-    if (aiProviderVal === 'oai-compat') return;
-    const isPreset = AI_MODELS[aiProviderVal]?.some(m => m.value === aiModelVal && m.value !== '__custom__');
-    if (!aiModelVal || !isPreset) {
-      // A custom name like "gpt-4o-turbo" won't work on Gemini, so don't
-      // preserve custom across a switch — reset to the new provider's default.
-      aiModelSelectVal = AI_DEFAULT_MODELS[aiProviderVal] || '';
-      aiCustomModelVal = '';
-      aiModelVal = aiModelSelectVal;
-    } else {
-      aiModelSelectVal = aiModelVal;
-    }
-  }
-
   // Reactive saves
   $: { aiEnabled.set(aiEnabledVal); }
-  $: { aiProvider.set(aiProviderVal); _invalidate(); }
   $: { set('aiModel', aiModelVal); _invalidate(); }
   $: set('aiAssistantName', aiAssistantNameVal);
   $: { quickLogEnabled.set(quickLogEnabledVal); }
 
-  // Any change to provider/model/key/baseUrl clears the prior verification —
-  // the user must re-save (which re-tests) before the FAB unlocks again.
+  // A model change clears the prior verification. Base URL and API-key edits
+  // re-test on blur through saveAiBaseUrl/saveAiKey.
   function _invalidate() {
     if ($aiKeyVerified) aiKeyVerified.set(false);
     testError = '';
@@ -172,10 +124,8 @@
   }
 
   // Required fields the user must fill in for a meaningful test.
-  $: canTest = !envLocks.ai
-    && !!aiApiKeyVal?.trim() || envLocks.ai
-    && !!aiModelVal?.trim()
-    && (aiProviderVal !== 'oai-compat' || !!aiBaseUrlVal?.trim());
+  $: canTest = envLocks.ai
+    || (!!aiModelVal?.trim() && (!_needsApiKey || !!aiApiKeyVal?.trim()));
 
   async function testConnection() {
     if (!canTest && !envLocks.ai) {
@@ -192,7 +142,6 @@
         text = await callAIProxy({ messages, systemPrompt });
       } else {
         text = await callAI({
-          provider: aiProviderVal,
           apiKey:   aiApiKeyVal,
           model:    aiModelVal,
           baseUrl:  aiBaseUrlVal,
@@ -212,18 +161,10 @@
     }
   }
 
-  // Provider label for the connection badge. Resolve the translation key
-  // through $_ so the label follows the live locale; label stays as the
-  // English fallback if the dictionary entry is not available.
-  $: _aiProviderEntry = AI_PROVIDERS.find(p => p.value === aiProviderVal);
-  $: _aiProviderTranslated = _aiProviderEntry?.labelKey ? $_(`${_aiProviderEntry.labelKey}`) : '';
+  // Connection badge label. Resolve through $_ so it follows the live locale.
   $: _providerLabel = envLocks.ai
     ? $_('settings_trace.provider_env_locked')
-    : (_aiProviderEntry
-        ? (_aiProviderTranslated && _aiProviderTranslated !== _aiProviderEntry.labelKey
-            ? _aiProviderTranslated
-            : _aiProviderEntry.label)
-        : (aiProviderVal || ''));
+    : $_('ui_js.ai_chat.providers.oai_compat');
 
   // (No shim needed — the reactive `_hasAll` derivation above gives
   // legacy users an immediate green banner whenever the required
@@ -257,87 +198,48 @@
 
     {#if _displayedAiEnabled}
       <div class="setting-divider"></div>
-      <div class="setting-row">
-        <span class="setting-label">{$_('settings_trace.labels.provider')}</span>
-        <select class="select sel-sm" style="width:auto" bind:value={aiProviderVal} on:change={_onProviderChange} disabled={envLocks.ai}>
-          {#each AI_PROVIDERS as p}
-            {@const _pLabel = $_(p.labelKey)}
-            <option value={p.value}>{_pLabel && _pLabel !== p.labelKey ? _pLabel : p.label}</option>
-          {/each}
-        </select>
+      <div class="form-group" style="padding:10px 16px">
+        <label class="form-label" for="ai-base-url">{$_('settings_trace.labels.base_url')}</label>
+        <input id="ai-base-url" class="input" type="url"
+          placeholder={$_('settings_trace.labels.base_url_ph')}
+          bind:value={aiBaseUrlVal}
+          on:blur={saveAiBaseUrl}
+          autocomplete="off" style="width:100%" disabled={envLocks.ai} />
+        <div class="setting-desc" style="margin-top:6px">
+          {$_('settings_trace.labels.base_url_desc')}
+        </div>
       </div>
-
       <div class="setting-divider"></div>
-      {#if aiProviderVal === 'oai-compat'}
-        <!-- Custom OpenAI-compatible: free-text Base URL + Model name -->
-        <div class="form-group" style="padding:10px 16px">
-          <label class="form-label" for="ai-base-url">{$_('settings_trace.labels.base_url')}</label>
-          <input id="ai-base-url" class="input" type="url"
-            placeholder={$_('settings_trace.labels.base_url_ph')}
-            bind:value={aiBaseUrlVal}
-            on:blur={saveAiBaseUrl}
-            autocomplete="off" style="width:100%" />
-          <div class="setting-desc" style="margin-top:6px">
-            {$_('settings_trace.labels.base_url_desc')}
-          </div>
+      <div class="setting-row">
+        <span class="setting-label">{$_('settings_trace.labels.model')}</span>
+        <input class="input" style="width:220px;text-align:right"
+          placeholder={AI_DEFAULT_MODEL}
+          bind:value={aiModelVal} disabled={envLocks.ai} />
+      </div>
+      <div class="setting-divider"></div>
+      <div style="padding:10px 16px;display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,#f59e0b 8%, transparent);border-left:3px solid #f59e0b">
+        <span class="material-symbols-rounded" style="font-size:18px;color:#f59e0b;flex-shrink:0">info</span>
+        <div class="setting-desc" style="margin:0;line-height:1.5">
+          <strong>{$_('settings_trace.labels.reliability_title')}</strong> {$_('settings_trace.labels.reliability_body')}
         </div>
-        <div class="setting-divider"></div>
-        <div class="setting-row">
-          <span class="setting-label">{$_('settings_trace.labels.model')}</span>
-          <input class="input" style="width:220px;text-align:right"
-            placeholder="llama3.1:8b"
-            bind:value={aiModelVal} disabled={envLocks.ai} />
-        </div>
-        <div class="setting-divider"></div>
-        <div style="padding:10px 16px;display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,#f59e0b 8%, transparent);border-left:3px solid #f59e0b">
-          <span class="material-symbols-rounded" style="font-size:18px;color:#f59e0b;flex-shrink:0">info</span>
-          <div class="setting-desc" style="margin:0;line-height:1.5">
-            <strong>{$_('settings_trace.labels.reliability_title')}</strong> {$_('settings_trace.labels.reliability_body')}
-          </div>
-        </div>
-      {:else}
-        <div class="setting-row">
-          <span class="setting-label">{$_('settings_trace.labels.model')}</span>
-          <select class="select sel-sm" style="width:auto" bind:value={aiModelSelectVal} on:change={_syncModelFromSelect} disabled={envLocks.ai}>
-            {#each (AI_MODELS[aiProviderVal] || []) as m}
-              {@const _mLabel = $_(m.labelKey)}
-              <option value={m.value}>{_mLabel && _mLabel !== m.labelKey ? _mLabel : m.label}</option>
-            {/each}
-          </select>
-        </div>
-        {#if aiModelSelectVal === '__custom__'}
-          <div class="setting-divider"></div>
-          <div class="setting-row">
-            <span class="setting-label">{$_('settings_trace.labels.custom_model_id')}</span>
-            <input class="input" style="width:220px;text-align:right"
-              placeholder={aiProviderVal === 'gemini' ? 'gemini-3.8-flash' : aiProviderVal === 'claude' ? 'claude-sonnet-5-5' : 'gpt-5.6-terra'}
-              bind:value={aiCustomModelVal} on:input={_syncModelFromSelect} disabled={envLocks.ai} />
-          </div>
-          <div style="padding:8px 16px 12px;display:flex;gap:8px;align-items:flex-start">
-            <span class="material-symbols-rounded" style="font-size:16px;color:var(--muted);flex-shrink:0;margin-top:2px">info</span>
-            <div class="setting-desc" style="margin:0;line-height:1.5">
-              {$_('settings_trace.labels.custom_model_hint')}
-            </div>
-          </div>
-        {/if}
-      {/if}
+      </div>
 
       {#if !envLocks.ai}
         <div class="setting-divider"></div>
         <div class="form-group" style="padding:10px 16px">
           <label class="form-label" for="ai-api-key">
-            {$_('settings_trace.labels.api_key')}{aiProviderVal === 'oai-compat' ? $_('settings_trace.labels.api_key_optional_suffix') : ''}
+            {$_('settings_trace.labels.api_key')}{!_needsApiKey ? $_('settings_trace.labels.api_key_optional_suffix') : ''}
           </label>
           <div style="display:flex;gap:8px;align-items:center">
             {#if aiShowKey}
               <input id="ai-api-key" class="input" type="text"
-                placeholder={aiProviderVal === 'oai-compat' ? $_('settings_trace.labels.api_key_ph_local') : $_('settings_trace.labels.api_key_ph_cloud')}
+                placeholder={_needsApiKey ? $_('settings_trace.labels.api_key_ph_cloud') : $_('settings_trace.labels.api_key_ph_local')}
                 bind:value={aiApiKeyVal}
                 on:blur={saveAiKey}
                 autocomplete="off" style="flex:1" />
             {:else}
               <input id="ai-api-key" class="input" type="password"
-                placeholder={aiProviderVal === 'oai-compat' ? $_('settings_trace.labels.api_key_ph_local') : $_('settings_trace.labels.api_key_ph_cloud')}
+                placeholder={_needsApiKey ? $_('settings_trace.labels.api_key_ph_cloud') : $_('settings_trace.labels.api_key_ph_local')}
                 bind:value={aiApiKeyVal}
                 on:blur={saveAiKey}
                 autocomplete="off" style="flex:1" />
@@ -347,13 +249,9 @@
             </button>
           </div>
           <div class="setting-desc" style="margin-top:6px">
-            {#if aiProviderVal === 'claude'}
-              {$_('settings_trace.labels.key_hint_claude')} <a href="https://console.anthropic.com" target="_blank" rel="noopener" class="about-link">console.anthropic.com</a>
-            {:else if aiProviderVal === 'openai'}
+            {#if _needsApiKey}
               {$_('settings_trace.labels.key_hint_openai')} <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" class="about-link">platform.openai.com</a>
-            {:else if aiProviderVal === 'gemini'}
-              {$_('settings_trace.labels.key_hint_gemini')} <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="about-link">aistudio.google.com</a>
-            {:else if aiProviderVal === 'oai-compat'}
+            {:else}
               {$_('settings_trace.labels.key_hint_oai_compat')}
             {/if}
             {#if isNative && !getServerUrl()}

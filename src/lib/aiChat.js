@@ -1,7 +1,7 @@
 /**
- * AI Chat — multi-provider API layer with tool use (function calling)
- * Supports: Anthropic Claude, OpenAI, Google Gemini
- * All calls made client-side using the user's own API key.
+ * AI Chat — OpenAI-compatible API layer with tool use (function calling)
+ * One protocol: Chat Completions. Calls are made client-side with the user's
+ * own API key unless the server proxy is env-locked.
  *
  * Tool use flow:
  * 1. Send messages + tool definitions to AI
@@ -10,9 +10,10 @@
  */
 import { NUTRIMENTS } from './nutrition.js';
 import { getOpenAIChatParams } from './openai-chat-params.js';
+import { aiModelFor, aiRequiresApiKey, normalizeAiBaseUrl } from './ai-endpoint.js';
 
 // Errors shown in the Trace chat are built at call time in the current
-// locale. Raw provider/server error payloads are passed through untouched;
+// locale. Raw upstream/server error payloads are passed through untouched;
 // only client-authored copy is translated, with English fallbacks.
 async function _say(key, fallback, values) {
   try {
@@ -47,14 +48,10 @@ const NUTRITION_SCHEMA = (() => {
       'headline macros; the user wants the full nutrition profile.',
     properties,
     required: ['calories'],
-    // No `additionalProperties` — Gemini's function-calling schema is a
-    // subset of OpenAPI 3.0 and rejects that field with "Unknown name
-    // 'additionalProperties'" (issue #56 from @nomad64). JSON Schema
-    // default behavior allows extras anyway, so dropping the explicit
-    // clause doesn't lose functional capability for Claude / OpenAI /
-    // oai-compat providers. NUTRIMENTS already enumerates every
-    // supported key in `properties`, so the AI has the full key
-    // universe regardless.
+    // No `additionalProperties` — some OpenAI-compatible gateways use a
+    // strict JSON Schema subset and reject that field. JSON Schema default
+    // behavior allows extras anyway, and NUTRIMENTS already enumerates every
+    // supported key in `properties`.
   };
 })();
 
@@ -62,7 +59,7 @@ const NUTRITION_SCHEMA = (() => {
 // what nutriment IDs are valid without having to re-read the JSON schema.
 const NUTRIMENT_ID_LIST = NUTRIMENTS.map(n => n.id).join(', ');
 
-// ── Tool definitions (shared across all providers) ────────────────────────────
+// ── Tool definitions (shared by every call) ───────────────────────────────────
 export const TOOLS = [
   {
     name: 'get_wellness_data',
@@ -309,34 +306,27 @@ export const TOOLS = [
 
 // ── Main entry point ─────────────────────────────────────────────────────────
 
-export async function callAI({ provider, apiKey, model, messages, systemPrompt, tools, onToolCall, baseUrl }) {
-  // The 'oai-compat' provider points at any /v1/chat/completions endpoint
-  // (Ollama, LM Studio, LocalAI, vLLM, DeepSeek, Groq, Together AI, etc.)
-  // Local endpoints don't need an API key; cloud ones do. Other providers
-  // still require a key.
-  if (!apiKey && provider !== 'oai-compat') {
+export async function callAI({ apiKey, model, messages, systemPrompt, tools, onToolCall, baseUrl }) {
+  const endpoint = normalizeAiBaseUrl(baseUrl);
+  const selectedModel = aiModelFor(endpoint, model);
+  if (!selectedModel) {
+    throw new Error(await _say('ui_js.ai_chat.oai_model_required', 'OpenAI Compatible provider needs a model name. Set one in Settings → AI Assistant.'));
+  }
+  // A custom OpenAI-compatible endpoint (Ollama, LM Studio, vLLM, etc.) may
+  // not require a key. The public OpenAI endpoint always does.
+  if (!apiKey && aiRequiresApiKey(endpoint)) {
     throw new Error(await _say('ui_js.ai_chat.no_api_key', 'No API key configured. Add one in Settings → AI Assistant.'));
   }
-  switch (provider) {
-    case 'claude':     return _callClaudeWithTools(apiKey, model, messages, systemPrompt, tools, onToolCall);
-    case 'openai':     return _callOpenAIWithTools(apiKey, renamedModel(model), messages, systemPrompt, tools, onToolCall, 'https://api.openai.com');
-    case 'gemini':     return _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools, onToolCall);
-    case 'oai-compat': {
-      if (!baseUrl) throw new Error(await _say('ui_js.ai_chat.oai_base_url_required', 'OpenAI Compatible provider needs a Base URL. Set one in Settings → AI Assistant.'));
-      if (!model)   throw new Error(await _say('ui_js.ai_chat.oai_model_required', 'OpenAI Compatible provider needs a model name. Set one in Settings → AI Assistant.'));
-      return _callOpenAIWithTools(apiKey || 'no-key', model, messages, systemPrompt, tools, onToolCall, baseUrl.replace(/\/+$/, ''));
-    }
-    default: throw new Error(await _say('ui_js.ai_chat.unknown_provider', `Unknown AI provider: ${provider}`, { provider }));
-  }
+  return _callOpenAIWithTools(apiKey || 'no-key', selectedModel, messages, systemPrompt, tools, onToolCall, endpoint);
 }
 
 /**
  * Server-side proxy call — used when AI config is env-locked.
  *
  * The API key stays on the server; only messages + systemPrompt + tool
- * schemas are sent. Wire format is OpenAI-shape (the server adapts to
- * Claude / Gemini at the proxy boundary), so messages going in must use
- * `image_url` for images and `tool_calls` / `role:'tool'` for tool use.
+ * schemas are sent. Wire format is OpenAI-shape on both sides of the proxy:
+ * messages use `image_url` for images and `tool_calls` / `role:'tool'` for
+ * tool use.
  *
  * Tool execution stays client-side — tools touch local DB + UI state the
  * server doesn't have. This function runs the multi-round loop: send
@@ -390,9 +380,6 @@ export async function callAIProxy({ messages, systemPrompt, tools, onToolCall })
       currentMessages.push({
         role: 'tool',
         tool_call_id: tc.id,
-        // Gemini's adapter needs the original tool name to construct a
-        // functionResponse part; OpenAI + Claude ignore the name field.
-        name: tc.name,
         content: JSON.stringify(result),
       });
     }
@@ -401,129 +388,7 @@ export async function callAIProxy({ messages, systemPrompt, tools, onToolCall })
   throw new Error(await _say('ui_js.ai_chat.too_many_rounds', 'Too many tool call rounds'));
 }
 
-// ── Default models per provider ───────────────────────────────────────────────
-export const AI_PROVIDERS = [
-  { value: 'claude',     label: 'Anthropic Claude',  labelKey: 'ui_js.ai_chat.providers.claude' },
-  { value: 'openai',     label: 'OpenAI',            labelKey: 'ui_js.ai_chat.providers.openai' },
-  { value: 'gemini',     label: 'Google Gemini',     labelKey: 'ui_js.ai_chat.providers.gemini' },
-  { value: 'oai-compat', label: 'OpenAI Compatible', labelKey: 'ui_js.ai_chat.providers.oai_compat' },
-];
-
-// Checked against the vendors' model and deprecation pages on 2026-10-09
-// (platform.claude.com, developers.openai.com, ai.google.dev). Labels compare
-// list prices within each provider. A saved model that is no longer listed
-// (Gemini 2.5 is open to existing users only) keeps working: the picker
-// shows it as a custom model.
-export const AI_MODELS = {
-  claude: [
-    { value: 'claude-haiku-5-5',  label: 'Claude Haiku 5.5 (fast, cheapest)',  labelKey: 'ui_js.ai_chat.models.claude_haiku_5_5'  },
-    { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (balanced)',       labelKey: 'ui_js.ai_chat.models.claude_sonnet_5_5' },
-    { value: 'claude-opus-5-5',   label: 'Claude Opus 5.5 (smarter)',          labelKey: 'ui_js.ai_chat.models.claude_opus_5_5'   },
-    { value: 'claude-fable-5-1',  label: 'Claude Fable 5.1 (most capable)',    labelKey: 'ui_js.ai_chat.models.claude_fable_5_1'  },
-    { value: 'claude-sonnet-5',   label: 'Claude Sonnet 5 (previous)',         labelKey: 'ui_js.ai_chat.models.claude_sonnet_5'   },
-    { value: 'claude-opus-5',     label: 'Claude Opus 5 (previous)',           labelKey: 'ui_js.ai_chat.models.claude_opus_5'     },
-    { value: 'claude-fable-5',    label: 'Claude Fable 5 (previous)',          labelKey: 'ui_js.ai_chat.models.claude_fable_5'    },
-    { value: 'claude-opus-4-8',   label: 'Claude Opus 4.8 (previous)',         labelKey: 'ui_js.ai_chat.models.claude_opus_4_8'   },
-    { value: '__custom__',        label: 'Custom…',                             labelKey: 'ui_js.ai_chat.models.custom'            },
-  ],
-  // GPT-6.1 Sol and GPT-6 Astra are left out: Trace calls tools through
-  // Chat Completions, which those two don't support (only the Responses
-  // API does, per their model pages).
-  openai: [
-    { value: 'gpt-6-luna',    label: 'GPT-6 Luna (fast, cheapest)',   labelKey: 'ui_js.ai_chat.models.gpt_6_luna'    },
-    { value: 'gpt-5.6-terra', label: 'GPT-5.6 Terra (balanced)',      labelKey: 'ui_js.ai_chat.models.gpt_5_6_terra' },
-    { value: 'gpt-5.6-sol',   label: 'GPT-5.6 Sol (most capable)',    labelKey: 'ui_js.ai_chat.models.gpt_5_6_sol'   },
-    { value: 'gpt-5.6-luna',  label: 'GPT-5.6 Luna (previous)',       labelKey: 'ui_js.ai_chat.models.gpt_5_6_luna'  },
-    { value: 'gpt-4o-mini',   label: 'GPT-4o mini (previous)',        labelKey: 'ui_js.ai_chat.models.gpt_4o_mini'   },
-    { value: 'gpt-4o',        label: 'GPT-4o (previous)',             labelKey: 'ui_js.ai_chat.models.gpt_4o'        },
-    { value: '__custom__',    label: 'Custom…',                          labelKey: 'ui_js.ai_chat.models.custom'        },
-  ],
-  gemini: [
-    { value: 'gemini-3.1-flash-lite',  label: 'Gemini 3.1 Flash Lite (cheapest)',      labelKey: 'ui_js.ai_chat.models.gemini_3_1_flash_lite'  },
-    { value: 'gemini-3.5-flash-lite',  label: 'Gemini 3.5 Flash Lite (cheap)',         labelKey: 'ui_js.ai_chat.models.gemini_3_5_flash_lite'  },
-    { value: 'gemini-3.8-flash',       label: 'Gemini 3.8 Flash (fast)',               labelKey: 'ui_js.ai_chat.models.gemini_3_8_flash'       },
-    { value: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview (most capable)', labelKey: 'ui_js.ai_chat.models.gemini_3_1_pro_preview' },
-    { value: 'gemini-3.6-flash',       label: 'Gemini 3.6 Flash (previous)',           labelKey: 'ui_js.ai_chat.models.gemini_3_6_flash'       },
-    { value: '__custom__',             label: 'Custom…',                                labelKey: 'ui_js.ai_chat.models.custom'                 },
-  ],
-};
-
-// Used when no model is chosen. Someone who picked a model keeps it.
-export const AI_DEFAULT_MODELS = {
-  claude: 'claude-haiku-5-5',
-  openai: 'gpt-5.6-luna',
-  gemini: 'gemini-3.8-flash',
-};
-
-// Model IDs that changed name: a saved old name is sent as the new one.
-// gemini-3.1-pro never existed (only the preview does), and Google points
-// the shut-down gemini-3-pro-preview at it. gpt-5.6 is the alias of
-// gpt-5.6-sol, which the picker now names.
-export const AI_MODEL_RENAMES = {
-  'gemini-3.1-pro': 'gemini-3.1-pro-preview',
-  'gemini-3-pro-preview': 'gemini-3.1-pro-preview',
-  'gpt-5.6': 'gpt-5.6-sol',
-};
-export const renamedModel = (model) => AI_MODEL_RENAMES[model] || model;
-
-// ── Anthropic Claude (with tool use) ─────────────────────────────────────────
-
-async function _callClaudeWithTools(apiKey, model, messages, systemPrompt, tools, onToolCall) {
-  const claudeTools = (tools || []).map(t => ({
-    name: t.name,
-    description: t.description,
-    input_schema: t.parameters,
-  }));
-
-  let currentMessages = [...messages];
-  const MAX_ROUNDS = 5;
-
-  for (let round = 0; round < MAX_ROUNDS; round++) {
-    const body = {
-      model: model || AI_DEFAULT_MODELS.claude,
-      max_tokens: 4096,
-      system: systemPrompt,
-      messages: currentMessages,
-    };
-    if (claudeTools.length) body.tools = claudeTools;
-
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || await _say('ui_js.ai_chat.claude_error', `Claude API error ${res.status}`, { status: res.status }));
-
-    // Check if response contains tool use
-    const toolUses = (data.content || []).filter(b => b.type === 'tool_use');
-    const textBlocks = (data.content || []).filter(b => b.type === 'text');
-
-    if (toolUses.length === 0 || data.stop_reason !== 'tool_use') {
-      // No tool calls — return text
-      return textBlocks.map(b => b.text).join('\n') || '';
-    }
-
-    // Execute tool calls
-    currentMessages.push({ role: 'assistant', content: data.content });
-    const toolResults = [];
-    for (const tu of toolUses) {
-      if (onToolCall) onToolCall(tu.name);
-      const result = await _executeTool(tu.name, tu.input);
-      toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(result) });
-    }
-    currentMessages.push({ role: 'user', content: toolResults });
-  }
-
-  throw new Error(await _say('ui_js.ai_chat.too_many_rounds', 'Too many tool call rounds'));
-}
-
-// ── OpenAI (with function calling) ──────────────────────────────────────────
+// ── OpenAI-compatible (with function calling) ───────────────────────────────
 
 async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools, onToolCall, baseUrl = 'https://api.openai.com') {
   const openaiTools = (tools || []).map(t => ({
@@ -538,7 +403,7 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
   const MAX_ROUNDS = 5;
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const selectedModel = model || AI_DEFAULT_MODELS.openai;
+    const selectedModel = model || aiModelFor(baseUrl, '');
     const body = {
       model: selectedModel,
       messages: currentMessages,
@@ -579,89 +444,6 @@ async function _callOpenAIWithTools(apiKey, model, messages, systemPrompt, tools
       const result = await _executeTool(tc.function.name, args);
       currentMessages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result) });
     }
-  }
-
-  throw new Error(await _say('ui_js.ai_chat.too_many_rounds', 'Too many tool call rounds'));
-}
-
-// ── Google Gemini (with function calling) ────────────────────────────────────
-
-// Models Google has shut down or scheduled for shutdown. Saved selections
-// pointing at any of these are quietly remapped to the current default so
-// users who never opened Settings don't suddenly start hitting 404 / quota=0
-// errors. The dropdown auto-migration in SettingsTrace handles the visible
-// case; this is the fallback for the no-visit path.
-// Shut down per ai.google.dev/gemini-api/docs/deprecations (2026-10-09).
-export const GEMINI_RETIRED = new Set([
-  'gemini-1.5-flash', 'gemini-1.5-pro',
-  'gemini-2.0-flash', 'gemini-2.0-flash-001', 'gemini-2.0-flash-lite', 'gemini-2.0-flash-lite-001',
-  'gemini-2.0-flash-lite-preview', 'gemini-2.0-flash-lite-preview-02-05',
-  'gemini-2.5-pro-preview-03-25', 'gemini-2.5-pro-preview-05-06', 'gemini-2.5-pro-preview-06-05',
-  'gemini-2.5-flash-preview-05-20', 'gemini-2.5-flash-preview-09-25', 'gemini-2.5-flash-lite-preview-09-2025',
-  'gemini-3.1-flash-lite-preview',
-]);
-/** The Gemini model to call for a saved one: renamed ones by their new name, shut-down ones by the default. */
-export function geminiModelFor(model) {
-  const m = renamedModel(model || AI_DEFAULT_MODELS.gemini);
-  return GEMINI_RETIRED.has(m) ? AI_DEFAULT_MODELS.gemini : m;
-}
-
-async function _callGeminiWithTools(apiKey, model, messages, systemPrompt, tools, onToolCall) {
-  const m = geminiModelFor(model);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${apiKey}`;
-
-  const geminiTools = (tools || []).length ? [{
-    functionDeclarations: tools.map(t => ({
-      name: t.name,
-      description: t.description,
-      parameters: t.parameters,
-    })),
-  }] : undefined;
-
-  let contents = messages.map(msg => {
-    const parts = [];
-    if (msg._image) {
-      parts.push({ inlineData: { mimeType: msg._image.mimeType, data: msg._image.base64 } });
-    }
-    parts.push({ text: typeof msg.content === 'string' ? msg.content : (msg.content || '') });
-    return { role: msg.role === 'assistant' ? 'model' : 'user', parts };
-  });
-
-  const MAX_ROUNDS = 5;
-
-  for (let round = 0; round < MAX_ROUNDS; round++) {
-    const body = {
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents,
-    };
-    if (geminiTools) body.tools = geminiTools;
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || await _say('ui_js.ai_chat.gemini_error', `Gemini API error ${res.status}`, { status: res.status }));
-
-    const candidate = data.candidates?.[0];
-    const parts = candidate?.content?.parts || [];
-    const functionCalls = parts.filter(p => p.functionCall);
-    const textParts = parts.filter(p => p.text);
-
-    if (functionCalls.length === 0) {
-      return textParts.map(p => p.text).join('\n') || '';
-    }
-
-    // Execute function calls
-    contents.push({ role: 'model', parts });
-    const responseParts = [];
-    for (const fc of functionCalls) {
-      if (onToolCall) onToolCall(fc.functionCall.name);
-      const result = await _executeTool(fc.functionCall.name, fc.functionCall.args || {});
-      responseParts.push({ functionResponse: { name: fc.functionCall.name, response: result } });
-    }
-    contents.push({ role: 'user', parts: responseParts });
   }
 
   throw new Error(await _say('ui_js.ai_chat.too_many_rounds', 'Too many tool call rounds'));

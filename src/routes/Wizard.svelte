@@ -15,6 +15,7 @@
   import { showError } from '../stores/toast.js';
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
   import { isNative, getServerUrl, apiUrl } from '../lib/platform.js';
+  import { AI_DEFAULT_BASE_URL, AI_DEFAULT_MODEL, aiRequiresApiKey } from '../lib/ai-endpoint.js';
   import Toggle from '../components/settings/Toggle.svelte';
   import DateInput from '../components/ui/DateInput.svelte';
 
@@ -165,7 +166,8 @@
   let intUSDARKey    = '';
   let intMealieUrl   = '';
   let intMealieToken = '';
-  let intAIProvider  = 'claude';
+  let intAIBaseUrl   = AI_DEFAULT_BASE_URL;
+  let intAIModel     = AI_DEFAULT_MODEL;
   let intAIKey       = '';
 
   // Which cards are collapsed/skipped
@@ -180,6 +182,10 @@
   let notifWellness  = false;
   let intAILocked  = false;
   let intStatusLoaded = false;
+  $: _intAIReady = !intAILocked
+    && !!intAIBaseUrl.trim()
+    && !!intAIModel.trim()
+    && (!aiRequiresApiKey(intAIBaseUrl) || !!intAIKey.trim());
 
   $: if (currentStepName === 'integrations' && !intStatusLoaded) {
     intStatusLoaded = true;
@@ -364,7 +370,7 @@
     if (Object.keys(batch).length) await bulkSet(batch);
 
     // AI is admin-side: writes to app_config, not user_settings
-    if (!intSkipped.ai && !intAILocked && intAIKey.trim()) {
+    if (!intSkipped.ai && _intAIReady) {
       const _putConfig = (key, value) => {
         const headers = { 'Content-Type': 'application/json' };
         const csrf = localStorage.getItem('nt:csrf');
@@ -375,8 +381,9 @@
         }).catch(() => {});
       };
       await Promise.all([
+        _putConfig('ai_base_url', intAIBaseUrl.trim()),
+        _putConfig('ai_model',    intAIModel.trim()),
         _putConfig('ai_api_key',  intAIKey.trim()),
-        _putConfig('ai_provider', intAIProvider),
         _putConfig('ai_enabled',  'true'),
       ]);
     }
@@ -823,11 +830,8 @@
               </div>
               {#if !intSkipped.ai}
                 <div class="int-fields">
-                  <select class="input" bind:value={intAIProvider}>
-                    <option value="claude">Anthropic (Claude)</option>
-                    <option value="openai">OpenAI (ChatGPT)</option>
-                    <option value="gemini">Google (Gemini)</option>
-                  </select>
+                  <input class="input" type="url" placeholder={$_('settings_trace.labels.base_url_ph')} bind:value={intAIBaseUrl} autocomplete="off" />
+                  <input class="input" placeholder={AI_DEFAULT_MODEL} bind:value={intAIModel} autocomplete="off" />
                   <input class="input" type="password" placeholder={$_('wizard_deep.api_key_ph')} bind:value={intAIKey} autocomplete="off" />
                 </div>
               {/if}
@@ -845,7 +849,7 @@
           { k: 'off',    label: 'Open Food Facts', configured: !intSkipped.off,                                                              skipped: intSkipped.off    },
           { k: 'usda',   label: 'USDA',            configured: !intSkipped.usda   && !!intUSDARKey.trim(),                                   skipped: intSkipped.usda   },
           { k: 'mealie', label: 'Mealie',          configured: !intSkipped.mealie && !!(intMealieUrl.trim() && intMealieToken.trim()),       skipped: intSkipped.mealie },
-          { k: 'ai',     label: $_('wizard.integrations_cards.ai'), configured: !intSkipped.ai && (intAILocked || !!intAIKey.trim()), skipped: intSkipped.ai },
+          { k: 'ai',     label: $_('wizard.integrations_cards.ai'), configured: !intSkipped.ai && (intAILocked || _intAIReady), skipped: intSkipped.ai },
         ]}
         {@const _configured = _intCfg.filter(x => x.configured).map(x => x.label)}
         {@const _skipped    = _intCfg.filter(x => x.skipped).map(x => x.label)}
