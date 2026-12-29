@@ -4254,10 +4254,12 @@
     "food_card": {
       "meal": "Приём пищи",
       "per_serving": "На {portion} {unit}",
-      "save_to_foods": "Сохранить в продукты",
-      "save_and_add": "Сохранить и добавить в дневник",
-      "saved_and_logged": "Сохранено в продукты: {name}. Добавлено в «{meal}»",
-      "saved_catalog": "Сохранено в каталог продуктов: {name}"
+      "save_to_foods": "Сохранить в «Еду»",
+      "save_and_add": "В «Еду» и в дневник",
+      "add_diary_only": "Только в дневник",
+      "saved_and_logged": "Сохранено в «Еду»: {name}. Добавлено в «{meal}»",
+      "logged_diary_only": "Добавлено в «{meal}»: {name} (в «Еду» не сохранялось)",
+      "saved_catalog": "Сохранено в «Еду»: {name}"
     },
     "quick_calories": {
       "logged": "Добавлено в «{meal}»: {kcal} ккал",
@@ -4266,6 +4268,8 @@
     "usda_confirm": {
       "title": "Заменить на продукты USDA",
       "question": "Заменить эти продукты в приёме «{meal}» ({date}) на продукты USDA?",
+      "catalog_note_save": "Новые продукты USDA также будут сохранены в «Еду».",
+      "catalog_note_diary": "Новые продукты USDA будут добавлены только в дневник.",
       "line": "- {old} → {new} [{type}, {kcal} ккал/100{unit}], количество: {amount} {amountUnit}",
       "left_unchanged": "Без изменений:\n{items}",
       "left_item": "- {name}: {reason}",

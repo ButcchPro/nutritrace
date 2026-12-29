@@ -4255,17 +4255,21 @@
       "meal": "Meal",
       "per_serving": "Per {portion} {unit}",
       "save_to_foods": "Save to Foods",
-      "save_and_add": "Save & Add to Diary",
+      "save_and_add": "Save to Foods & Diary",
+      "add_diary_only": "Diary Only",
       "saved_and_logged": "Saved {name} to your foods + logged to {meal}",
+      "logged_diary_only": "Added {name} to {meal} (not saved to Foods)",
       "saved_catalog": "Saved {name} to your food catalog"
     },
     "quick_calories": {
       "logged": "Logged {kcal} kcal to {meal}",
       "cannot_log_zero": "Cannot log: estimated calories is 0."
     },
-    "usda_confirm": {
+  "usda_confirm": {
       "title": "Replace with USDA foods",
       "question": "Replace these {meal} items ({date}) with USDA foods?",
+      "catalog_note_save": "New USDA foods will also be saved to Foods.",
+      "catalog_note_diary": "New USDA foods will be added to the diary only.",
       "line": "- {old} → {new} [{type}, {kcal} kcal/100{unit}], amount {amount} {amountUnit}",
       "left_unchanged": "Left unchanged:\n{items}",
       "left_item": "- {name}: {reason}",

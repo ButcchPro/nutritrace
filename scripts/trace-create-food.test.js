@@ -51,7 +51,7 @@ test('log_food tells the model to stay out of save-only asks', () => {
 
 test('propose_food says it is the food-creating tool, photo or not', () => {
   const d = desc('propose_food');
-  assert.match(d, /ONLY tool that can create a food, and it works with or without a photo/);
+  assert.match(d, /ONLY tool that can create a food without logging it, and it works with or without a photo/);
   assert.match(d, /Save to Foods/);
 });
 
