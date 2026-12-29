@@ -9,10 +9,21 @@ dist-ssr/
 .vite/
 vite.config.js.timestamp-*
 
-# Environment files
-.env
-.env.local
-.env.*.local
+# Environment files (all env variants, except the tracked template)
+.env*
+!.env.example
+
+# Private keys and credential files
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_ed25519
+.npmrc
+.netrc
+google-services.json
 
 # Logs
 *.log
@@ -27,6 +38,17 @@ Thumbs.db
 
 # Bind mount data (DB + uploads live on the host, not in git)
 data/
+
+# Local databases (may contain user data and API keys)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Editor
 .vscode/
