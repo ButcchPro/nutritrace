@@ -2920,6 +2920,13 @@
       "duplicate_prefix": "You already have a food with this barcode:",
       "open_existing": "Open existing →"
     },
+    "meta": {
+      "lookup": "Find in UPCitemdb",
+      "loading": "Searching…",
+      "source_note": "Name and brand came from UPCitemdb; nutrition is not included. Check them before saving.",
+      "gs1": "Verify product in Verified by GS1",
+      "offline": "Barcode lookup needs a connection."
+    },
     "off": {
       "uploading": "Uploading…",
       "submitted": "Submitted!",
@@ -2947,8 +2954,17 @@
       "camera_unavailable": "Camera not available",
       "saved_to_catalog": "Saved to your catalog",
       "save_to_catalog_failed": "Could not save to catalog: {error}",
+      "scan_no_local_sources": "Scan: no local match, and all external food sources are disabled.",
       "scan_no_local_off_disabled": "Scan: no local match, and OFF is disabled in Settings.",
       "scan_barcode_not_found": "Scan: barcode not found.",
+      "barcode_not_found": "Barcode not found in enabled food sources.",
+      "scan_filled": "Found in {source}; filled {count} fields. Check them before saving.",
+      "scan_no_values": "{source} found this product but has no nutrition values to fill.",
+      "meta_empty": "UPCitemdb found no product for this barcode.",
+      "meta_filled": "Name and brand filled from UPCitemdb. Add nutrition from the label.",
+      "meta_already_filled": "Name and brand are already filled; nothing was changed.",
+      "meta_limit": "The free UPCitemdb lookup limit is unavailable right now. Try again later.",
+      "meta_failed": "Could not look up product metadata: {error}",
       "scan_failed": "Scan failed: {error}",
       "copy_no_food": "Copy returned no food",
       "create_no_food": "Create returned no food"
@@ -3034,6 +3050,7 @@
       "deleted_items": "{count, plural, one {Deleted # item} other {Deleted # items}}",
       "delete_partial": "Deleted {ok} of {total}; {failed} failed",
       "not_in_off": "Not in Open Food Facts — enter the food and contribute it back if you want",
+      "barcode_not_found": "Barcode not found in enabled nutrition sources — find its name in the product card or enter it manually",
       "lookup_failed": "Lookup failed — opening editor so you can enter manually",
       "added_meal": "Added {meal}"
     },

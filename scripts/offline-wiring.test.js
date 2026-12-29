@@ -91,7 +91,7 @@ test('offline says why the other sources are empty, rather than showing zero', (
 
 test('a barcode scanned offline does not read as an unknown product', () => {
   const scan = foods.slice(foods.indexOf('_normBarcode(code)'));
-  assert.ok(scan.indexOf("foods.offline.barcode") < scan.indexOf("ui_foods.toast.not_in_off"), 'the offline case is handled before the not-found message');
+  assert.ok(scan.indexOf("foods.offline.barcode") < scan.indexOf("ui_foods.toast.barcode_not_found"), 'the offline case is handled before the not-found message');
 });
 
 test('a setting changed offline is queued rather than lost', () => {

@@ -6,7 +6,8 @@
 
   import { portal } from '../lib/portal.js';
   import { pop, push } from 'svelte-spa-router';
-  import { NtApi } from '../lib/api.js';
+  import { API, NtApi, USDA } from '../lib/api.js';
+  import { lookupBarcodeFood } from '../lib/barcode-lookup.js';
   import { NUTRIMENTS } from '../lib/nutrition.js';
   import { showSuccess, showError, showInfo } from '../stores/toast.js';
   import { offlineState } from '../lib/offline-api.js';
@@ -18,7 +19,7 @@
   import { takePhoto } from '../lib/camera.js';
   import { isNative } from '../lib/platform.js';
   import BarcodeScanner from '../components/foods/BarcodeScanner.svelte';
-  import { foodsShowCategories, foodsShowLabels, foodsShowNotes, foodCategories, visibleNutriments, nutrimentsOrder, customNutriments, cropPhotos, offUsername, offPassword, offUploadCountry, aiEffectivelyEnabled, envLocks, aiApiKey, aiModel, aiBaseUrl, energyUnit, showUnitMetadata, warnUnitMismatch, catName as _catName, catDisplay as _catDisplay, disableAnimations } from '../stores/settings.js';
+  import { foodsShowCategories, foodsShowLabels, foodsShowNotes, foodCategories, visibleNutriments, nutrimentsOrder, customNutriments, cropPhotos, offUsername, offPassword, offUploadCountry, aiEffectivelyEnabled, envLocks, aiApiKey, aiModel, aiBaseUrl, energyUnit, showUnitMetadata, warnUnitMismatch, offEnabled, usdaEnabled, usdaApiKey, catName as _catName, catDisplay as _catDisplay, disableAnimations } from '../stores/settings.js';
   import { callAI, callAIProxy } from '../lib/aiChat.js';
   import { fitImageDataUrl } from '../lib/image-fit.js';
   import { draftKey as _mkDraftKey, loadDraft, loadDraftImg, clearDraft, makeDebouncedPersist, sweepDrafts } from '../lib/editor-draft.js';
@@ -154,6 +155,8 @@
   let _snapshot = null;
   let downloading = false;
   let downloadSuccess = false;
+  let metadataLoading = false;
+  let _metaNotice = ''; // barcode for which UPCitemdb identity data was shown
   let editorScannerOpen = false;
   // Cached list of the user's foods, used for client-side duplicate-barcode
   // detection. Populated once on mount; refreshed only when the editor saves
@@ -208,9 +211,9 @@
   }
 
   // Inline scan handler — populate the barcode field, then auto-prefill the
-  // form from OFF if the user hasn't typed anything substantive yet. Skips
-  // the auto-prefill when the user has already filled name + nutrition so
-  // we don't clobber curated data.
+  // form from the enabled free barcode sources if the user hasn't typed
+  // anything substantive yet. Skips the auto-prefill when the user has
+  // already filled name + nutrition so we don't clobber curated data.
   async function onEditorScan({ detail }) {
     const code = detail?.code;
     if (!code) return;
@@ -220,8 +223,7 @@
       (food.nutrition == null || Object.keys(food.nutrition || {}).length === 0) &&
       !NUTRIMENTS.some(n => food[n.id] != null && food[n.id] !== '');
     if (looksEmpty) {
-      // Re-use the existing smart-fill that only writes empty fields.
-      await downloadFromOFF();
+      await lookupScannedFood();
     } else {
       showSuccess($_('food_editor.toast.barcode_set'));
     }
@@ -444,6 +446,86 @@
     } finally { downloading = false; }
   }
 
+  // Inline barcode scan: use the same free OFF → USDA order as the Foods
+  // library scanner. Only fields that the source actually has are touched.
+  async function lookupScannedFood() {
+    if (!food.barcode) return;
+    if ($offlineState.online === false) { showInfo($_('food_editor.toast.off_offline')); return; }
+    downloading = true;
+    downloadSuccess = false;
+    _metaNotice = '';
+    try {
+      const { food: found, source } = await lookupBarcodeFood(food.barcode, {
+        api: API,
+        usda: USDA,
+        offEnabled: $offEnabled,
+        usdaEnabled: $usdaEnabled,
+        usdaApiKey: $usdaApiKey,
+      });
+      if (!found) { showError($_('ui_food_editor.toast.barcode_not_found')); return; }
+
+      const { applyOffRefresh } = await import('../lib/off-refresh.js');
+      const withPresent = found._offPresent?.length
+        ? found
+        : { ...found, _offPresent: Object.keys(found.nutrition || {}).filter(k => k !== '_derived') };
+      const { food: next, changed, reason } = applyOffRefresh(food, withPresent, NUTRIMENTS.map(n => n.id));
+      food = { ...next, _barcodeSource: source };
+      if (source === 'off') {
+        _showOffNotice(food.barcode, API.offNutritionInfo(food.barcode));
+      } else {
+        _offNotice = null;
+      }
+
+      const sourceName = source === 'usda' ? 'USDA FoodData Central' : 'Open Food Facts';
+      if (reason === 'updated') {
+        downloadSuccess = true;
+        setTimeout(() => downloadSuccess = false, 2500);
+        showSuccess($_('ui_food_editor.toast.scan_filled', {
+          values: { source: sourceName, count: changed },
+        }));
+      } else if (reason === 'up_to_date') {
+        showSuccess($_('food_editor.toast.off_up_to_date'));
+      } else if (reason === 'units_differ') {
+        showInfo($_('food_editor.toast.off_units_differ', { values: { unit: food.unit } }));
+      } else if (source === 'usda') {
+        showInfo($_('ui_food_editor.toast.scan_no_values', { values: { source: sourceName } }));
+      }
+    } catch(e) {
+      showError($_('food_editor.toast.refresh_failed', { values: { error: e.message } }));
+    } finally {
+      downloading = false;
+    }
+  }
+
+  async function lookupProductMeta() {
+    if (!food.barcode) return;
+    if ($offlineState.online === false) { showInfo($_('ui_food_editor.meta.offline')); return; }
+    metadataLoading = true;
+    _metaNotice = '';
+    try {
+      const meta = await API.lookupBarcodeMetadata(food.barcode);
+      if (!meta?.found) { showInfo($_('ui_food_editor.toast.meta_empty')); return; }
+      let filled = 0;
+      if (!String(food.name || '').trim() && meta.title) { food.name = meta.title; filled++; }
+      if (!String(food.brand || '').trim() && meta.brand) { food.brand = meta.brand; filled++; }
+      if (filled) {
+        food = food;
+        _metaNotice = food.barcode;
+        showSuccess($_('ui_food_editor.toast.meta_filled'));
+      } else {
+        showInfo($_('ui_food_editor.toast.meta_already_filled'));
+      }
+    } catch(e) {
+      const raw = e?.message || '';
+      if (/rate|limit|too many/i.test(raw)) showInfo($_('ui_food_editor.toast.meta_limit'));
+      else showError($_('ui_food_editor.toast.meta_failed', {
+        values: { error: raw || $_('food_editor.toast.unknown_error') },
+      }));
+    } finally {
+      metadataLoading = false;
+    }
+  }
+
   // ── Scan Label (AI vision) ──────────────────────────────────────────────────
   // Camera flow: user taps the icon in the Nutrition card header, takes a photo
   // of the food's nutrition label, the configured AI endpoint extracts values,
@@ -584,7 +666,8 @@
       // Flatten nested nutrition into top-level fields for editing
       const flatNutrition = (prefill.nutrition && typeof prefill.nutrition === 'object') ? { ...prefill.nutrition } : {};
       food = { ...food, ...prefill, ...flatNutrition };
-      if (!(params && params.id) && typeof prefill.id !== 'number' && prefill.barcode) {
+      const fromOff = !prefill._barcodeSource || prefill._barcodeSource === 'off';
+      if (fromOff && !(params && params.id) && typeof prefill.id !== 'number' && prefill.barcode) {
         const { API } = await import('../lib/api.js');
         let info = API.offNutritionInfo(prefill.barcode);
         if (needsFullLookup(info)) {
@@ -1084,7 +1167,7 @@
           </div>
         {/if}
         {#if hasBarcode}
-          <div class="form-row" style="gap:8px;margin-top:8px">
+          <div class="form-row barcode-actions" style="gap:8px;margin-top:8px">
             <button class="btn btn-secondary" style="flex:1"
               on:click={shareOrViewOnOFF} disabled={contributing}>
               <span class="material-symbols-rounded" style="font-size:15px;vertical-align:middle;margin-right:4px">
@@ -1136,6 +1219,29 @@
               </a>
             </div>
           {/if}
+          <div class="form-row barcode-actions" style="gap:8px;margin-top:8px">
+            <button type="button" class="btn btn-secondary" style="flex:1"
+              on:click={lookupProductMeta} disabled={metadataLoading}>
+              <span class="material-symbols-rounded" style="font-size:15px;vertical-align:middle;margin-right:4px">search</span>
+              {metadataLoading ? $_('ui_food_editor.meta.loading') : $_('ui_food_editor.meta.lookup')}
+            </button>
+          </div>
+          {#if _metaNotice === food.barcode}
+            <div class="off-prepared-notice" role="status">
+              <span class="material-symbols-rounded" aria-hidden="true">info</span>
+              <div class="off-prepared-body">
+                <p>
+                  {$_('ui_food_editor.meta.source_note')}
+                  <a class="off-verify-link" href="https://www.upcitemdb.com/" target="_blank" rel="noopener">UPCitemdb</a>
+                </p>
+              </div>
+            </div>
+          {/if}
+          <div style="margin-top:8px">
+            <a class="off-verify-link" href="https://www.gs1.org/services/verified-by-gs1" target="_blank" rel="noopener">
+              {$_('ui_food_editor.meta.gs1')} <span class="material-symbols-rounded" style="font-size:12px;vertical-align:middle">open_in_new</span>
+            </a>
+          </div>
         {/if}
       </div>
     </div>
@@ -1259,6 +1365,17 @@
     flex: 1;
     width: 100%;
     padding-right: 38px; /* leave room for the scan icon */
+  }
+  .barcode-actions { flex-wrap: wrap; }
+  .barcode-actions .btn {
+    flex: 1 1 140px;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+    height: auto;
+    min-height: 44px;
   }
 
   .barcode-dup-warn {

@@ -22,6 +22,7 @@
   import { DB, localDateStr } from '../lib/db.js';
   import { loadEntry } from '../stores/diary.js';
   import { API, USDA, NtApi } from '../lib/api.js';
+  import { lookupBarcodeFood } from '../lib/barcode-lookup.js';
   import { Nutrition } from '../lib/nutrition.js';
   import { Mealie } from '../lib/mealieApi.js';
   import { CookTrace } from '../lib/cooktraceApi.js';
@@ -1637,8 +1638,16 @@
       _scanLookupCode   = code;
       _scanLookupActive = true;
       _armScanIndicator();
-      const { API } = await import('../lib/api.js');
-      const result = await API.lookupBarcode(code);
+      // Free lookup order: Open Food Facts first, then USDA Branded when
+      // enabled. A later miss opens the editor, where the user can request
+      // identity-only metadata or enter the label values by hand.
+      const { food: result, source } = await lookupBarcodeFood(code, {
+        api: API,
+        usda: USDA,
+        offEnabled: $offEnabled,
+        usdaEnabled: $usdaEnabled,
+        usdaApiKey: $usdaApiKey,
+      });
       if (result) {
         // OFF returned data for this barcode — show the nutrition-facts
         // detail sheet first (with Edit + Add to Diary options) instead
@@ -1660,18 +1669,17 @@
         // on the next decoded frame.
         scannerOpen = false;
         if (pickMode) {
-          // Mark as already-hydrated so pickFood skips its own v3 fetch —
-          // lookupBarcode already hit /api/v3/product/<code> and returned
-          // full serving-size / _serving nutriments. Would otherwise double
-          // the request per scan and re-run _mapOFFProduct.
-          await pickFood({ ...result, _offHydrated: true }, 'off');
+          // Mark OFF scans as already-hydrated so pickFood skips its own
+          // v3 fetch — lookupBarcode already returned the full product.
+          // USDA hits have no OFF hydration step and keep their own source.
+          await pickFood(source === 'off' ? { ...result, _offHydrated: true } : result, source);
         } else {
           detailSheetFood = result;
           detailSheetOpen = true;
         }
       } else {
         const { showInfo: si } = await import('../stores/toast.js');
-        si($_('ui_foods.toast.not_in_off'));
+        si($_('ui_foods.toast.barcode_not_found'));
         openEditor({ barcode: code }, 'foodList');
       }
     } catch(e) {

@@ -5,6 +5,7 @@ import { settingPrefix } from './setting-key.js';
 import { rankOFFResults } from './off-rank.js';
 import { offProductName } from './off-name.js';
 import { asSoldNutriments } from './off-nutrition-sets.js';
+import { normalizeBarcode, sameBarcode } from './barcode.js';
 
 // Client-authored API errors shown in toasts are translated at call time.
 // Raw server/provider payloads (e.error, status_verbose) are passed through
@@ -286,6 +287,15 @@ const API = {
       console.error('Barcode lookup failed:', e);
       return null;
     }
+  },
+
+  // Free identity-only fallback (UPCitemdb Explorer), used on an explicit
+  // button press in the editor. The server endpoint keeps the provider URL
+  // fixed and authenticated; it never returns nutrition data.
+  async lookupBarcodeMetadata(code) {
+    const normalized = normalizeBarcode(code);
+    if (!/^\d{8,14}$/.test(normalized)) return { found: false };
+    return _NtApiHttp.get('/api/barcode/metadata?code=' + encodeURIComponent(normalized));
   },
 
   // Fetch full product detail for a specific barcode from v3, used to
@@ -869,20 +879,24 @@ const USDA = {
 
   async lookupBarcode(barcode, apiKey) {
     if (!apiKey || !barcode) return null;
+    const normalized = normalizeBarcode(barcode);
     try {
       // Branded only (only branded products have GTINs/UPCs)
-      const url = _USDA_BASE + '/foods/search?query=' + encodeURIComponent(barcode) +
+      const url = _USDA_BASE + '/foods/search?query=' + encodeURIComponent(normalized) +
         '&dataType=Branded&pageSize=10&api_key=' + encodeURIComponent(apiKey);
       const res = await _extFetch(url);
       if (!res.ok) return null;
       const data = await res.json();
-      // Match on exact UPC or UPC without leading zeros
+      // Compare canonical GTINs so UPC-A (12), EAN-13 (13) and GTIN-14
+      // representations of the same item from different sources still match.
       const match = (data.foods || []).find(f =>
-        f.gtinUpc && (f.gtinUpc === barcode || f.gtinUpc === barcode.replace(/^0+/, ''))
+        f.gtinUpc && sameBarcode(f.gtinUpc, normalized)
       );
       if (!match) return null;
       const ss = (match.servingSize && !isNaN(match.servingSize)) ? match.servingSize : 100;
-      return this._mapProduct(match, ss);
+      // Keep the scanned GTIN as the food's barcode (not the fdcId_ link):
+      // the local catalogue deduplicates and finds saved foods by barcode.
+      return { ...this._mapProduct(match, ss), barcode: normalized, _barcodeSource: 'usda' };
     } catch(e) {
       console.error('[USDA] Barcode lookup failed:', e);
       return null;

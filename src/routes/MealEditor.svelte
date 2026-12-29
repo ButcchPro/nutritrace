@@ -4,6 +4,8 @@
   import { pop } from 'svelte-spa-router';
   import { _ } from 'svelte-i18n';
   import { NtApi, API, USDA } from '../lib/api.js';
+  import { lookupBarcodeFood } from '../lib/barcode-lookup.js';
+  import { sameBarcode } from '../lib/barcode.js';
   import { offNutritionStatus, needsFullLookup } from '../lib/off-nutrition.js';
   import { Mealie } from '../lib/mealieApi.js';
   import BarcodeScanner from '../components/foods/BarcodeScanner.svelte';
@@ -645,26 +647,32 @@
     _pickerScannerOpen = false;
     if (!code) return;
     // Local match first
-    const existingLocal = pickerFoods.find(f => f.barcode === code);
+    const existingLocal = pickerFoods.find(f => f.barcode && sameBarcode(f.barcode, code));
     if (existingLocal) {
       _pickerSource = 'local';
       await pickIngredient(existingLocal);
       return;
     }
-    // OFF lookup
-    if (!$offEnabled) {
-      showError($_('ui_food_editor.toast.scan_no_local_off_disabled'));
+    // Free external lookup: OFF first, then USDA when enabled.
+    if (!$offEnabled && !($usdaEnabled && $usdaApiKey)) {
+      showError($_('ui_food_editor.toast.scan_no_local_sources'));
       return;
     }
     _pickerLoadingExt = true;
     try {
-      const offFood = await API.lookupBarcode(code);
-      if (!offFood) { showError($_('ui_food_editor.toast.scan_barcode_not_found')); return; }
-      _pickerSource = 'off';
-      _pickerApiResults = [offFood];
+      const { food: found, source } = await lookupBarcodeFood(code, {
+        api: API,
+        usda: USDA,
+        offEnabled: $offEnabled,
+        usdaEnabled: $usdaEnabled,
+        usdaApiKey: $usdaApiKey,
+      });
+      if (!found) { showError($_('ui_food_editor.toast.scan_barcode_not_found')); return; }
+      _pickerSource = source;
+      _pickerApiResults = [found];
       pickerSearch = '';   // results display directly, no name search
       // Auto-pick the single match
-      await pickIngredient(offFood);
+      await pickIngredient(found);
     } catch (e) {
       showError($_('ui_food_editor.toast.scan_failed', { values: { error: e?.message || $_('food_editor.toast.unknown_error') } }));
     } finally { _pickerLoadingExt = false; }
