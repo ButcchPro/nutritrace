@@ -6,9 +6,19 @@
 
 **Версия:** 2.0.0 — первый релиз форка; правила — [VERSIONING.md](VERSIONING.md).
 
-**Состояние:** ветка `main` опубликована в форке; `origin` указывает на upstream, `fork` — на форк. Всего 50 коммитов поверх upstream: 25 функциональных, исправление виджета голодания, перевод AI на OpenAI-совместимый протокол, удаление Android-клиента, полировка интерфейса дневника и голодания и обслуживающие коммиты (документация, защита `.gitignore`).
+**Состояние:** ветка `main` опубликована в форке; `origin` указывает на upstream, `fork` — на форк. Всего 51 коммит поверх upstream: 25 функциональных, исправление виджета голодания, перевод AI на OpenAI-совместимый протокол, удаление Android-клиента, полировка интерфейса дневника и голодания и обслуживающие коммиты (документация, защита `.gitignore`).
 
-**Объём:** 263 файла, +13 445 / −8 816 строк (включая этот документ).
+**Объём:** 263 файла, +13 481 / −8 816 строк (включая этот документ).
+
+---
+
+## Краткая сводка версии 2.0.0
+
+- **Платформа:** только мобильный веб и PWA; устаревший Android-клиент удалён, нативных приложений нет.
+- **ИИ:** только OpenAI-совместимый протокол Chat Completions. Trace работает с USDA и Open Food Facts, разбирает фото блюд по плану с подтверждением, переиспользует существующие продукты и спрашивает, сохранять ли новый продукт в «Еду» или только в дневник.
+- **Дневник:** БЖУ в граммах, кольцо калорий и макросы встроены в дневник, цветной акцент карточки КБЖУ, обновлённая карточка голодания и единый стиль единиц измерения.
+- **Еда:** основа продукта — 100 г/мл или одна порция. Поиск по штрихкоду идёт по своей библиотеке, Open Food Facts и USDA; бесплатный UPCitemdb помогает найти название и бренд без КБЖУ, GS1 доступен для ручной проверки. Платные базы не подключены.
+- **Проверка:** сборка и i18n проходят; полный набор без серверных зависимостей — 948 тестов, 838 passed, 0 failed, 110 skipped.
 
 ---
 
@@ -145,6 +155,8 @@
 
 ## Коммиты
 
+Ниже перечислены 50 коммитов версии; коммит с этим обновлением документации не указан.
+
 - `011f8e2` — docs: design for Trace USDA search and meal replacement
 - `f3d3964` — docs: align USDA data-type order with existing ranking
 - `71cb4a9` — docs: implementation plan for Trace USDA search
@@ -168,9 +180,33 @@
 - `efa5857` — i18n: localize Russian interface and client messages
 - `cfde822` — feat(goals): show today macro progress
 - `1f39038` — i18n: shorten Russian fasting end button
+- `992dba5` — docs: add fork changes summary
+- `ea0c1e4` — chore: guard env and key files in gitignore
+- `d32a9cc` — docs: record public fork
 - `2416a9c` — chore: remove Android client and native build
+- `65eb790` — docs: record mobile-web fork focus
 - `654d33e` — fix(fasting): register visibility cleanup outside async onMount
+- `ea8132f` — docs: record fasting lifecycle fix
 - `ac09fca` — feat(ai): use only the OpenAI-compatible protocol
+- `818a897` — docs: record OpenAI-only AI settings
+- `79b8959` — docs: align AI env examples
+- `0e6a738` — chore: adopt fork SemVer and bump to 2.0.0
+- `0f39f94` — fix(diary): show macro totals in grams
+- `429ebe1` — docs: add AGENTS.md working rules
+- `7434de0` — fix(diary): polish layout, macro rounding and units
+- `ae2a7ce` — fix(diary): align fasting card width with meal cards
+- `f11d14d` — fix(diary): format macro totals as label-first grams
+- `d3612b5` — fix(fasting): use stopwatch icon
+- `58f622f` — fix(fasting): remove 20:4 built-in preset
+- `1793d87` — fix(tests): make static checks portable on Windows
+- `a87529a` — test: skip server integration tests when deps are missing
+- `af9e0cc` — fix(trace): reuse existing foods instead of creating duplicates
+- `56275e1` — feat(diary): remove nutrition summary and embed macro ring
+- `796968e` — feat(foods): enforce 100 g/ml or one serving basis
+- `4b5810b` — feat(trace): plan photo meals before logging
+- `b9a30f7` — fix(diary): add accent border to day summary card
+- `de490a4` — feat(foods): add free barcode source fallbacks
+- `766f9f1` — feat(trace): ask where to save AI-logged foods
 
 ---
 
