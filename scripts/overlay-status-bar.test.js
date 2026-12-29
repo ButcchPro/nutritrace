@@ -9,9 +9,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SRC = new URL('../src/', import.meta.url).pathname;
+const SRC = fileURLToPath(new URL('../src/', import.meta.url));
+const relFromSrc = (f) => relative(SRC, f).split(sep).join('/');
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const esc = (c) => c.replace(/-/g, '\\-');
 // The base rule for a class in a component's <style> (the first one, before any media query).
@@ -34,7 +36,7 @@ function overlayPanels() {
       if (!child) continue;
       const panel = child[1].split(/\s+/)[0];
       const cap = (baseRule(css, panel).match(/max-height:\s*([^;]+);/) || [])[1];
-      found.push({ where: `${f.split('/src/')[1]} .${panel}`, cap });
+      found.push({ where: `${relFromSrc(f)} .${panel}`, cap });
     }
   }
   return found;

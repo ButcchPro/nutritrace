@@ -9,8 +9,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const css = readFileSync(new URL('../src/styles/fold.css', import.meta.url), 'utf8');
 
@@ -33,10 +34,18 @@ test('the rules name classes this app actually has', () => {
     .flatMap(m => m[1].split(',').map(x => x.trim()))
     .flatMap(sel => sel.match(/\.[a-z-]+/g) || []);
   const src = ['src/components', 'src/routes', 'src/styles']
-    .map(d => new URL(`../${d}/`, import.meta.url).pathname);
+    .map(d => fileURLToPath(new URL(`../${d}/`, import.meta.url)));
+  const walk = (d) => readdirSync(d).flatMap((n) => {
+    const p = join(d, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+  const corpus = src
+    .flatMap(dir => walk(dir))
+    .filter(f => /\.(svelte|css|js|ts|html)$/.test(f))
+    .map(f => readFileSync(f, 'utf8'))
+    .join('\n');
   for (const sel of new Set(used)) {
-    const hits = execSync(`grep -rl "${sel.slice(1)}" ${src.join(' ')} || true`, { encoding: 'utf8' }).trim();
-    assert.ok(hits, `${sel} is not used anywhere in this app`);
+    assert.ok(corpus.includes(sel.slice(1)), `${sel} is not used anywhere in this app`);
   }
 });
 
