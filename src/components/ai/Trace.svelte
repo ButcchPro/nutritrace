@@ -3,6 +3,7 @@
   import { closeOnBack } from '../../lib/back-stack.js';
   import { offNutritionStatus, needsFullLookup } from '../../lib/off-nutrition.js';
   import { missingOmegaFields } from '../../lib/omega-card.js';
+  import { findExistingFood } from '../../lib/trace-existing-food.js';
   import { onMount, onDestroy, tick } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -61,8 +62,8 @@
   let _proposalCommittedKcal = 0;
   // Pending propose_food review card. Same shape rules — replaces any
   // prior pending food card. Commit path is one of:
-  //   _commitFoodCatalogOnly  — create food row, no diary write
-  //   _commitFoodAndLog       — create food row AND log it to diary
+  //   _commitFoodCatalogOnly  — reuse/create food row, no diary write
+  //   _commitFoodAndLog       — reuse/create food row AND log it to diary
   let _pendingFoodProposal = null; // { name, brand, portion, unit, nutrition, notes }
   let _foodProposalCommitted = false;
   let _foodProposalCommittedKind = '';   // 'catalog' | 'logged'
@@ -568,6 +569,7 @@
             return await logFoodTool({
               query: foodQuery, mealIdx, mealName, quantity, portionOverride,
               unitOverride, date, source: args?.source, fdcId: args?.fdc_id,
+              foodId: args?.food_id, barcode: args?.barcode,
             });
           } catch (e) {
             return { error: 'Failed to log food: ' + (e?.message || String(e)) };
@@ -1657,7 +1659,8 @@ LOGGING A REAL FOOD — When the user wants to add a NAMED food to their diary (
 - Pass the meal index per YOUR MEALS above.
 - For "1 apple", "a banana" — just pass food + meal; portion defaults to the food's stored serving size.
 - For "200g of X" — pass portion=200, unit="g". For "two apples" — pass quantity=2 (and leave portion/unit as defaults).
-- If the tool returns \`candidates\`, present the names, source and calories back to the user and ask which one fits; then call log_food again with the chosen \`food\` name and its \`source\`, and for a USDA candidate \`fdc_id\` as well.
+- If the tool returns \`candidates\`, present the names, source and calories back to the user and ask which one fits; then call log_food again with the chosen \`food\` name and its \`source\`, plus the candidate's identifier: \`food_id\` for a local food, \`barcode\` for an OFF product, or \`fdc_id\` for a USDA entry.
+- If the user says a food is already in My Foods, pin \`source: "local"\` and pass that local candidate's \`food_id\` (or its exact name). Do not call propose_food for an existing food; the card path is for new foods or explicit estimates.
 - If the tool returns \`no_match\`, tell the user to add it via the Foods tab (barcode scan or manual entry) and then try again.
 - If the tool returns \`no_nutrition\`, Open Food Facts has the product but no "as sold" values, so nothing was logged. Relay its message. Do not use log_quick_calories or any other tool to force the food in.
 - DO NOT use log_quick_calories when the user names a food. Quick Calories is ONLY for kcal-number asks.
@@ -1685,7 +1688,7 @@ PHOTO MEAL HANDLING — When the user attaches a MEAL PHOTO, the user's intent d
 
 1. INFO ONLY ("what is this?", "how many calories in this?", "is this healthy?", "tell me about this"): do NOT call any propose_* or log_* tool. Just describe what you see and give a brief nutrition estimate in plain text. The user is asking a question, not logging anything.
 
-2. LOG THE MEAL AS SEPARATE PRODUCTS (the default for "log this", "add this to lunch", "запиши обед", "внеси обед"): identify each distinct food component in the photo and estimate its weight. Call log_food once per component with a short search name (English works best for USDA), the meal index from YOUR MEALS, and the estimated portion in grams (pass unit "g"). Each component becomes its own diary entry with full nutrition from the database. Quick Calories is NOT used for meal photos unless the user explicitly asks for it. If log_food returns candidates, show the candidate names, brands, calories and sources and ask which one fits; never pick one yourself. After the user chooses, call log_food again with that candidate's name and source (and fdc_id for USDA). If a component has no match, say so and ask how to handle that component; do not silently collapse the meal into a quick-calorie entry. Do not call log_food again for a component that already returned ok:true. If the photo is a single dish, call log_food once.
+2. LOG THE MEAL AS SEPARATE PRODUCTS (the default for "log this", "add this to lunch", "запиши обед", "внеси обед"): identify each distinct food component in the photo and estimate its weight. Call log_food once per component with a short search name (English works best for USDA), the meal index from YOUR MEALS, and the estimated portion in grams (pass unit "g"). Each component becomes its own diary entry with full nutrition from the database. Quick Calories is NOT used for meal photos unless the user explicitly asks for it. If log_food returns candidates, show the candidate names, brands, calories and sources and ask which one fits; never pick one yourself. After the user chooses, call log_food again with that candidate's name, source and identifier (food_id, barcode or fdc_id). If a component has no match, say so and ask how to handle that component; do not silently collapse the meal into a quick-calorie entry. Do not call log_food again for a component that already returned ok:true. If the photo is a single dish, call log_food once.
 
 3. QUICK CALORIES PROPOSAL (only when the user explicitly asks for quick calories / just kcal: "add this as quick calories", "just kcal it"): call propose_quick_calories. This surfaces a review card. The food does NOT get saved as a reusable food row, just a kcal+macros diary entry for that day.
 
@@ -1989,15 +1992,17 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     // guard keeps a stray call from logging to a meal nobody picked.
     if (!_pendingFoodProposal || _foodProposalCommittedMealIdx == null) return;
     try {
-      const food = await _saveProposedFood();
       const p    = _pendingFoodProposal;
+      const food = await _saveProposedFood();
       const { addDiaryItem } = await import('../../stores/diary.js');
-      // Log one full portion (the nutrition values are per-portion as
-      // saved on the food row, so portion=1 here means "one serving").
+      // Keep the numbers the user reviewed on the card as the diary
+      // snapshot. When the card reuses an existing library food with a
+      // different serving basis, the card's values are still what was shown.
       await addDiaryItem({
         ...food,
         portion: p.portion,
         unit:    p.unit,
+        nutrition: p.nutrition,
       }, _foodProposalCommittedMealIdx, localDateStr());
       _foodProposalCommittedKind = 'logged';
       _foodProposalCommitted = true;
@@ -2006,12 +2011,16 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     }
   }
 
-  /** Shared step: POST the proposed food to /api/foods. Returns the
-   *  server's response so the caller can chain a diary write off it.
-   *  notes goes into the food's notes column; gets surfaced in the
-   *  diary when "Show item notes" is enabled. */
+  /** Shared step: reuse an exact local food when the proposal is already
+   *  in the library, otherwise POST it to /api/foods. Returns the food so
+   *  the caller can chain a diary write off it. */
   async function _saveProposedFood() {
     const p = _pendingFoodProposal;
+    try {
+      const foods = await NtApi.getFoods();
+      const existing = findExistingFood(foods, p);
+      if (existing) return existing;
+    } catch { /* lookup unavailable: fall through to create */ }
     return NtApi.createFood({
       name:      p.name,
       brand:     p.brand || null,

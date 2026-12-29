@@ -29,6 +29,8 @@ function candidateOf(source, food) {
     unit: food.unit || 'g',
     calories: Number.isFinite(Number(food.nutrition?.calories)) ? Number(food.nutrition.calories) : null,
   };
+  if (source === 'local' && food.id != null) c.food_id = food.id;
+  if (source === 'off' && food.barcode) c.barcode = food.barcode;
   if (source === 'usda') {
     c.fdc_id = fdcIdOf(food);
     c.data_type = food.dataType || 'unknown';
@@ -86,7 +88,9 @@ async function logOff(hit, ctx) {
         + (preparedOnly ? ' or choose to use the "as prepared" ones.' : '.'),
     };
   }
-  const saved = await NtApi.createFood({ ...chosen, created_at: new Date().toISOString() });
+  const local = ctx.localFoods || [];
+  const existing = local.find(f => f.barcode && chosen.barcode && f.barcode === chosen.barcode);
+  const saved = existing || await NtApi.createFood({ ...chosen, created_at: new Date().toISOString() });
   const item = scaledItem(saved, ctx);
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
   return {
@@ -119,12 +123,15 @@ async function logUsda(hit, ctx) {
   };
 }
 
-export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId }) {
+export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId, foodId, barcode }) {
   const foodQuery = String(query || '').trim();
   if (!foodQuery) return { error: 'food name is required.' };
   const ctx = { mealIdx, mealName, quantity, portionOverride, unitOverride, date };
   const usdaKey = usdaKeyForUser();
   ctx.usdaKey = usdaKey;
+  let localFoods = [];
+  try { localFoods = (await NtApi.getFoods()) || []; } catch {}
+  ctx.localFoods = localFoods;
   const wanted = ['local', 'off', 'usda'].includes(source) ? source : null;
   const fdc = fdcId != null && String(fdcId).trim() ? String(fdcId).trim().replace(/^fdcId_/, '') : '';
 
@@ -134,13 +141,32 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
     if (!food) return { error: `USDA product ${fdc} could not be loaded. Please search again.` };
     return await logUsda(food, ctx);
   }
+  if (foodId != null) {
+    const hit = localFoods.find(f => String(f.id) === String(foodId));
+    if (!hit) return { error: `Local food ${foodId} was not found.` };
+    try { return await logLocal(hit, ctx); }
+    catch (e) { return { error: 'Failed to log food: ' + (e?.message || String(e)) }; }
+  }
+  if (barcode) {
+    const code = String(barcode).trim();
+    const localHit = localFoods.find(f => f.barcode && String(f.barcode) === code);
+    if (localHit) {
+      try { return await logLocal(localHit, ctx); }
+      catch (e) { return { error: 'Failed to log food: ' + (e?.message || String(e)) }; }
+    }
+    if (wanted === 'local') return { error: `No local food with barcode ${code}.` };
+    try {
+      const food = await API.fetchProductByCode(code);
+      if (!food) return { error: `Open Food Facts product ${code} could not be loaded.` };
+      return await logOff(food, ctx);
+    } catch (e) {
+      return { error: 'Failed to log food: ' + (e?.message || String(e)) };
+    }
+  }
   if (wanted === 'usda' && !usdaKey) {
     return { error: 'USDA FoodData Central is not enabled or has no API key. Enable Settings → Food Sources → USDA and add the free key first.' };
   }
 
-  let localFoods = [];
-  try { localFoods = (await NtApi.getFoods()) || []; } catch {}
-  ctx.localFoods = localFoods;
   const qNorm = normalizeName(foodQuery);
   const searchLocal = !wanted || wanted === 'local';
   const searchOff = !wanted || wanted === 'off';
@@ -173,7 +199,7 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
   if (candidates.length) {
     return {
       candidates,
-      hint: 'Found candidates across the searched sources. Ask the user which one fits (show name, brand, calories and source; USDA entries carry the most complete vitamins/minerals and their data_type). Then call log_food again with the chosen name and source; for a USDA candidate also pass fdc_id.',
+      hint: 'Found candidates across the searched sources. Local candidates carry food_id, OFF candidates carry barcode, and USDA candidates carry fdc_id. Ask the user which one fits (show name, brand, calories and source; USDA entries carry the most complete vitamins/minerals and their data_type). Then call log_food again with the chosen name, source and that identifier (food_id, barcode or fdc_id).',
     };
   }
   const sourceNames = [
