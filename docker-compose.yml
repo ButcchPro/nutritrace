@@ -71,18 +71,15 @@ services:
       - SMTP_USER=${SMTP_USER:-}
       - SMTP_PASS=${SMTP_PASS:-}
       - SMTP_FROM=${SMTP_FROM:-}
-      # Optional — AI Assistant (shared key for all users). When set, AI calls
-      # are proxied through the server (key never reaches the browser) and the
-      # provider/model/key fields are locked in Settings for all users.
-      # Supports every provider the app supports — cloud (claude / openai /
-      # gemini) and OpenAI-compatible local endpoints (Ollama, LM Studio,
-      # LocalAI, vLLM, DeepSeek, Groq, etc.). Set AI_PROVIDER=oai-compat +
-      # AI_BASE_URL + AI_MODEL to point at a private-network LLM the browser
-      # can't reach directly (e.g. an Ollama sidecar on this compose network).
-      # - AI_PROVIDER=${AI_PROVIDER:-}            # claude | openai | gemini | oai-compat
-      # - AI_API_KEY=${AI_API_KEY:-}              # required for cloud; optional for oai-compat
-      # - AI_MODEL=${AI_MODEL:-}                  # optional for cloud; REQUIRED for oai-compat
-      # - AI_BASE_URL=${AI_BASE_URL:-}            # REQUIRED for oai-compat, e.g. http://ollama:11434
+      # Optional — AI Assistant (shared endpoint for all users). When set, AI
+      # calls are proxied through the server (the key never reaches the browser)
+      # and the endpoint fields are locked in Settings for all users.
+      # Trace uses one OpenAI-compatible Chat Completions endpoint: OpenAI by
+      # default, or any compatible local/remote endpoint. The legacy AI_PROVIDER
+      # variable is ignored.
+      # - AI_API_KEY=${AI_API_KEY:-}              # required for https://api.openai.com; optional for local endpoints
+      # - AI_MODEL=${AI_MODEL:-}                  # optional for OpenAI (default gpt-5.6-luna); required for custom endpoints
+      # - AI_BASE_URL=${AI_BASE_URL:-}            # optional; include any service path prefix, e.g. http://ollama:11434
       # - AI_ENABLED=${AI_ENABLED:-}
       # Optional — OIDC Single Sign-On declared in env instead of the Settings UI.
       # Single-provider shorthand (`OIDC_*` is an alias for `OIDC_PROVIDER_1_*`):
