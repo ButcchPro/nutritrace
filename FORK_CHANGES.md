@@ -1,0 +1,106 @@
+# Изменения нашего форка NutriTrace
+
+**База:** [TraceApps/nutritrace](https://github.com/TraceApps/nutritrace), ветка `main`, коммит `29aabe39` (11.10.2026).
+
+**Состояние:** локальная ветка `main` содержит 23 коммита с изменениями; этот документ добавлен следующим коммитом. Ветка не отправлена в `origin`: `origin` указывает на upstream-репозиторий.
+
+**Объём:** 126 файлов, +10 603 / −1 956 строк (без учёта этого документа).
+
+---
+
+## Крупные возможности
+
+### Trace: поиск в USDA и замена блюд
+
+- Trace ищет продукты в USDA FoodData Central, запрашивает детали по FDC ID и может заменить приём пищи на USDA-продукты после подтверждения пользователем.
+- Добавлены функции сопоставления USDA и пересчёта порций (`src/lib/usda-match.js`), новый инструмент замены блюда и тесты.
+- Исправлены запрос к endpoint `/food` (единственное число) и масштабирование нутриентов к фактически съеденной порции.
+
+### Trace: редактирование и удаление записей дневника
+
+- Trace может удалить или изменить запись дневника только после диалога подтверждения.
+- Логика вынесена в `src/lib/trace-diary-edit.js`, добавлены тесты.
+
+### Omega-3
+
+- Добавлены поля **EPA+DHA** и **ALA**: нутриенты, цели, отображение в интерфейсе, привязки USDA и Open Food Facts.
+- Добавлена проверка `src/lib/omega-card.js`: карточка БАД не сохраняется без указания EPA/DHA/ALA.
+- Добавлены тесты `scripts/omega3-epa-dha.test.js`, `scripts/omega-card.test.js` и проектные документы.
+
+### Разбор фотографий блюд
+
+- Фотография приёма пищи теперь разбивается на отдельные продукты: каждый компонент ищется и записывается в дневник отдельно, а не одной суммой калорий.
+- Добавлен тест `scripts/photo-meal-breakdown.test.js`.
+
+### Прогресс по БЖУ на экране «Цели»
+
+- В карточке БЖУ появился блок **«Сегодня»**: по белкам, углеводам и жирам видны фактические граммы к цели и полосы прогресса.
+- Целевые значения и пресеты макросов остались без изменений.
+
+---
+
+## Русская локализация
+
+- Локализованы все экраны приложения, JS-сообщения, ошибки, подтверждения, уведомления, импорт, резервные копии, офлайн-страница и настройки.
+- Переведены 36 названий встроенных нутриентов (`nutriments.*`), справочник активностей (147 записей и 10 категорий), подписи единиц измерения, подсказки zxcvbn и названия провайдеров/моделей ИИ.
+- В поиск по настройкам добавлены русские синонимы (1 241 термин), английские запросы продолжают работать.
+- `ru.json` доведён до **3668/3668 ключей (100%)**; относительно upstream добавлено 1 799 английских и 1 809 русских ключей. Английские строки и русские переводы хранятся в `en.json` и `ru.json`.
+- Сохранённый язык теперь применяется до монтирования приложения.
+- Учтены технические ограничения: ИИ-промпты, имена инструментов, внешние данные USDA/OFF и серверные письма/push не переводились.
+- Добавлены проверки i18n: полнота ключей, ICU-синтаксис и плейсхолдеры, названия нутриентов, каталог активностей, безопасность разметки и офлайн-страница.
+
+---
+
+## Исправления
+
+- Закрыт XSS в предупреждении о несовпадении единиц измерения: `{@html}` заменён на отдельные переводы и обычный `<strong>`, значения экранируются Svelte.
+- Убран английский fallback `Estimated meal` в Trace: название приводится к каноническому `Quick Calories` и отображается локализованно.
+- Устранены ошибки языка при раннем монтировании приложения.
+- Отправляются OpenCode session headers из AI-прокси.
+- Подпись кнопки завершения голодания сокращена с «Завершить голодание» до «Завершить».
+- Исправлены мелкие проблемы, найденные ревью локализации: неверные динамические ключи, отсутствующие переводы, неиспользуемые/лишние подстановки и т. п.
+
+---
+
+## Инфраструктура, тесты и документация
+
+- Добавлена конфигурация Fly.io (`fly.toml`) и `.gitattributes`.
+- Добавлены 12 новых тестовых файлов по i18n, USDA, Omega-3, фото-разбору и редактированию дневника через Trace; обновлены существующие UI-тесты.
+- Добавлены заметки и планы в `docs/superpowers/specs` и `docs/superpowers/plans`.
+
+---
+
+## Коммиты
+
+- `011f8e2` — docs: design for Trace USDA search and meal replacement
+- `f3d3964` — docs: align USDA data-type order with existing ranking
+- `71cb4a9` — docs: implementation plan for Trace USDA search
+- `a41d16f` — feat: add pure USDA matching and portion-conversion helpers for Trace
+- `83118e4` — feat: add USDA detail lookup for Trace
+- `77a99de` — feat: Trace searches USDA and replaces a meal with confirmation
+- `ccbb5d3` — fix: USDA detail lookup uses the singular /food endpoint
+- `36fd2c9` — fix: scale Trace diary nutrition to the consumed portion
+- `bd896ee` — feat: Trace can delete and edit diary entries with confirmation
+- `025e47b` — docs: design and plan omega-3 EPA+DHA nutrient
+- `f82fd74` — feat: add combined Omega-3 (EPA+DHA) nutrient
+- `1394342` — docs: mark omega-3 EPA+DHA implementation complete
+- `86c4d9a` — feat: add Omega-3 ALA nutrient with USDA and OFF mappings
+- `28b43a5` — docs: record Omega-3 ALA follow-up
+- `7b85fa1` — feat: decompose meal photos into separate database foods
+- `a931fd8` — fix: require omega values on supplement food cards
+- `33b3c6d` — fix: send OpenCode session headers from the AI proxy
+- `480f01d` — chore: add Fly.io deployment configuration
+- `d37d74d` — fix: apply saved language before mounting the app
+- `c34d274` — i18n: add Russian sync dialogs and nutrient names
+- `efa5857` — i18n: localize Russian interface and client messages
+- `cfde822` — feat(goals): show today macro progress
+- `1f39038` — i18n: shorten Russian fasting end button
+
+---
+
+## Примечания
+
+- Полный diff относительно upstream: `git diff origin/main...main`.
+- Список коммитов: `git log --oneline origin/main..main`.
+- Изменения данных в рабочей базе (названия продуктов, контейнеры воды, профиль и цели пользователей) не входят в git и в этом файле не перечисляются.
+- Ветка пока не опубликована на GitHub; `origin` указывает на upstream `TraceApps/nutritrace`.
