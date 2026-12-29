@@ -135,6 +135,8 @@ test('DaySummaryWidget shows the ring and gram-only macro cards', () => {
   // The ring's percent legend is suppressed here; grams are always shown.
   assert.match(daySummarySrc, /hideLegend=\{true\}/);
   assert.match(daySummarySrc, /unit_symbols\.g/);
+  // The card keeps the same colored left accent as the other diary cards.
+  assert.match(daySummarySrc, /border-left: 3px solid var\(--accent\)/);
   // MacroRing (not a hand-rolled ring) reused for the visualization
   assert.match(daySummarySrc, /import\s+MacroRing/);
 });

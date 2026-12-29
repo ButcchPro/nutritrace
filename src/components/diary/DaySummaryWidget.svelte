@@ -54,6 +54,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    border-left: 3px solid var(--accent);
   }
 
   .dsw-ring {
