@@ -5,28 +5,34 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { once } from 'node:events';
 import test, { after } from 'node:test';
+import { missingServerDependency } from './server-test-deps.js';
 
-const temp = mkdtempSync(join(tmpdir(), 'nutritrace-recipe-sync-'));
-process.env.DB_PATH = join(temp, 'test.db');
-process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = 'recipe-sync-test-only';
+const skipReason = missingServerDependency('better-sqlite3');
+let temp, db, server, base;
+if (!skipReason) {
+  temp = mkdtempSync(join(tmpdir(), 'nutritrace-recipe-sync-'));
+  process.env.DB_PATH = join(temp, 'test.db');
+  process.env.NODE_ENV = 'test';
+  process.env.JWT_SECRET = 'recipe-sync-test-only';
 
-const { default: db } = await import('../server/db.js');
-const { default: express } = await import('../server/node_modules/express/index.js');
-const { default: meals } = await import('../server/routes/meals.js');
-const { default: sync } = await import('../server/routes/sync.js');
-const app = express();
-app.use(express.json());
-app.use('/api/meals', meals);
-app.use('/api/sync', sync);
-const server = app.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const base = `http://127.0.0.1:${server.address().port}`;
-after(async () => {
-  await new Promise(resolve => server.close(resolve));
-  db.close();
-  rmSync(temp, { recursive: true, force: true });
-});
+  ({ default: db } = await import('../server/db.js'));
+  const { default: express } = await import('../server/node_modules/express/index.js');
+  const { default: meals } = await import('../server/routes/meals.js');
+  const { default: sync } = await import('../server/routes/sync.js');
+  const app = express();
+  app.use(express.json());
+  app.use('/api/meals', meals);
+  app.use('/api/sync', sync);
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  base = `http://127.0.0.1:${server.address().port}`;
+  after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    db.close();
+    rmSync(temp, { recursive: true, force: true });
+  });
+}
+const serverTest = (name, fn) => test(name, { skip: skipReason || false }, fn);
 
 // Execute the client modules with native SQLite and Capacitor boundaries
 // supplied by the fixture. Only module syntax/Vite's build flag are removed;
@@ -98,7 +104,7 @@ function fixture({ offline = false, useCache = true } = {}) {
   };
 }
 
-test('background sync preserves servings even without an image cache', async () => {
+serverTest('background sync preserves servings even without an image cache', async () => {
   const f = fixture({ useCache: false });
   await f.api.updateMeal(f.id, { ...await f.api.getMeal(f.id), servings: 12 });
   await f.requests[0].promise;
@@ -107,7 +113,7 @@ test('background sync preserves servings even without an image cache', async () 
   assert.equal(f.row().servings, 12);
 });
 
-test('explicit photo removal and unset servings still survive save and sync', async () => {
+serverTest('explicit photo removal and unset servings still survive save and sync', async () => {
   const f = fixture({ useCache: false });
   await f.api.updateMeal(f.id, { ...await f.api.getMeal(f.id), imgUrl: '', servings: null });
   await f.requests[0].promise;

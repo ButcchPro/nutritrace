@@ -4,7 +4,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import http from 'node:http';
 import dns from 'node:dns/promises';
-import { fetchChecked, serviceBase, isLinkLocalOrCloudMeta, isPrivateOrLoopback, isSameServer, readBody } from '../server/lib/ssrf-guard.js';
+import { missingServerDependency } from './server-test-deps.js';
+
+const skipReason = missingServerDependency('undici');
+let fetchChecked, serviceBase, isLinkLocalOrCloudMeta, isPrivateOrLoopback, isSameServer, readBody;
+if (!skipReason) {
+  ({ fetchChecked, serviceBase, isLinkLocalOrCloudMeta, isPrivateOrLoopback, isSameServer, readBody } = await import('../server/lib/ssrf-guard.js'));
+}
+const serverTest = (name, fn) => test(name, { skip: skipReason || false }, fn);
 
 async function server(handler) {
   const s = http.createServer(handler);
@@ -12,7 +19,7 @@ async function server(handler) {
   return { port: s.address().port, close: () => s.close() };
 }
 
-test('connects only to the address it checked, never a second lookup', async () => {
+serverTest('connects only to the address it checked, never a second lookup', async () => {
   // The check sees 127.0.0.1 for a name the real resolver doesn't know.
   // Reaching the local server proves the connection used that answer
   // instead of resolving the name again (where an attacker's DNS could
@@ -28,7 +35,7 @@ test('connects only to the address it checked, never a second lookup', async () 
   } finally { dns.lookup = real; s.close(); }
 });
 
-test('refuses the home network unless allowed, and cloud metadata always', async () => {
+serverTest('refuses the home network unless allowed, and cloud metadata always', async () => {
   const s = await server((req, res) => { res.writeHead(200); res.end('inside'); });
   try {
     await assert.rejects(fetchChecked(`http://127.0.0.1:${s.port}/`, {}, { allowPrivateEnvHint: 'ALLOW_PRIVATE_TEST' }), /ALLOW_PRIVATE_TEST/);
@@ -37,7 +44,7 @@ test('refuses the home network unless allowed, and cloud metadata always', async
   } finally { s.close(); }
 });
 
-test('checks every redirect hop, and follows none unless asked', async () => {
+serverTest('checks every redirect hop, and follows none unless asked', async () => {
   const inside = await server((req, res) => { res.writeHead(200); res.end('inside'); });
   const hop = await server((req, res) => {
     const to = req.url === '/meta' ? 'http://169.254.169.254/' : `http://127.0.0.1:${inside.port}/`;
@@ -53,7 +60,7 @@ test('checks every redirect hop, and follows none unless asked', async () => {
   } finally { hop.close(); inside.close(); }
 });
 
-test('stops after the redirect limit', async () => {
+serverTest('stops after the redirect limit', async () => {
   let n = 0;
   const loop = await server((req, res) => { n++; res.writeHead(302, { location: `/again${n}` }); res.end(); });
   try {
@@ -63,7 +70,7 @@ test('stops after the redirect limit', async () => {
   } finally { loop.close(); }
 });
 
-test('redirects keep or drop the request body as fetch does', async () => {
+serverTest('redirects keep or drop the request body as fetch does', async () => {
   const seen = [];
   const s = await server((req, res) => {
     let raw = ''; req.on('data', c => raw += c); req.on('end', () => {
@@ -81,7 +88,7 @@ test('redirects keep or drop the request body as fetch does', async () => {
   } finally { s.close(); }
 });
 
-test('credentials stay with their origin on a redirect', async () => {
+serverTest('credentials stay with their origin on a redirect', async () => {
   const seen = [];
   const other = await server((req, res) => { seen.push(`other auth=${req.headers.authorization || '-'} token=${req.headers['x-emby-token'] || '-'}`); res.writeHead(200); res.end('other'); });
   const first = await server((req, res) => {
@@ -102,7 +109,7 @@ test('credentials stay with their origin on a redirect', async () => {
   } finally { first.close(); other.close(); }
 });
 
-test('bracketed IPv6 addresses work when allowed', async () => {
+serverTest('bracketed IPv6 addresses work when allowed', async () => {
   const s = http.createServer((req, res) => { res.writeHead(200); res.end('v6'); });
   await new Promise(r => s.listen(0, '::1', r));
   try {
@@ -111,7 +118,7 @@ test('bracketed IPv6 addresses work when allowed', async () => {
   } finally { s.close(); }
 });
 
-test('every cloud metadata address is always refused', () => {
+serverTest('every cloud metadata address is always refused', () => {
   for (const ip of ['169.254.169.254', '100.100.100.200', '168.63.129.16', 'fd00:ec2::254', '::ffff:169.254.169.254', '64:ff9b::a9fe:a9fe', '64:ff9b::169.254.169.254']) {
     assert.equal(isLinkLocalOrCloudMeta(ip), true, ip);
   }
@@ -123,7 +130,7 @@ test('every cloud metadata address is always refused', () => {
   assert.equal(isPrivateOrLoopback('198.18.0.7'), false);
 });
 
-test('a service address keeps only its origin and path', () => {
+serverTest('a service address keeps only its origin and path', () => {
   assert.equal(serviceBase('http://ntfy.lan:8080/'), 'http://ntfy.lan:8080');
   assert.equal(serviceBase('http://docker:2375/containers/json?x='), 'http://docker:2375/containers/json');
   assert.equal(serviceBase('https://jelly.example/jf#frag'), 'https://jelly.example/jf');
@@ -131,7 +138,7 @@ test('a service address keeps only its origin and path', () => {
   assert.equal(serviceBase('not a url'), null);
 });
 
-test('a redirect stays on the same server only for its origin or an https upgrade', () => {
+serverTest('a redirect stays on the same server only for its origin or an https upgrade', () => {
   assert.equal(isSameServer('http://music.lan/rest/ping', 'http://music.lan/rest/x'), true);
   assert.equal(isSameServer('http://music.lan/rest/ping', 'https://music.lan/rest/ping'), true);
   assert.equal(isSameServer('http://music.lan:4533/', 'https://music.lan/'), false, 'a port changes the server');
@@ -140,13 +147,13 @@ test('a redirect stays on the same server only for its origin or an https upgrad
   assert.equal(isSameServer('http://127.0.0.1:1/', 'http://localhost:1/'), false);
 });
 
-test('control characters in an address are refused before parsing', async () => {
+serverTest('control characters in an address are refused before parsing', async () => {
   // A tab, CR or LF would vanish in parsing and turn ".\t." into "..".
   for (const u of ['http://127.0.0.1/api/.\t./admin', 'http://127.0.0.1/a\nb', 'http://127.0.0.1/a\rb', 'http://127.0.0.1/\u0000'])
     await assert.rejects(fetchChecked(u, {}, { allowPrivate: true }), /Invalid URL/, JSON.stringify(u));
 });
 
-test('a reply body is read up to a cap', async () => {
+serverTest('a reply body is read up to a cap', async () => {
   const s = await server((req, res) => { res.writeHead(200); res.end('x'.repeat(5000)); });
   try {
     assert.equal((await readBody(await fetchChecked(`http://127.0.0.1:${s.port}/`, {}, { allowPrivate: true }), 10000)).length, 5000);

@@ -3,16 +3,22 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { after } from 'node:test';
+import { missingServerDependency } from './server-test-deps.js';
 
-const temp = mkdtempSync(join(tmpdir(), 'nt-legacy-images-'));
-process.env.DB_PATH = join(temp, 'test.db');
-process.env.UPLOADS_PATH = join(temp, 'uploads');
-process.env.LOG_LEVEL = 'error';
-const { default: db } = await import('../server/db.js');
-const { migrateDataUrlImages } = await import('../server/lib/img-url-migration.js');
-after(() => { db.close(); rmSync(temp, { recursive: true, force: true }); });
+const skipReason = missingServerDependency('better-sqlite3');
+let temp, db, migrateDataUrlImages;
+if (!skipReason) {
+  temp = mkdtempSync(join(tmpdir(), 'nt-legacy-images-'));
+  process.env.DB_PATH = join(temp, 'test.db');
+  process.env.UPLOADS_PATH = join(temp, 'uploads');
+  process.env.LOG_LEVEL = 'error';
+  ({ default: db } = await import('../server/db.js'));
+  ({ migrateDataUrlImages } = await import('../server/lib/img-url-migration.js'));
+  after(() => { db.close(); rmSync(temp, { recursive: true, force: true }); });
+}
+const serverTest = (name, fn) => test(name, { skip: skipReason || false }, fn);
 
-test('legacy repair ignores the old flag, retries failures and advances the sync cursor', async () => {
+serverTest('legacy repair ignores the old flag, retries failures and advances the sync cursor', async () => {
   const bytes = Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'), Buffer.alloc(64)]);
   const inline = `data:image/png;base64,${bytes.toString('base64')}`;
   db.prepare("INSERT OR REPLACE INTO app_config (key,value) VALUES ('img_url_data_urls_migrated_v1','done')").run();

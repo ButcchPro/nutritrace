@@ -7,9 +7,16 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isLinkLocalOrCloudMeta, isPrivateOrLoopback, assertSafeUrl } from '../server/lib/ssrf-guard.js';
+import { missingServerDependency } from './server-test-deps.js';
 
-test('isLinkLocalOrCloudMeta blocks the cloud-metadata address and link-local ranges', () => {
+const skipReason = missingServerDependency('undici');
+let isLinkLocalOrCloudMeta, isPrivateOrLoopback, assertSafeUrl;
+if (!skipReason) {
+  ({ isLinkLocalOrCloudMeta, isPrivateOrLoopback, assertSafeUrl } = await import('../server/lib/ssrf-guard.js'));
+}
+const serverTest = (name, fn) => test(name, { skip: skipReason || false }, fn);
+
+serverTest('isLinkLocalOrCloudMeta blocks the cloud-metadata address and link-local ranges', () => {
   assert.equal(isLinkLocalOrCloudMeta('169.254.169.254'), true);
   assert.equal(isLinkLocalOrCloudMeta('169.254.0.1'), true);
   assert.equal(isLinkLocalOrCloudMeta('fe80::1'), true);
@@ -17,7 +24,7 @@ test('isLinkLocalOrCloudMeta blocks the cloud-metadata address and link-local ra
   assert.equal(isLinkLocalOrCloudMeta('8.8.8.8'), false);
 });
 
-test('isPrivateOrLoopback blocks loopback, RFC1918, and IPv6 ULA', () => {
+serverTest('isPrivateOrLoopback blocks loopback, RFC1918, and IPv6 ULA', () => {
   assert.equal(isPrivateOrLoopback('127.0.0.1'), true);
   assert.equal(isPrivateOrLoopback('10.0.0.5'), true);
   assert.equal(isPrivateOrLoopback('192.168.1.1'), true);
@@ -28,21 +35,21 @@ test('isPrivateOrLoopback blocks loopback, RFC1918, and IPv6 ULA', () => {
   assert.equal(isPrivateOrLoopback('8.8.8.8'), false);
 });
 
-test('assertSafeUrl rejects a non-http(s) protocol before any DNS lookup', async () => {
+serverTest('assertSafeUrl rejects a non-http(s) protocol before any DNS lookup', async () => {
   await assert.rejects(() => assertSafeUrl('ftp://example.com'), /http and https/);
 });
 
-test('assertSafeUrl rejects an unparseable URL', async () => {
+serverTest('assertSafeUrl rejects an unparseable URL', async () => {
   await assert.rejects(() => assertSafeUrl('not a url'), /Invalid URL/);
 });
 
-test('assertSafeUrl blocks localhost by default, allows it with allowPrivate: true', async () => {
+serverTest('assertSafeUrl blocks localhost by default, allows it with allowPrivate: true', async () => {
   await assert.rejects(() => assertSafeUrl('http://localhost:8080/'), /Private|loopback/);
   const parsed = await assertSafeUrl('http://localhost:8080/', { allowPrivate: true });
   assert.equal(parsed.hostname, 'localhost');
 });
 
-test('assertSafeUrl error message includes the caller-supplied env var hint', async () => {
+serverTest('assertSafeUrl error message includes the caller-supplied env var hint', async () => {
   await assert.rejects(
     () => assertSafeUrl('http://localhost/', { allowPrivateEnvHint: 'ALLOW_PRIVATE_WEBHOOK_URLS' }),
     /ALLOW_PRIVATE_WEBHOOK_URLS/

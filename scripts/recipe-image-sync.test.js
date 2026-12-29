@@ -6,30 +6,36 @@ import { runInNewContext } from 'node:vm';
 import { once } from 'node:events';
 import test, { after } from 'node:test';
 import { originalUrlForCachedImage } from '../src/lib/image-cache-map.js';
+import { missingServerDependency } from './server-test-deps.js';
 
-const temp = mkdtempSync(join(tmpdir(), 'nutritrace-recipe-sync-'));
-process.env.DB_PATH = join(temp, 'test.db');
-process.env.UPLOADS_PATH = join(temp, 'uploads');
-process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = 'recipe-sync-test-only';
+const skipReason = missingServerDependency('better-sqlite3');
+let temp, db, freshenItemImages, server, base;
+if (!skipReason) {
+  temp = mkdtempSync(join(tmpdir(), 'nutritrace-recipe-sync-'));
+  process.env.DB_PATH = join(temp, 'test.db');
+  process.env.UPLOADS_PATH = join(temp, 'uploads');
+  process.env.NODE_ENV = 'test';
+  process.env.JWT_SECRET = 'recipe-sync-test-only';
 
-const { default: db } = await import('../server/db.js');
-const { freshenItemImages } = await import('../server/lib/diary-helpers.js');
-const { default: express } = await import('../server/node_modules/express/index.js');
-const { default: meals } = await import('../server/routes/meals.js');
-const { default: sync } = await import('../server/routes/sync.js');
-const app = express();
-app.use(express.json());
-app.use('/api/meals', meals);
-app.use('/api/sync', sync);
-const server = app.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const base = `http://127.0.0.1:${server.address().port}`;
-after(async () => {
-  await new Promise(resolve => server.close(resolve));
-  db.close();
-  rmSync(temp, { recursive: true, force: true });
-});
+  ({ default: db } = await import('../server/db.js'));
+  ({ freshenItemImages } = await import('../server/lib/diary-helpers.js'));
+  const { default: express } = await import('../server/node_modules/express/index.js');
+  const { default: meals } = await import('../server/routes/meals.js');
+  const { default: sync } = await import('../server/routes/sync.js');
+  const app = express();
+  app.use(express.json());
+  app.use('/api/meals', meals);
+  app.use('/api/sync', sync);
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  base = `http://127.0.0.1:${server.address().port}`;
+  after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    db.close();
+    rmSync(temp, { recursive: true, force: true });
+  });
+}
+const serverTest = (name, fn) => test(name, { skip: skipReason || false }, fn);
 
 // Execute the client modules with native SQLite and Capacitor boundaries
 // supplied by the fixture. Only module syntax/Vite's build flag are removed;
@@ -101,7 +107,7 @@ function fixture({ offline = false, useCache = true } = {}) {
   };
 }
 
-test('editing a recipe preserves its cached image through PUT and sync', async () => {
+serverTest('editing a recipe preserves its cached image through PUT and sync', async () => {
   const f = fixture();
   const meal = await f.api.getMeal(f.id);
   assert.equal(meal.imgUrl, cached);
@@ -112,7 +118,7 @@ test('editing a recipe preserves its cached image through PUT and sync', async (
   assert.deepEqual(f.row(), { img_url: original, servings: null });
 });
 
-test('offline recipe edit retains its image when pushed later', async () => {
+serverTest('offline recipe edit retains its image when pushed later', async () => {
   const f = fixture({ offline: true });
   await f.api.updateMeal(f.id, { ...await f.api.getMeal(f.id), servings: null });
   await assert.rejects(f.requests[0].promise, /simulated offline/);
@@ -120,7 +126,7 @@ test('offline recipe edit retains its image when pushed later', async () => {
   assert.deepEqual(f.row(), { img_url: original, servings: null });
 });
 
-test('explicit photo removal and unset servings still survive save and sync', async () => {
+serverTest('explicit photo removal and unset servings still survive save and sync', async () => {
   const f = fixture();
   await f.api.updateMeal(f.id, { ...await f.api.getMeal(f.id), imgUrl: '', servings: null });
   await f.requests[0].promise;
@@ -128,7 +134,7 @@ test('explicit photo removal and unset servings still survive save and sync', as
   assert.deepEqual(f.row(), { img_url: null, servings: null });
 });
 
-test('a recipe photo supplied inline on edit is stored as a file and visible in the diary', async () => {
+serverTest('a recipe photo supplied inline on edit is stored as a file and visible in the diary', async () => {
   const f = fixture();
   const bytes = Buffer.concat([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'), Buffer.alloc(64)]);
   await f.api.updateMeal(f.id, {
