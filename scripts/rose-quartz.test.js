@@ -65,16 +65,25 @@ test('Rose Quartz defines the agreed light tokens', () => {
   assert.match(tokens, /--danger:\s*#A8323E/);
 });
 
-test('Rose Quartz is light-only and leaves the dark theme untouched', () => {
-  const darkBlock = tokens.slice(tokens.indexOf('/* --- Northern Pastel / dark adaptation --- */'), tokens.indexOf('/* --- Northern Pastel / light --- */'));
-  const roseBlock = tokens.slice(tokens.indexOf('/* --- Rose Quartz / light only --- */'), tokens.indexOf('/* --- Spacing & Shape --- */'));
-  assert.ok(darkBlock.length > 0 && roseBlock.length > 0);
-  assert.doesNotMatch(tokens, /\[data-theme="dark"\]\[data-scheme="rose-quartz"\]/);
+test('Rose Quartz has a dark adaptation while Northern Pastel keeps its dark base', () => {
+  const darkBase = tokens.slice(tokens.indexOf('/* --- Northern Pastel / dark adaptation --- */'), tokens.indexOf('/* --- Northern Pastel / light --- */'));
+  const roseLight = tokens.slice(tokens.indexOf('/* --- Rose Quartz / light --- */'), tokens.indexOf('/* --- Rose Quartz / dark adaptation --- */'));
+  const roseDark = tokens.slice(tokens.indexOf('/* --- Rose Quartz / dark adaptation --- */'), tokens.indexOf('/* --- Spacing & Shape --- */'));
+  assert.ok(darkBase.length > 0 && roseLight.length > 0 && roseDark.length > 0);
   for (const roseToken of ['#F8F4F5', '#8E4A67', '#B76A7A', '#B05A4B', '#7E3F52']) {
-    assert.doesNotMatch(darkBlock, new RegExp(roseToken, 'i'), `${roseToken} must not enter the dark theme`);
+    assert.doesNotMatch(darkBase, new RegExp(roseToken, 'i'), `${roseToken} must not alter the dark base`);
   }
-  assert.match(roseBlock, /--bg:\s*#F8F4F5/);
-  assert.match(roseBlock, /--accent:\s*#7E3F52/);
+  assert.match(darkBase, /--bg:\s*#171C1A/);
+  assert.match(darkBase, /--accent:\s*#9BC2B2/);
+  assert.match(roseLight, /\[data-theme="light"\]\[data-scheme="rose-quartz"\]/);
+  assert.match(roseLight, /--bg:\s*#F8F4F5/);
+  assert.match(roseLight, /--accent:\s*#7E3F52/);
+  assert.match(roseDark, /\[data-theme="dark"\]\[data-scheme="rose-quartz"\]/);
+  assert.match(roseDark, /--bg:\s*#1D1719/);
+  assert.match(roseDark, /--accent:\s*#D59AB0/);
+  assert.match(roseDark, /--protein-color:\s*#C89BB4/);
+  assert.match(roseDark, /--ring-track:\s*#4A3A40/);
+  assert.match(roseDark, /--fasting-cta:\s*#A25E74/);
 });
 
 test('both scheme names are localized and the old descriptions are gone', () => {
