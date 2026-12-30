@@ -70,6 +70,10 @@ test('Diary places Trace in the page header and has no floating FAB', () => {
   const headerEnd = diary.indexOf('</header>', headerStart);
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   assert.match(diary.slice(headerStart, headerEnd), /<TraceBentoButton variant="header" \/>/);
+  assert.match(diary, /class:with-trace=\{\$aiEffectivelyEnabled\}/);
+  assert.match(diary, /:global\(\.diary-topbar-actions\.with-trace\) \{[\s\S]*?right: calc\(var\(--page-px, 16px\) \+ 46px\);/);
+  assert.match(diary, /@media \(max-width: 360px\) \{[\s\S]*?:global\(\.diary-topbar-actions\.with-trace \.water-topbar-badge\) \{[\s\S]*?display: none;/);
+  assert.match(diary, /:global\(\.diary-topbar-actions\.with-trace > \.btn-icon\) \{[\s\S]*?width: 32px;/);
   assert.doesNotMatch(summary, /border-left:\s*3px/);
   assert.doesNotMatch(trace, /class="ai-fab"/);
   assert.match(read('src/components/ai/TraceBentoButton.svelte'), /class="trace-bento-btn"/);

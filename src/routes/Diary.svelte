@@ -58,7 +58,8 @@
            diaryRailShowSummary, diaryRailShowWater, diaryRailShowBodyStats,
            diaryRailShowActivity as diaryRailShowActivityWidget,
            diaryRailShowNotes,
-           forceMobileLayout } from '../stores/settings.js';
+           forceMobileLayout,
+           aiEffectivelyEnabled } from '../stores/settings.js';
   import { dayActivity, activitySummary, loadActivity, deleteActivity } from '../stores/activity.js';
   import { activityDisplayName } from '../lib/activity-picker.js';
   import WaterBanner  from '../components/banners/WaterBanner.svelte';
@@ -1925,7 +1926,7 @@
 
 <div class="page-shell diary-page">
   <!-- Action icons — fixed at top-right, same level as hamburger -->
-  <div use:portal class="diary-topbar-actions" class:select-mode-actions={selectMode}>
+  <div use:portal class="diary-topbar-actions" class:select-mode-actions={selectMode} class:with-trace={$aiEffectivelyEnabled}>
     {#if selectMode}
       <button class="btn-icon" on:click={exitSelectMode} aria-label={$_('diary.actions.cancel_selection')} title={$_('diary.actions.cancel_selection')}>
         <span class="material-symbols-rounded">close</span>
@@ -3267,6 +3268,27 @@
     align-items: center;
     gap: 6px;
     pointer-events: all;
+  }
+  /* Leave room for the 40px Trace button and a 6px gap in the page header. */
+  :global(.diary-topbar-actions.with-trace) {
+    right: calc(var(--page-px, 16px) + 46px);
+  }
+  @media (max-width: 360px) {
+    :global(.diary-topbar-actions.with-trace) {
+      gap: 4px;
+    }
+    :global(.diary-topbar-actions.with-trace > .btn-icon) {
+      width: 32px;
+    }
+    :global(.diary-topbar-actions.with-trace .water-topbar-btn) {
+      width: 40px;
+      min-width: 40px;
+      padding: 0;
+      gap: 0;
+    }
+    :global(.diary-topbar-actions.with-trace .water-topbar-badge) {
+      display: none;
+    }
   }
   .water-topbar-btn {
     flex-direction: row; gap: 4px; width: auto; min-width: 64px; padding: 0 10px;
