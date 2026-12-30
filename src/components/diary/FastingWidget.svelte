@@ -381,12 +381,18 @@
   .fast-custom-name { width: 130px !important; }
   .fast-custom-suffix { font-size: 12px; color: var(--text-2); }
   .fast-custom-save { padding: 4px; color: var(--accent); }
-  .fast-start-btn { width: 100%; height: auto; min-height: 56px; padding: 14px 24px;
-    border-radius: 20px; background: var(--fasting-cta); color: #FFFFFF;
-    border: 1px solid var(--fasting-cta); font-size: 16px; font-weight: 600;
-    line-height: 1.2; flex-shrink: 0; box-shadow: none;
+  .fast-start-btn {
+    width: 50%; height: 28px; min-height: 0; padding: 0 12px; align-self: center;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--fasting-cta) 70%, transparent);
+    color: #FFFFFF;
+    border: 1px solid color-mix(in srgb, var(--fasting-cta) 70%, transparent);
+    font-size: 16px; font-weight: 600; line-height: 1.2; flex-shrink: 0; box-shadow: none;
   }
-  .fast-start-btn:hover { background: var(--fasting-cta-hover); border-color: var(--fasting-cta-hover); }
+  .fast-start-btn:hover {
+    background: color-mix(in srgb, var(--fasting-cta-hover) 85%, transparent);
+    border-color: color-mix(in srgb, var(--fasting-cta-hover) 85%, transparent);
+  }
   .fast-start-btn:active { transform: scale(0.98); }
 
   .fast-active { display: flex; flex-direction: column; gap: 10px; }

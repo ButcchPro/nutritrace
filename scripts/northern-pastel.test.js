@@ -68,19 +68,23 @@ test('the calorie ring is clean white with quiet pastel arcs', () => {
   assert.match(ring, /stroke="var\(--carbs-color\)"/);
   assert.match(ring, /stroke="var\(--fats-color\)"/);
   assert.doesNotMatch(ring, /var\(--macro-calories-dim\)/);
-  assert.doesNotMatch(ring, /Calories progress ring/);
+  assert.match(ring, /Outer calorie progress ring/);
+  assert.match(ring, /stroke="var\(--macro-calories\)"/);
+  assert.match(ring, /opacity="0\.55"/);
+  assert.match(ring, /\$: caloriesPct = caloriesGoal \? Math\.min\(\$aCals \/ caloriesGoal, 1\) : 0;/);
   assert.match(ring, /\.ring-cals\s*\{[\s\S]*?color: var\(--ring-text\);/);
   assert.match(ring, /\.ring-unit\s*\{[\s\S]*?color: var\(--ring-muted\);/);
   assert.match(ring, /\.ring-goal\s*\{[\s\S]*?color: var\(--ring-muted\);/);
 });
 
-test('the fasting Start CTA is a large full-width forest pill', () => {
+test('the fasting Start CTA is a half-size translucent forest pill', () => {
   const rule = fasting.slice(fasting.indexOf('  .fast-start-btn {'), fasting.indexOf('  .fast-active {'));
-  assert.match(rule, /width: 100%;/);
-  assert.match(rule, /min-height: 56px;/);
-  assert.match(rule, /padding: 14px 24px;/);
+  assert.match(rule, /width: 50%; height: 28px;/);
+  assert.match(rule, /min-height: 0;/);
+  assert.match(rule, /padding: 0 12px;/);
+  assert.match(rule, /align-self: center;/);
   assert.match(rule, /border-radius: 20px;/);
-  assert.match(rule, /background: var\(--fasting-cta\);/);
+  assert.match(rule, /background: color-mix\(in srgb, var\(--fasting-cta\) 70%, transparent\);/);
   assert.match(rule, /color: #FFFFFF;/);
   assert.match(rule, /font-size: 16px;/);
   assert.match(rule, /font-weight: 600;/);

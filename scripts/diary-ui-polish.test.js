@@ -48,13 +48,13 @@ test('meal cards keep one add-food affordance and label the quick-calorie action
   assert.match(diary, /_mealEnergy\.value\.toLocaleString\(\$locale \|\| undefined\)\} \{_energyUnitLabel\}/);
 });
 
-test('fasting idle card uses one scrollable chip row, a full-width start button and amber accent', () => {
+test('fasting idle card uses one scrollable chip row, a half-size start button and sage/amber accents', () => {
   const cardCss = fasting.slice(fasting.indexOf('.fasting-card {'), fasting.indexOf('.fasting-card.active'));
   assert.match(cardCss, /margin: 0;/);
   assert.doesNotMatch(cardCss, /var\(--page-px\)/);
   assert.match(fasting, /class="fast-idle-head"/);
   assert.match(fasting, /\.fast-idle-presets \{[\s\S]*?flex-wrap: nowrap;[\s\S]*?overflow-x: auto;/);
-  assert.match(fasting, /\.fast-start-btn \{ width: 100%;/);
+  assert.match(fasting, /\.fast-start-btn \{\s*width: 50%; height: 28px;/);
   assert.doesNotMatch(fasting, /border-left:\s*3px/);
   assert.match(fasting, /\.fast-preset\.active \{[\s\S]*?var\(--macro-fat\)/);
   assert.match(fasting, /\.fast-end-btn \{[\s\S]*?background: #1F2937;[\s\S]*?color: #FFFFFF;/);

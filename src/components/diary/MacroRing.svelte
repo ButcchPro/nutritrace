@@ -71,6 +71,8 @@
   $: carbsRotate   = fatRotate + (fatKcal / (total || 1)) * 360;
   $: proteinRotate = carbsRotate + (carbsKcal / (total || 1)) * 360;
 
+  $: caloriesPct = caloriesGoal ? Math.min($aCals / caloriesGoal, 1) : 0;
+  $: bgOffset    = C - C * caloriesPct;
 </script>
 
 <div class="ring-wrap">
@@ -86,6 +88,18 @@
       fill="none"
       stroke="var(--ring-track)"
       stroke-width={STROKE}
+    />
+    <!-- Outer calorie progress ring -->
+    <circle
+      cx={SIZE/2} cy={SIZE/2} r={R}
+      fill="none"
+      stroke="var(--macro-calories)"
+      stroke-width={STROKE}
+      stroke-dasharray={C}
+      stroke-dashoffset={bgOffset}
+      stroke-linecap="round"
+      transform="rotate(-90 {SIZE/2} {SIZE/2})"
+      opacity="0.55"
     />
     <!-- Fat segment -->
     <circle
