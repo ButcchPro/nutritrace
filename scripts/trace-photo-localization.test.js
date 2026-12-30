@@ -74,8 +74,8 @@ test('logFoodTool localizes only the diary snapshot, not the library source', ()
   assert.match(log, /food_name: item\.name \|\| food\.name/);
   assert.match(log, /food_name: item\.name \|\| saved\.name/);
   assert.match(log, /keeping the same food\/source identifier, portion, meal and diary_name/);
-  assert.match(log, /NtApi\.createFood\(\{ \.\.\.chosen, created_at/);
-  assert.match(log, /NtApi\.createFood\(\{ \.\.\.food, created_at/);
+  assert.match(log, /NtApi\.createFood\(\{ \.\.\.chosen, category: ctx\.category, created_at/);
+  assert.match(log, /NtApi\.createFood\(\{ \.\.\.food, category: ctx\.category, created_at/);
   assert.match(log, /const item = scaledItem\(saved, ctx\);/);
 });
 

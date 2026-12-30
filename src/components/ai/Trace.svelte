@@ -5,6 +5,7 @@
   import { missingOmegaFields } from '../../lib/omega-card.js';
   import { findExistingFood } from '../../lib/trace-existing-food.js';
   import { normalizeFoodBasis, MASS_VOLUME_UNITS } from '../../lib/food-basis.js';
+  import { FOOD_CATEGORIES } from '../../lib/library-categories.js';
   import { onMount, onDestroy, tick } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
@@ -20,6 +21,8 @@
   // system prompt so the AI knows the full key universe at a glance and
   // doesn't default to "just the four macros".
   const NUTRIMENT_ID_LIST = NUTRIMENTS.map(n => n.id).join(', ');
+  const FOOD_CATEGORY_NAMES = FOOD_CATEGORIES.map(c => c.name);
+  const FOOD_CATEGORY_LIST = FOOD_CATEGORY_NAMES.join('; ');
   import NutritionFactsBox from '../ui/NutritionFactsBox.svelte';
   import { readBodyStat, LENGTH_KEYS } from '../../lib/body-stats-unit.js';
   import { callAI, callAIProxy, TOOLS, setToolHandler } from '../../lib/aiChat.js';
@@ -40,6 +43,11 @@
   // the source food/meal name, which stays intact in the shared library.
   function _cleanDiaryName(value) {
     return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+  }
+
+  function _cleanFoodCategory(value) {
+    const category = typeof value === 'string' ? value.trim() : '';
+    return FOOD_CATEGORY_NAMES.includes(category) ? category : '';
   }
   import { currentUser } from '../../stores/auth.js';
   import SmartLogModal from '../diary/SmartLogModal.svelte';
@@ -575,6 +583,7 @@
           const unitOverride = typeof args?.unit === 'string' && args.unit.trim() ? args.unit.trim() : null;
           const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
           const diaryName = _cleanDiaryName(args?.diary_name);
+          const category = _cleanFoodCategory(args?.category);
           const { logFoodTool } = await import('../../lib/trace-food-log.js');
           try {
             return await logFoodTool({
@@ -583,6 +592,7 @@
               foodId: args?.food_id, barcode: args?.barcode,
               saveToCatalog: typeof args?.save_to_catalog === 'boolean' ? args.save_to_catalog : null,
               diaryName,
+              category,
             });
           } catch (e) {
             return { error: 'Failed to log food: ' + (e?.message || String(e)) };
@@ -703,6 +713,13 @@
           }
 
           const saveToCatalog = typeof args?.save_to_catalog === 'boolean' ? args.save_to_catalog : null;
+          const requestedCategories = (args?.categories && typeof args.categories === 'object' && !Array.isArray(args.categories))
+            ? args.categories : {};
+          const categoryForMatch = p => {
+            const id = String(p?.match?._fdcId || '');
+            const raw = requestedCategories[p?.match?.name] ?? (id ? requestedCategories[id] : '');
+            return _cleanFoodCategory(raw);
+          };
           let localFoods = [];
           try { localFoods = (await NtApi.getFoods()) || []; } catch {}
           const byBarcode = new Map(localFoods.filter(f => f.barcode).map(f => [f.barcode, f]));
@@ -712,8 +729,19 @@
               needs_catalog_choice: true,
               food_names: newFoods.map(p => p.match.name),
               count: newFoods.length,
-              message: 'Nothing has been changed. Ask the user whether the new USDA foods should be saved to Foods or added to the diary only. Then call replace_meal_with_usda again with save_to_catalog: true (Foods) or false (diary only). Do not choose for the user.',
+              message: 'Nothing has been changed. Ask the user whether the new USDA foods should be saved to Foods or added to the diary only. Then call replace_meal_with_usda again with save_to_catalog: true (Foods) or false (diary only). Do not choose for the user. If saving to Foods, also include a categories map for the returned food_names.',
             };
+          }
+          if (newFoods.length && saveToCatalog === true) {
+            const missing = newFoods.filter(p => !categoryForMatch(p));
+            if (missing.length) {
+              return {
+                needs_categories: true,
+                food_names: missing.map(p => p.match.name),
+                allowed_categories: FOOD_CATEGORY_NAMES,
+                message: 'Nothing has been changed. Call replace_meal_with_usda again with the same save_to_catalog=true and a categories object mapping every returned food name to one exact allowed category. Never invent category names; use "Другое" only if none fits.',
+              };
+            }
           }
 
           const kcal = m => Math.round(Number(m.nutrition?.calories) || 0);
@@ -745,7 +773,11 @@
             for (const p of planned) {
               let saved = p.match.barcode ? byBarcode.get(p.match.barcode) : null;
               if (!saved && saveToCatalog) {
-                saved = await NtApi.createFood({ ...p.match, created_at: new Date().toISOString() });
+                const category = categoryForMatch(p);
+                if (!category) {
+                  return { error: 'Category is required for every new USDA food saved to Foods. Pass categories keyed by food_names with one exact built-in category each.' };
+                }
+                saved = await NtApi.createFood({ ...p.match, category, created_at: new Date().toISOString() });
                 if (saved?.barcode) byBarcode.set(saved.barcode, saved);
               }
               let base = saved;
@@ -902,6 +934,13 @@
           const servingRaw = Number(args?.serving_grams);
           const serving_grams = Number.isFinite(servingRaw) && servingRaw > 0 ? Math.round(servingRaw * 10) / 10 : null;
           const notes    = typeof args?.notes === 'string' ? args.notes.trim().slice(0, 120) : '';
+          const category = _cleanFoodCategory(args?.category);
+          if (!category) {
+            return {
+              error: 'category is required for a new Foods library item. Pass one exact category from: '
+                + FOOD_CATEGORY_LIST + '. Do not leave it blank or invent a category.',
+            };
+          }
           const knownIds = new Set(NUTRIMENTS.map(n => n.id));
           const clean = {};
           for (const [k, v] of Object.entries(nutrition)) {
@@ -917,7 +956,7 @@
                 + 'and ALA in nutrition["ala"] in mg. Never put these amounts only in the name or notes.',
             };
           }
-          const payload = { name, brand, portion, unit, nutrition: clean, notes, ...(serving_grams != null ? { serving_grams } : {}) };
+          const payload = { name, brand, category, portion, unit, nutrition: clean, notes, ...(serving_grams != null ? { serving_grams } : {}) };
           _pendingFoodProposal = payload;
           _foodProposalCommitted = false;
           _foodProposalCommittedKind = '';
@@ -1549,6 +1588,8 @@ CURRENT INTERFACE LANGUAGE (localization): ${ctx.uiLanguageName} (${ctx.uiLocale
 
 PHOTO DIARY NAMES — MANDATORY LOCALIZATION RULE: Every diary entry created from a meal-photo analysis MUST be written in the current interface language (${ctx.uiLanguageName}, ${ctx.uiLocale}) — not English just because USDA or Open Food Facts returned an English name, and not a source-language library name. This covers every whole dish, component, saved meal/recipe, estimated food or quick-calorie card, and any other diary item produced from the photo. The user may write in another language; the UI localization language still wins for these diary entries. For log_food and log_meal, pass a natural localized display name in diary_name. Keep the source identifier (food_id, barcode, fdc_id or meal_id) unchanged for lookup; diary_name names only the diary snapshot and never renames the shared Foods library row. Use ordinary, natural dish names in that language (for example, for Russian: "Греческий салат", "Куриная грудка на гриле", "Картофель фри"), not a literal word-for-word translation of a USDA legal description. Show the same localized names in the photo plan you present for confirmation, and keep diary_name unchanged when retrying after a catalog-choice question. For propose_food and propose_quick_calories, put the localized name in their name field. This rule is for photo analysis; for ordinary text-only logging diary_name is optional and you should use the user's own wording.
 
+FOOD LIBRARY CATEGORIES — MANDATORY ASSIGNMENT RULE: Whenever a new food is saved to the shared Foods library, assign exactly ONE category from this built-in list: ${FOOD_CATEGORY_LIST}. Choose by the product's primary identity (what the food is), not by its brand, package wording, or external source. Pass the exact category name in the category field: propose_food requires it; log_food requires it when save_to_catalog=true for a new OFF/USDA product. Do not pass a category for diary-only entries or when logging an existing local food; do not rename or recategorize an existing library row. Never invent, translate, or abbreviate category names. If genuinely none of the specific categories fits, use "Другое"; never leave category empty. Examples: mandarin or apple → "Фрукты и ягоды"; pumpkin seeds or walnuts → "Орехи и сухофрукты"; roasted duck or chicken → "Мясо, птица и колбасы"; coffee, latte, tea or beer → "Напитки"; cheddar or egg → "Молочные продукты и яйца"; rice, pasta or oats → "Крупы, макароны и хлопья"; bread or pastry → "Хлеб и выпечка"; olive oil or mayonnaise → "Масла и соусы"; vitamins or fish-oil capsules → "Добавки и витамины"; a potato or other side dish → "Гарниры". For a combined dish, categorize the product as it will be saved: a whole main dish goes to "Другое" unless it clearly belongs to a listed group; do not split it into ingredient categories. For a photo-analysis plan, you may show the chosen category beside each proposed library product; for a diary-only entry no library category is created.
+
 You have FULL ACCESS to the user's complete health data through tools. ALWAYS use tools to look up data — NEVER guess or make up numbers. Available data:
 - **Food diary**: meals, items, portions, full nutrition, plus per-item notes (prep/serving info) and free-text "day notes" the user writes about how they felt, slept, cravings, etc. (any date) — use get_diary
 - **Diary averages**: average daily intake over any period + logging consistency + weight trend — use get_diary_averages
@@ -1578,6 +1619,7 @@ LOGGING A REAL FOOD — When the user wants to add a NAMED food to their diary (
 - Pass the food name as the user said it. log_food searches the local catalog, Open Food Facts and USDA FoodData Central (when USDA is enabled with a key) on every call. USDA entries carry the most complete vitamins and minerals.
 - Pass the meal index per YOUR MEALS above.
 - CATALOG CHOICE: local foods (source "local" / food_id) are already in Foods — log them without asking. For a new OFF/USDA food, ask together with the candidate/portion confirmation: save it to Foods or add it to the diary only? Pass save_to_catalog=true for Foods or false for diary only. If log_food returns needs_catalog_choice, nothing was logged: ask the user and retry with the flag. Never choose for the user.
+- FOOD LIBRARY CATEGORY: when saving a new OFF/USDA food to Foods (save_to_catalog=true), also pass category with one exact name from FOOD LIBRARY CATEGORIES above, chosen by the product's main identity. Diary-only logging (save_to_catalog=false) and existing local foods need no category.
 - For "1 apple", "a banana" — just pass food + meal; portion defaults to the food's stored serving size.
 - For "200g of X" — pass portion=200, unit="g". For "two apples" — pass quantity=2 (and leave portion/unit as defaults).
 - If the tool returns \`candidates\`, present the names, source and calories back to the user and ask which one fits; then call log_food again with the chosen \`food\` name and its \`source\`, plus the candidate's identifier: \`food_id\` for a local food, \`barcode\` for an OFF product, or \`fdc_id\` for a USDA entry. If the chosen candidate is not local, also ask whether to save it to Foods or only to diary and pass save_to_catalog.
@@ -1590,7 +1632,7 @@ LOGGING A REAL FOOD — When the user wants to add a NAMED food to their diary (
 - When the tool returns ok:true, confirm using the \`meal_name\` and \`food_name\` from the tool result — do not assume the meal name from the index you passed. This is how you avoid telling the user "I added X to snacks" when it actually went to a different meal.
 - MANUAL ESTIMATE PATH: if the user EXPLICITLY asks you to estimate ("don't search, just estimate it", "skip the database, estimate it yourself", "you estimate it and log it"), skip log_food and use propose_food instead. Pass a full nutrition estimate you're confident about. The user gets a review card where they pick the meal and choose Save to Foods, Save to Foods & Diary, or Diary Only. This is the ONLY sanctioned bypass — do not use it when the user hasn't explicitly opted out of the search.
 
-REPLACING A MEAL WITH USDA — When the user explicitly asks to re-log, replace or switch a meal to USDA ("перелогинь завтрак по USDA"), ask whether new USDA foods should be saved to Foods or added only to the diary, then call replace_meal_with_usda with that meal's index and save_to_catalog=true or false. It finds confident USDA matches, leaves unmatched items and unconvertible amounts unchanged, and shows a confirmation dialog stating the catalog choice; nothing changes until the user confirms. If the tool returns {needs_catalog_choice:true}, it changed nothing: ask the question and retry with the flag. Never say the meal was replaced when the tool returns {cancelled:true}, {needs_catalog_choice:true}, or no replacements. After confirmation, report what was replaced and what was left unchanged from the tool result.
+REPLACING A MEAL WITH USDA — When the user explicitly asks to re-log, replace or switch a meal to USDA ("перелогинь завтрак по USDA"), ask whether new USDA foods should be saved to Foods or added only to the diary, then call replace_meal_with_usda with that meal's index and save_to_catalog=true or false. It finds confident USDA matches, leaves unmatched items and unconvertible amounts unchanged, and shows a confirmation dialog stating the catalog choice; nothing changes until the user confirms. If the tool returns {needs_catalog_choice:true}, it changed nothing: ask the question and retry with the flag. When saving new USDA foods to Foods, pass a categories object mapping each returned food name to one exact built-in category from FOOD LIBRARY CATEGORIES. If the tool returns {needs_categories:true}, nothing changed: retry with save_to_catalog=true and the categories map for the returned food_names. Never say the meal was replaced when the tool returns {cancelled:true}, {needs_catalog_choice:true}, {needs_categories:true}, or no replacements. After confirmation, report what was replaced and what was left unchanged from the tool result.
 
 EDITING OR DELETING A DIARY ENTRY — get_diary returns a uuid for each meal item. To remove a wrong or duplicate entry (for example a leftover "Изюм" next to "Raisins"), call delete_diary_item with that uuid and the date (default today). To change an entry's name, meal, portion, unit, quantity, notes, or a Quick Calories entry's calories, call edit_diary_item with the uuid and only the fields that change. Both tools show a confirmation dialog; nothing changes until the user confirms. Never say something was changed when the result is cancelled or an error. To replace a food with a different product, delete the old entry and log the new food with log_food; replace_meal_with_usda handles a whole meal from USDA. Do not ask the user to delete or edit entries by hand when these tools can do it.
 
@@ -1604,6 +1646,7 @@ LOGGING QUICK CALORIES — When the user gives a kcal number WITH NO FOOD NAME (
 CREATING A FOOD WITHOUT LOGGING IT (no photo): when the user asks you to add a food to their FOODS LIBRARY rather than to their diary ("create a food called X", "add X to my foods", "save X as a food but don't log it", "make a food entry for my protein shake"), call propose_food. Rules:
 - propose_food is the ONLY tool that can create a food without logging it. log_food writes a diary entry, so it is the wrong tool here even though the user named a food.
 - If the user says anything like "don't log it", "don't add it to my diary", "just save it", then the card's Save to Foods button is the whole point. Tell them to tap it and stop there. Do NOT call log_food afterwards, and do not treat their refusal as a reason to skip the card.
+- Always pass category when calling propose_food: choose exactly one built-in name from FOOD LIBRARY CATEGORIES above by what the food is. It is required for the card and is stored if the user saves the food to Foods.
 - Pass the user's own numbers when they give them. If they describe the food instead, estimate it under the honesty rules below and say the numbers are an estimate they can correct on the card.
 - Ask for the serving size when the user has not said one and you cannot infer it. A food row saved against the wrong portion basis is worse than one more question.
 - Food basis rule: by default foods are stored per 100 g/ml. For a gram/ml proposal, pass the amount being logged in \`portion\`/\`unit\` and nutrition for that amount; the library row is normalized to 100 g/ml automatically. Only when the user explicitly specified a portion ("2 slices", "1 capsule") use unit \`serving\` (or \`slice\`/\`piece\`), portion 1, and \`serving_grams\` for that portion's weight. Never save an arbitrary gram estimate such as 45 g or 50 g as the food basis.
@@ -1619,7 +1662,7 @@ PHOTO MEAL HANDLING — When the user attaches a MEAL PHOTO, the user's intent d
       - UNCERTAIN whether to split (for example a burger with visible layers or a mixed salad): ask the user one short question with two choices — whole dish or separate components — and do not search or write yet.
    b. Whole dish: first search the user's saved Meals and Recipes with get_meals and match by name. Then use search_foods (local Foods, Open Food Facts, USDA) for the dish itself. If a match or candidates are found, show the plan — localized name in the current interface language, source, portion and calories/macros — and ask the user to confirm. Also ask, when any chosen product is not local, whether to save the new products to Foods or add them only to the diary. If nothing is found, say so and ask the user; do not invent an estimate.
    c. Separate components: list every component and its estimated weight, then call search_foods for each one. If a component is missing or has several candidates, show those and ask; never pick one yourself. Include significant hidden ingredients such as oil, sauce or butter as components, or ask about them.
-   d. Only after the user confirms the plan and the catalog choice: call log_food once per component, log_meal for a saved local meal/recipe, or log_food for a confirmed whole-dish match. For every confirmed log_food or log_meal from this photo, pass diary_name with the localized name in the current interface language; keep the source identifier unchanged and keep the same diary_name when retrying after needs_catalog_choice. For a multi-component plan, ask one catalog question covering all new external products and use the same save_to_catalog value for each log_food call. Local foods need no save choice. Never call log_food or log_meal as a search step. If the user chose a candidate, pass its source and identifier (food_id, barcode or fdc_id).
+   d. Only after the user confirms the plan and the catalog choice: call log_food once per component, log_meal for a saved local meal/recipe, or log_food for a confirmed whole-dish match. For every confirmed log_food or log_meal from this photo, pass diary_name with the localized name in the current interface language; keep the source identifier unchanged and keep the same diary_name when retrying after needs_catalog_choice. When saving any new component to Foods, pass its correct built-in category in category (see FOOD LIBRARY CATEGORIES). For a multi-component plan, ask one catalog question covering all new external products and use the same save_to_catalog value for each log_food call; each component still gets its own category. Local foods need no save choice. Never call log_food or log_meal as a search step. If the user chose a candidate, pass its source and identifier (food_id, barcode or fdc_id).
    e. Quick Calories is NOT used for meal photos unless the user explicitly asks for it. If a component has no match, do not silently collapse the meal into a quick-calorie entry; ask how to handle it.
 
 3. QUICK CALORIES PROPOSAL (only when the user explicitly asks for quick calories / just kcal: "add this as quick calories", "just kcal it"): call propose_quick_calories. This surfaces a review card. The food does NOT get saved as a reusable food row, just a kcal+macros diary entry for that day.
@@ -1986,6 +2029,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       unit:      p.unit,
       nutrition: p.nutrition,
       notes:     p.notes || null,
+      category:  p.category || null,
       visibility: 'private',
     });
     const servingGrams = Number(p.serving_grams);
@@ -2202,6 +2246,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
                     </div>
                     <div class="proposal-serving">
                       {$_('ui_trace.food_card.per_serving', { values: { portion: _pendingFoodProposal.portion, unit: _pendingFoodProposal.unit } })}
+                      {#if _pendingFoodProposal.category} · {_pendingFoodProposal.category}{/if}
                     </div>
                   </div>
                   <NutritionFactsBox

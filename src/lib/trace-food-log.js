@@ -6,6 +6,15 @@ import { addDiaryItem } from '../stores/diary.js';
 import { needsFullLookup, offNutritionStatus } from './off-nutrition.js';
 import { findSingleExactMatch, mergeCandidates, normalizeName, scaleNutrition } from './usda-match.js';
 import { scaleFactor } from './units.js';
+import { FOOD_CATEGORIES } from './library-categories.js';
+
+const FOOD_CATEGORY_NAMES = FOOD_CATEGORIES.map(c => c.name);
+const FOOD_CATEGORY_LIST = FOOD_CATEGORY_NAMES.join('; ');
+
+function cleanFoodCategory(value) {
+  const category = typeof value === 'string' ? value.trim() : '';
+  return FOOD_CATEGORY_NAMES.includes(category) ? category : '';
+}
 
 function usdaKeyForUser() {
   try {
@@ -72,7 +81,7 @@ function catalogChoice(food, source, ctx) {
   return {
     needs_catalog_choice: true,
     ...candidateOf(source, food),
-    message: `"${food.name || 'This food'}" is not in the Foods library yet. Ask the user: save it to Foods or log it to the diary only? Ask together with any portion or candidate confirmation. Nothing has been logged. Do not choose for the user. After the answer, call log_food again with save_to_catalog: true (Foods) or false (diary only), keeping the same food/source identifier, portion, meal and diary_name.`,
+    message: `"${food.name || 'This food'}" is not in the Foods library yet. Ask the user: save it to Foods or log it to the diary only? Ask together with any portion or candidate confirmation. Nothing has been logged. Do not choose for the user. After the answer, call log_food again with save_to_catalog: true (Foods) or false (diary only), keeping the same food/source identifier, portion, meal and diary_name. If saving to Foods, also pass category as one exact name from: ${FOOD_CATEGORY_LIST}.`,
   };
 }
 
@@ -122,9 +131,14 @@ async function logOff(hit, ctx) {
   }
   let saved = existing;
   if (!saved) {
-    saved = ctx.saveToCatalog
-      ? await NtApi.createFood({ ...chosen, created_at: new Date().toISOString() })
-      : oneOffFood(chosen);
+    if (ctx.saveToCatalog) {
+      if (!ctx.category) {
+        return { error: `Category is required when saving a new food to Foods. Pass category as one exact name from: ${FOOD_CATEGORY_LIST}.` };
+      }
+      saved = await NtApi.createFood({ ...chosen, category: ctx.category, created_at: new Date().toISOString() });
+    } else {
+      saved = oneOffFood(chosen);
+    }
   }
   const item = scaledItem(saved, ctx);
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
@@ -153,9 +167,14 @@ async function logUsda(hit, ctx) {
   }
   let saved = existing;
   if (!saved) {
-    saved = ctx.saveToCatalog
-      ? await NtApi.createFood({ ...food, created_at: new Date().toISOString() })
-      : oneOffFood(food);
+    if (ctx.saveToCatalog) {
+      if (!ctx.category) {
+        return { error: `Category is required when saving a new food to Foods. Pass category as one exact name from: ${FOOD_CATEGORY_LIST}.` };
+      }
+      saved = await NtApi.createFood({ ...food, category: ctx.category, created_at: new Date().toISOString() });
+    } else {
+      saved = oneOffFood(food);
+    }
   }
   const item = scaledItem(saved, ctx);
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
@@ -168,7 +187,7 @@ async function logUsda(hit, ctx) {
   };
 }
 
-export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId, foodId, barcode, searchOnly = false, saveToCatalog = null, diaryName = '' }) {
+export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId, foodId, barcode, searchOnly = false, saveToCatalog = null, diaryName = '', category = '' }) {
   const foodQuery = String(query || '').trim();
   if (!foodQuery) return { error: 'food name is required.' };
   const cleanDiaryName = String(diaryName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -176,6 +195,7 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
     mealIdx, mealName, quantity, portionOverride, unitOverride, date,
     saveToCatalog: typeof saveToCatalog === 'boolean' ? saveToCatalog : null,
     diaryName: cleanDiaryName,
+    category: cleanFoodCategory(category),
   };
   const usdaKey = usdaKeyForUser();
   ctx.usdaKey = usdaKey;
@@ -254,7 +274,7 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
   if (candidates.length) {
     return {
       candidates,
-      hint: 'Found candidates across the searched sources. Local candidates carry food_id, OFF candidates carry barcode, and USDA candidates carry fdc_id. Ask the user which one fits (show name, brand, calories and source; USDA entries carry the most complete vitamins/minerals and their data_type). If the chosen candidate is not local, also ask whether to save it to Foods or log it to the diary only. Then call log_food again with the chosen name, source, identifier (food_id, barcode or fdc_id), and save_to_catalog (true for Foods, false for diary only). For a photo analysis, also pass diary_name in the user\'s current interface language. Local foods are already in Foods and need no save choice.',
+      hint: 'Found candidates across the searched sources. Local candidates carry food_id, OFF candidates carry barcode, and USDA candidates carry fdc_id. Ask the user which one fits (show name, brand, calories and source; USDA entries carry the most complete vitamins/minerals and their data_type). If the chosen candidate is not local, also ask whether to save it to Foods or log it to the diary only. Then call log_food again with the chosen name, source, identifier (food_id, barcode or fdc_id), and save_to_catalog (true for Foods, false for diary only). For a photo analysis, also pass diary_name in the user\'s current interface language. When saving a new food to Foods, also pass category as one exact built-in category. Local foods are already in Foods and need no save choice.',
     };
   }
   const sourceNames = [

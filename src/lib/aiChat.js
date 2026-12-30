@@ -11,6 +11,9 @@
 import { NUTRIMENTS } from './nutrition.js';
 import { getOpenAIChatParams } from './openai-chat-params.js';
 import { aiModelFor, aiRequiresApiKey, normalizeAiBaseUrl } from './ai-endpoint.js';
+import { FOOD_CATEGORIES } from './library-categories.js';
+
+const FOOD_CATEGORY_NAMES = FOOD_CATEGORIES.map(c => c.name);
 
 // Errors shown in the Trace chat are built at call time in the current
 // locale. Raw upstream/server error payloads are passed through untouched;
@@ -209,6 +212,11 @@ export const TOOLS = [
           type: 'string',
           description: 'Localized diary display name in the user\'s current interface language (max 120 chars). Always pass this for a confirmed log_food call from a meal-photo analysis, even when the user writes in another language or the source name is English. Use a natural dish/component name in that language. It changes only the diary entry name, never the Foods library row; keep food_id/barcode/fdc_id for lookup. Preserve the same diary_name when retrying after needs_catalog_choice. Optional for ordinary text-only logging.',
         },
+        category: {
+          type: 'string',
+          enum: FOOD_CATEGORY_NAMES,
+          description: 'For a NEW OFF/USDA food saved to Foods (save_to_catalog=true): required. Pick one exact built-in category by the product\'s main food identity. Never invent or translate a category name; use "Другое" only if no specific category fits. Do not pass for diary-only logging (save_to_catalog=false) or for an existing local food.',
+        },
       },
       required: ['food', 'meal'],
     },
@@ -252,6 +260,11 @@ export const TOOLS = [
         meal: { type: 'number', description: 'Meal index per YOUR MEALS in the system prompt. NEVER hardcode 0=breakfast/1=lunch/etc.' },
         date: { type: 'string', description: 'Optional YYYY-MM-DD; defaults to today.' },
         save_to_catalog: { type: 'boolean', description: 'For new USDA foods needed by the replacement: true saves them to Foods; false adds them to the diary only. Ask the user and leave unset while the choice is unknown; the tool then returns needs_catalog_choice without changing anything.' },
+        categories: {
+          type: 'object',
+          additionalProperties: { type: 'string', enum: FOOD_CATEGORY_NAMES },
+          description: 'Map of each new USDA food name (or fdc_id) to its exact built-in Foods category. Required when save_to_catalog=true for a meal with new USDA foods. The tool returns the new food_names in needs_catalog_choice or needs_categories; use those exact names as keys. Never invent categories; use "Другое" only if none fits.',
+        },
       },
       required: ['meal'],
     },
@@ -302,8 +315,9 @@ export const TOOLS = [
         serving_grams: { type: 'number', description: 'Only for an explicitly specified portion: the weight in grams of one portion when unit is serving/slice/piece and portion is 1. Stored as the food\'s serving conversion.' },
         nutrition: NUTRITION_SCHEMA,
         notes:     { type: 'string', description: 'OPTIONAL human-friendly serving descriptor saved to the food\'s Notes field (e.g. "14 chips", "1/4 cup uncooked", "1 medium slice", "approx 1 cup cooked"). Lets the user see what the per-portion weight actually corresponds to in everyday terms. Shown in the diary when "Show item notes" is enabled in Settings. Skip when the portion + unit already says everything that needs saying.' },
+        category:  { type: 'string', enum: FOOD_CATEGORY_NAMES, description: 'REQUIRED. One exact built-in Foods library category chosen by the product\'s main food identity. Used if the user saves the proposed food to Foods. Never invent or translate a category name; use "Другое" only if no specific category fits.' },
       },
-      required: ['name', 'nutrition'],
+      required: ['name', 'nutrition', 'category'],
     },
   },
   {

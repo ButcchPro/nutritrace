@@ -18,7 +18,7 @@ test('log_food has an explicit save_to_catalog choice and guards new external fo
   assert.match(log, /if \(typeof ctx\.saveToCatalog === 'boolean'\) return null;/);
   assert.match(log, /const choice = catalogChoice\(chosen, 'off', ctx\);\s*if \(choice\) return choice;/);
   assert.match(log, /const choice = catalogChoice\(food, 'usda', ctx\);\s*if \(choice\) return choice;/);
-  assert.match(log, /ctx\.saveToCatalog\s*\?\s*await NtApi\.createFood/);
+  assert.match(log, /if \(ctx\.saveToCatalog\) \{[\s\S]*?await NtApi\.createFood/);
   assert.match(log, /oneOffFood\(chosen\)/);
   assert.match(log, /oneOffFood\(food\)/);
   assert.doesNotMatch(log, /const saved = existing \|\| await NtApi\.createFood/);
