@@ -48,12 +48,16 @@ test('meal cards keep one add-food affordance and label the quick-calorie action
   assert.match(diary, /_mealEnergy\.value\.toLocaleString\(\$locale \|\| undefined\)\} \{_energyUnitLabel\}/);
 });
 
-test('fasting idle card uses one scrollable chip row, a half-size start button and sage/amber accents', () => {
+test('fasting idle card uses centered wrapping chips, a half-size start button and sage/amber accents', () => {
   const cardCss = fasting.slice(fasting.indexOf('.fasting-card {'), fasting.indexOf('.fasting-card.active'));
   assert.match(cardCss, /margin: 0;/);
   assert.doesNotMatch(cardCss, /var\(--page-px\)/);
   assert.match(fasting, /class="fast-idle-head"/);
-  assert.match(fasting, /\.fast-idle-presets \{[\s\S]*?flex-wrap: nowrap;[\s\S]*?overflow-x: auto;/);
+  const presetsCss = fasting.slice(fasting.indexOf('.fast-idle-presets {'), fasting.indexOf('.fast-preset {'));
+  assert.match(presetsCss, /flex-wrap: wrap;/);
+  assert.match(presetsCss, /justify-content: center;/);
+  assert.doesNotMatch(presetsCss, /overflow-x: auto/);
+  assert.match(fasting, /\.fast-preset \{[\s\S]*?align-items: center;[\s\S]*?justify-content: center;/);
   assert.match(fasting, /\.fast-start-btn \{\s*width: 50%; height: 28px;/);
   assert.doesNotMatch(fasting, /border-left:\s*3px/);
   assert.match(fasting, /\.fast-preset\.active \{[\s\S]*?var\(--macro-fat\)/);

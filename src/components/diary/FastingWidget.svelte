@@ -356,14 +356,16 @@
   .fast-idle-presets {
     display: flex;
     gap: 6px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    justify-content: center;
     padding: 2px 0;
   }
-  .fast-idle-presets::-webkit-scrollbar { display: none; }
   .fast-preset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
     padding: 4px 10px; font-size: 12px; font-weight: 500;
     background: var(--surface-2); border: 1px solid var(--border);
     border-radius: 99px; color: var(--text-2); cursor: pointer;
