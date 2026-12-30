@@ -381,7 +381,13 @@
   .fast-custom-name { width: 130px !important; }
   .fast-custom-suffix { font-size: 12px; color: var(--text-2); }
   .fast-custom-save { padding: 4px; color: var(--accent); }
-  .fast-start-btn { width: 100%; height: 40px; padding: 0 16px; font-size: 14px; flex-shrink: 0; }
+  .fast-start-btn { width: 100%; height: auto; min-height: 56px; padding: 14px 24px;
+    border-radius: 20px; background: var(--fasting-cta); color: #FFFFFF;
+    border: 1px solid var(--fasting-cta); font-size: 16px; font-weight: 600;
+    line-height: 1.2; flex-shrink: 0; box-shadow: none;
+  }
+  .fast-start-btn:hover { background: var(--fasting-cta-hover); border-color: var(--fasting-cta-hover); }
+  .fast-start-btn:active { transform: scale(0.98); }
 
   .fast-active { display: flex; flex-direction: column; gap: 10px; }
   .fast-active-row { display: flex; align-items: center; gap: 12px; }

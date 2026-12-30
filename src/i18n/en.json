@@ -3860,7 +3860,7 @@
     },
     "appearance": {
       "group_theme_color": "Theme & Color",
-      "group_theme_color_desc": "System theme and accent palette used across the app.",
+      "group_theme_color_desc": "System theme and color scheme used across the app.",
       "group_navigation": "Navigation",
       "group_navigation_desc": "How you get around the app and where you land on open.",
     "group_motion": "Motion",
@@ -3868,6 +3868,12 @@
       "force_mobile": "Force Mobile Layout",
       "force_mobile_desc": "For users who prefer the compact phone-style layout on large screens. When on, the large-screen breakpoints (Diary right rail, Settings two-pane, week strip) are all disabled at every viewport width, and drag-to-copy meals is turned off. Keep this off to use the full large-screen experience.",
       "hue": "Hue",
+      "color_scheme": "Color Scheme",
+      "color_scheme_desc": "Named palette for data colors, navigation and controls. Applies across the app.",
+      "schemes": {
+        "northern_pastel_name": "Northern Pastel",
+        "northern_pastel_desc": "Steel, sage and sand tones stay close in temperature, so data reads as one calm whole."
+      },
       "colors": {
         "mint": "Mint",
         "blue": "Blue",

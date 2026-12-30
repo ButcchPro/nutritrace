@@ -8,17 +8,20 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const read = p => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
 const routes = readdirSync(join(ROOT, 'src/routes')).filter(f => f.endsWith('.svelte'));
 
-test('Bento tokens define the light palette, radii and fixed macro colors', () => {
+test('Bento tokens define the Northern Pastel light palette, radii and macro colors', () => {
   const css = read('src/styles/tokens.css');
-  for (const value of ['#F4F5F7', '#FFFFFF', '#E5E7EB', '#111827', '#6B7280', '#7C3AED', '#059669', '#D97706']) {
+  for (const value of ['#F5F6F4', '#FFFFFF', '#E3E6E2', '#2C3531', '#646D6A', '#435B70', '#487368', '#8F755A', '#344A3F']) {
     assert.match(css, new RegExp(value, 'i'), value);
   }
-  assert.match(css, /--macro-protein:\s*#7C3AED/);
-  assert.match(css, /--macro-carbs:\s*#059669/);
-  assert.match(css, /--macro-fat:\s*#D97706/);
-  assert.match(css, /--macro-calories:\s*#D97706/);
+  assert.match(css, /--protein-color:\s*#435B70/);
+  assert.match(css, /--carbs-color:\s*#487368/);
+  assert.match(css, /--fats-color:\s*#8F755A/);
+  assert.match(css, /--macro-protein:\s*var\(--protein-color\)/);
+  assert.match(css, /--macro-carbs:\s*var\(--carbs-color\)/);
+  assert.match(css, /--macro-fat:\s*var\(--fats-color\)/);
+  assert.doesNotMatch(css, /\[data-accent=/);
   assert.match(css, /--radius-lg:\s*18px/);
-  assert.match(css, /--shadow-sm:\s*0 1px 2px rgba\(0, 0, 0, 0\.03\)/);
+  assert.match(css, /--shadow-sm:\s*0 1px 2px rgba\(44, 53, 49, 0\.04\)/);
 });
 
 test('shared page headers are static Bento headers with no banner variants', () => {

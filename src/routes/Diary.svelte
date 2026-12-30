@@ -3263,19 +3263,25 @@
     z-index: 41;
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 6px;
     pointer-events: all;
   }
-  .water-topbar-btn { flex-direction: column; gap: 1px; }
-  .water-topbar-btn .material-symbols-rounded { font-size: 19px; }
+  .water-topbar-btn {
+    flex-direction: row; gap: 4px; width: auto; min-width: 64px; padding: 0 10px;
+    border-radius: var(--radius-full);
+    background: var(--water-capsule-bg) !important;
+    color: var(--water-fg) !important;
+    border-color: transparent !important;
+  }
+  .water-topbar-btn .material-symbols-rounded { font-size: 19px; color: var(--water-fg); }
   .water-topbar-badge {
     display: inline-block;
-    padding: 1px 4px;
+    padding: 0;
     border-radius: 999px;
-    background: var(--surface-1);
-    color: var(--accent);
-    font-size: 8px;
-    font-weight: 700;
+    background: transparent;
+    color: var(--water-fg);
+    font-size: 10px;
+    font-weight: 600;
     line-height: 1.15;
     letter-spacing: -0.02em;
     white-space: nowrap;

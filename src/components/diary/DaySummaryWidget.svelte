@@ -104,7 +104,7 @@
     font-weight: 600;
     letter-spacing: 0;
     text-transform: uppercase;
-    color: var(--text-2);
+    color: var(--pill-fg, var(--text-2));
     text-align: center;
     line-height: 1.15;
     white-space: nowrap;

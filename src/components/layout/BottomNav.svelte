@@ -85,8 +85,8 @@
     left: 0; /* overridden by inline style */
     /* width overridden by inline style */
     height: calc(100% - 12px - var(--safe-bottom));
-    background: var(--accent-dim);
-    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    background: var(--nav-active-bg);
+    border: 1px solid color-mix(in srgb, var(--nav-active-fg) 12%, transparent);
     border-radius: var(--radius-md);
     box-shadow: none;
     transition: left var(--dur-base) var(--ease-inout);
@@ -109,7 +109,7 @@
     color: var(--text-3);
     -webkit-tap-highlight-color: transparent;
   }
-  .nav-tab.active  { color: var(--accent); }
+  .nav-tab.active  { color: var(--nav-active-fg); }
   .nav-tab:active  { transform: scale(0.92); }
 
   .nav-icon {

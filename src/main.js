@@ -39,7 +39,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e =
   if (appearance === 'system') {
     document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
     const meta = document.getElementById('theme-color-meta');
-    if (meta) meta.content = e.matches ? '#0B0D12' : '#F4F5F7';
+    if (meta) meta.content = e.matches ? '#171C1A' : '#F5F6F4';
   }
 });
 
@@ -62,13 +62,13 @@ DB.init()
       <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
                   height:100dvh;padding:32px;text-align:center;gap:16px;font-family:sans-serif;">
         <span style="font-size:48px">⚠️</span>
-        <h2 style="color:#F0F2F8">Database Error</h2>
-        <p style="color:rgba(240,242,248,0.6);max-width:300px">
+        <h2 style="color:#E9EFEA">Database Error</h2>
+        <p style="color:#AAB6B1;max-width:300px">
           Could not open the local database. Try closing other tabs or clearing site data.
         </p>
         <button onclick="location.reload()"
-          style="padding:12px 24px;border-radius:12px;background:#4FFFB0;
-                 color:#0A0B0F;font-weight:600;border:none;cursor:pointer;font-size:15px;">
+          style="padding:12px 24px;border-radius:12px;background:#344A3F;
+                 color:#FFFFFF;font-weight:600;border:none;cursor:pointer;font-size:15px;">
           Retry
         </button>
       </div>`;

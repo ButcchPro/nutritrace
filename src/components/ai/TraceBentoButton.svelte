@@ -129,7 +129,7 @@
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
     background: var(--surface-1);
-    color: var(--accent);
+    color: var(--assistant-color);
     cursor: pointer;
     touch-action: none;
     user-select: none;

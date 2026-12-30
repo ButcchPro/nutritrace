@@ -467,9 +467,16 @@
     if (chart) { chart.destroy(); chart = null; }
 
     const isDark      = document.documentElement.getAttribute('data-theme') !== 'light';
-    const gridColor   = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
-    const textColor   = isDark ? 'rgba(240,242,248,0.55)' : 'rgba(13,15,20,0.55)';
-    const accentColor = isDark ? '#4FFFB0' : '#00C47A';
+    const rootStyle   = getComputedStyle(document.documentElement);
+    const gridColor   = rootStyle.getPropertyValue('--border').trim();
+    const textColor   = rootStyle.getPropertyValue('--text-2').trim();
+    const accentColor = rootStyle.getPropertyValue('--accent').trim();
+    const withAlpha   = (hex, alpha) => {
+      const m = /^#([0-9a-f]{6})$/i.exec(hex);
+      if (!m) return hex;
+      const n = parseInt(m[1], 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    };
 
     const isBar = $statsChartType === 'bar';
     // statsShowEmptyDays controls whether dates without a logged value stay
@@ -490,9 +497,7 @@
       label: getMetricLabel(),
       data: values,
       borderColor: accentColor,
-      backgroundColor: isBar
-        ? (isDark ? 'rgba(79,255,176,0.7)' : 'rgba(0,196,122,0.7)')
-        : (isDark ? 'rgba(79,255,176,0.08)' : 'rgba(0,196,122,0.08)'),
+      backgroundColor: isBar ? withAlpha(accentColor, 0.7) : withAlpha(accentColor, 0.08),
       borderWidth: isBar ? 0 : 2.5,
       pointBackgroundColor: accentColor,
       pointRadius: displayData.length > 60 ? 0 : (isBar ? 0 : 3),

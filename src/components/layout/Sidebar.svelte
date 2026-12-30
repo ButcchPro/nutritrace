@@ -276,9 +276,9 @@
   }
   .sidebar-item:hover  { background: var(--surface-2); color: var(--text-1); }
   .sidebar-item.active {
-    background: var(--accent-dim);
-    color: var(--accent);
-    border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+    background: var(--nav-active-bg);
+    color: var(--nav-active-fg);
+    border: 1px solid color-mix(in srgb, var(--nav-active-fg) 12%, transparent);
   }
   .sidebar-item:active { transform: scale(0.98); }
 
@@ -306,7 +306,7 @@
     width: 6px;
     height: 6px;
     border-radius: var(--radius-full);
-    background: var(--accent);
+    background: var(--nav-active-fg);
     position: absolute;
     right: 10px;
     top: 50%;

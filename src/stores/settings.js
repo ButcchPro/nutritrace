@@ -1,5 +1,6 @@
 import { writable, get, derived } from 'svelte/store';
 import { DB } from '../lib/db.js';
+import { normalizeColorScheme } from '../lib/color-schemes.js';
 
 // Verbose settings sync logs gated on dev OR opt-in verbose mode
 // (Settings → Diagnostics → Verbose diagnostic logging).
@@ -81,7 +82,8 @@ export const USER_PREFS = new Set([
   'notifWellnessAlerts','notifWorkoutSummary','notifSyncFailures',
   'appriseUrl','appriseTag','gotifyUrl','gotifyToken','ntfyUrl','ntfyTopic','ntfyToken',
   // UI behavior prefs that should match across devices
-  'accentColor','startPage','goalCelebrations','pageBanners','bannerStyle','bannerAnimation','language',
+  // accentColor is the retired picker value, kept only so old saved settings survive.
+  'accentColor','colorScheme','startPage','goalCelebrations','pageBanners','bannerStyle','bannerAnimation','language',
 ]);
 
 // DEVICE_PREFS — local-only, never synced.
@@ -386,7 +388,7 @@ export async function loadServerSettings() {
     if (isNative) _mirrorServerSettings(serverSettings, forUser).catch(() => {});
 
     // After settings are written to localStorage, force-apply the theme
-    // settings directly to the DOM. The reactive `$: applyAccentColor(…)`
+    // settings directly to the DOM. The reactive `$: applyColorScheme(…)`
     // in App.svelte only fires when Svelte sees the store value change —
     // if the in-memory store value matches what the server returned, the
     // reactive skips, leaving the document still styled with whatever was
@@ -395,9 +397,9 @@ export async function loadServerSettings() {
     // values whether or not Svelte's reactive system fires.
     try {
       if (typeof window !== 'undefined') {
-        const accent = DB.getSetting('accentColor', 'mint');
+        const scheme = DB.getSetting('colorScheme', 'northern-pastel');
         const appearanceVal = DB.getSetting('appearance', 'system');
-        applyAccentColor(accent);
+        applyColorScheme(scheme);
         applyAppearance(appearanceVal);
       }
     } catch {}
@@ -666,70 +668,23 @@ export const offSearchCountry       = createSettingStore('offSearchCountry',    
 export const offUploadCountry       = createSettingStore('offUploadCountry',       'Auto');
 export const offImportPortion       = createSettingStore('offImportPortion',       'per100g');
 
-export const accentColor = createSettingStore('accentColor', 'mint');
+export const colorScheme = createSettingStore('colorScheme', 'northern-pastel');
 
-/** Apply accent color — supports named presets and custom hex (#rrggbb) */
-// Track what's currently applied so periodic re-applies (every 30s settings
-// poll, on tab visibilitychange, after login) don't unnecessarily mutate the
-// DOM and cause a visible flash. Only the first call OR a real change does
-// the work.
-let _lastAppliedAccent = null;
-export function applyAccentColor(value) {
-  if (value === _lastAppliedAccent) {
-    accentColor.set(value);
+/** Apply a named Bento color scheme. Old accent presets and custom HEX are gone. */
+let _lastAppliedScheme = null;
+export function applyColorScheme(value) {
+  const scheme = normalizeColorScheme(value);
+  if (scheme === _lastAppliedScheme) {
+    colorScheme.set(scheme);
     return;
   }
-  _lastAppliedAccent = value;
-  const isHex = /^#[0-9a-fA-F]{6}$/.test(value);
-  // Clear any previously injected custom vars
-  ['--accent','--accent-2','--accent-dim','--accent-text'].forEach(v =>
+  _lastAppliedScheme = scheme;
+  // Remove any legacy custom-accent overrides that might survive in the DOM.
+  document.documentElement.removeAttribute('data-accent');
+  ['--accent', '--accent-2', '--accent-dim', '--accent-text'].forEach(v =>
     document.documentElement.style.removeProperty(v));
-  if (value === 'mint') {
-    document.documentElement.removeAttribute('data-accent');
-  } else if (isHex) {
-    // Custom hex: remove data-accent and inject CSS vars directly
-    document.documentElement.removeAttribute('data-accent');
-    const r = parseInt(value.slice(1,3), 16);
-    const g = parseInt(value.slice(3,5), 16);
-    const b = parseInt(value.slice(5,7), 16);
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    document.documentElement.style.setProperty('--accent',      value);
-    document.documentElement.style.setProperty('--accent-2',    value);
-    document.documentElement.style.setProperty('--accent-dim',  `rgba(${r},${g},${b},0.15)`);
-    document.documentElement.style.setProperty('--accent-text', lum > 0.55 ? '#0A0B0F' : '#FFFFFF');
-  } else {
-    document.documentElement.setAttribute('data-accent', value);
-  }
-  // Tint the browser-chrome tab bar to match the accent. Chromium
-  // reads <meta name="theme-color"> and paints the address-bar strip
-  // (and the top of the focused tab on Android) with it, so multi-
-  // instance self-hosters can spot which install a tab belongs to at
-  // a glance. Favicon stays the branded NT logo (issue #108 pushback).
-  _applyThemeColor(value);
-  accentColor.set(value);
-}
-
-/** Resolve any accent value (named, hex, or fallback) to a hex string.
- *  Kept simple so we don't have to import the full picker metadata. */
-function _accentToHex(value) {
-  if (typeof value !== 'string') return null;
-  if (/^#[0-9a-fA-F]{6}$/.test(value)) return value;
-  // Names match ACCENT_COLORS in Settings.svelte's picker; both files
-  // must stay in sync when accents are added.
-  const NAMED = {
-    mint:   '#4FFFB0', blue:  '#4FC3F7', red:    '#FF7070',
-    purple: '#CE93D8', orange:'#FFB547', teal:   '#4DD0E1',
-    pink:   '#F48FB1', yellow:'#FFF176', indigo: '#9FA8DA',
-    lime:   '#C5E1A5', rose:  '#FF80AB', cyan:   '#80DEEA',
-  };
-  return NAMED[value] || null;
-}
-
-function _applyThemeColor(accentValue) {
-  const hex = _accentToHex(accentValue);
-  if (!hex) return; // Unrecognised — leave whatever applyAppearance set.
-  const meta = document.getElementById('theme-color-meta');
-  if (meta) meta.content = hex;
+  document.documentElement.setAttribute('data-scheme', scheme);
+  colorScheme.set(scheme);
 }
 
 /** Apply an appearance change and update the DOM + theme-color meta */
@@ -743,13 +698,8 @@ export function applyAppearance(value) {
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const dark = value === 'dark' || (value === 'system' && prefersDark);
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  // Re-apply the accent-tinted browser-chrome color; falling back to
-  // the bg-based colour only when no accent is loaded yet (very early
-  // boot). Without this, changing appearance would stomp the accent
-  // tint until the user touched the accent picker again.
-  const accentHex = _accentToHex(_lastAppliedAccent);
   const meta = document.getElementById('theme-color-meta');
-  if (meta) meta.content = accentHex || (dark ? '#0B0D12' : '#F4F5F7');
+  if (meta) meta.content = dark ? '#171C1A' : '#F5F6F4';
   appearance.set(value);
 }
 
