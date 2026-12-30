@@ -93,7 +93,7 @@ test('the fasting Start CTA is a half-size translucent forest pill', () => {
   assert.match(rule, /\.fast-start-btn:hover \{[\s\S]*?var\(--fasting-cta-hover\)/);
 });
 
-test('active navigation, the water capsule and the assistant cell use the scheme colors', () => {
+test('active navigation, the water capsule and the assistant header button use the scheme colors', () => {
   assert.match(nav, /\.nav-pill \{[\s\S]*?background: var\(--nav-active-bg\);/);
   assert.match(nav, /\.nav-tab\.active\s*\{ color: var\(--nav-active-fg\); \}/);
   assert.match(diary, /\.water-topbar-btn \{[\s\S]*?background: var\(--water-capsule-bg\)/);

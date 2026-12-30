@@ -5,7 +5,7 @@
   import { aiEffectivelyEnabled, quickLogEnabled } from '../../stores/settings.js';
   import { openTrace, requestTraceHold, traceUnread } from '../../stores/traceUi.js';
 
-  export let variant = 'cell'; // 'cell' (diary Bento grid) | 'header' (page header)
+  export let variant = 'cell'; // 'cell' (legacy Bento cell) | 'header' (page header)
 
   const HOLD_MS = 700;
   const CANCEL_RADIUS_PX = 100;

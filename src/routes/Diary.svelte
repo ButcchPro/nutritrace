@@ -14,6 +14,7 @@
 
   import MacroRing    from '../components/diary/MacroRing.svelte';
   import DaySummaryWidget from '../components/diary/DaySummaryWidget.svelte';
+  import TraceBentoButton from '../components/ai/TraceBentoButton.svelte';
   import WaterWidget       from '../components/diary/WaterWidget.svelte';
   import BodyStatsWidget   from '../components/diary/BodyStatsWidget.svelte';
   import ActivityImpactWidget from '../components/diary/ActivityImpactWidget.svelte';
@@ -1953,6 +1954,7 @@
     {:else}
       <h1>{$_('routes.diary.title')}</h1>
     {/if}
+    <TraceBentoButton variant="header" />
   </header>
 
   <!-- Date navigation and the desktop week strip pin as one block right

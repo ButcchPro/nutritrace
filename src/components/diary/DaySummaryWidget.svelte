@@ -10,8 +10,6 @@
    */
   import { _ } from 'svelte-i18n';
   import MacroRing from './MacroRing.svelte';
-  import TraceBentoButton from '../ai/TraceBentoButton.svelte';
-  import { aiEffectivelyEnabled } from '../../stores/settings.js';
 
   // Tweened animated totals from Diary.svelte
   export let eatenKcal    = 0;
@@ -34,7 +32,7 @@
     />
   </div>
 
-  <div class="dsw-macros" class:no-trace={!$aiEffectivelyEnabled}>
+  <div class="dsw-macros">
     <div class="dsw-macro-pill" style="--pill-bg:var(--macro-protein-dim);--pill-fg:var(--macro-protein)">
       <span class="dsw-macro-val">{Math.round(protein)} {$_('unit_symbols.g')}</span>
       <span class="dsw-macro-lbl">{$_('nutriments.proteins')}</span>
@@ -47,11 +45,6 @@
       <span class="dsw-macro-val">{Math.round(fat)} {$_('unit_symbols.g')}</span>
       <span class="dsw-macro-lbl">{$_('nutriments.fat')}</span>
     </div>
-    {#if $aiEffectivelyEnabled}
-      <div class="dsw-trace-cell">
-        <TraceBentoButton />
-      </div>
-    {/if}
   </div>
 </section>
 
@@ -70,11 +63,8 @@
 
   .dsw-macros {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .dsw-macros.no-trace {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
   .dsw-macro-pill {
     display: flex;
@@ -86,10 +76,6 @@
     aspect-ratio: 1;
     border-radius: var(--radius-md);
     background: var(--pill-bg, var(--surface-2));
-  }
-  .dsw-trace-cell {
-    min-width: 0;
-    aspect-ratio: 1;
   }
   .dsw-macro-val {
     font-size: 15px;

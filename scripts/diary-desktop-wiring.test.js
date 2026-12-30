@@ -126,7 +126,7 @@ test('WeekStrip accepts drops via application/x-nt-meal-idx MIME type', () => {
 });
 
 // ── Day Summary widget is the diary's ring + gram cards ──────────────────
-test('DaySummaryWidget shows the ring and gram-only macro cards', () => {
+test('DaySummaryWidget shows the ring and three gram-only macro cards', () => {
   // The old percent/grams toggle and summary-sheet link are gone.
   assert.doesNotMatch(daySummarySrc, /macroLegendMode/);
   assert.doesNotMatch(daySummarySrc, /open_in_full/);
@@ -137,8 +137,8 @@ test('DaySummaryWidget shows the ring and gram-only macro cards', () => {
   assert.match(daySummarySrc, /unit_symbols\.g/);
   // Bento cards use a thin border and no colored left strip.
   assert.doesNotMatch(daySummarySrc, /border-left:\s*3px/);
-  assert.match(daySummarySrc, /TraceBentoButton/);
-  assert.match(daySummarySrc, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.doesNotMatch(daySummarySrc, /TraceBentoButton/);
+  assert.match(daySummarySrc, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
   // MacroRing (not a hand-rolled ring) reused for the visualization
   assert.match(daySummarySrc, /import\s+MacroRing/);
 });

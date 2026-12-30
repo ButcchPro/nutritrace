@@ -59,12 +59,17 @@ test('navigation and common controls use solid Bento surfaces instead of gradien
   assert.match(nav, /box-shadow: none;/);
 });
 
-test('Diary embeds Trace as a fourth Bento cell and has no floating FAB', () => {
+test('Diary places Trace in the page header and has no floating FAB', () => {
   const summary = read('src/components/diary/DaySummaryWidget.svelte');
+  const diary = read('src/routes/Diary.svelte');
   const trace = read('src/components/ai/Trace.svelte');
-  assert.match(summary, /TraceBentoButton/);
-  assert.match(summary, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
-  assert.match(summary, /dsw-trace-cell/);
+  assert.doesNotMatch(summary, /TraceBentoButton|dsw-trace-cell/);
+  assert.match(summary, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(diary, /import TraceBentoButton from '\.\.\/components\/ai\/TraceBentoButton\.svelte';/);
+  const headerStart = diary.indexOf('<header bind:this={_diaryHeaderEl} class="page-header diary-header">');
+  const headerEnd = diary.indexOf('</header>', headerStart);
+  assert.ok(headerStart >= 0 && headerEnd > headerStart);
+  assert.match(diary.slice(headerStart, headerEnd), /<TraceBentoButton variant="header" \/>/);
   assert.doesNotMatch(summary, /border-left:\s*3px/);
   assert.doesNotMatch(trace, /class="ai-fab"/);
   assert.match(read('src/components/ai/TraceBentoButton.svelte'), /class="trace-bento-btn"/);
