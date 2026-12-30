@@ -194,7 +194,7 @@
       "section": "Wellness"
     },
     "sharing": {
-      "section": "Food Sharing"
+      "section": "Shared Library"
     },
     "profile_hero": {
       "label_fallback": "My Profile",
@@ -843,11 +843,11 @@
       "added_to": "Added to {meal}",
       "delete_aria": "Delete food",
       "delete_confirm_title": "Delete this food?",
-      "delete_confirm_body": "\"{name}\" will be removed from your foods. Existing diary entries that reference this food are kept.",
+      "delete_confirm_body": "\"{name}\" will be removed from the shared Foods library for everyone. Existing diary entries that reference this food are kept.",
       "deleted": "Food deleted"
     },
     "sources": {
-      "local": "Local",
+      "local": "Library",
       "from_others": "From Others",
       "all": "All",
       "shared": "Shared",
@@ -1342,7 +1342,7 @@
     "show_notes": "Show Notes",
     "show_notes_desc": "Show saved food notes (e.g. \"1 serving = 150g cooked\") in the quick-add card",
     "default_source": "Default Search Source",
-    "default_source_desc": "Which source chip the Foods page opens with. All fans out to every enabled database; My Foods starts in your local library.",
+    "default_source_desc": "Which source chip the Foods page opens with. All fans out to every enabled database; Library starts in the shared foods library.",
     "foods_sort": "Foods Sort",
     "meals_sort": "Meals Sort",
     "opt_recent": "Recently Used",
@@ -3043,7 +3043,7 @@
       "recipe_load_failed": "Could not load recipe from {source}",
       "recipe_import_failed": "Failed to import from {source}",
       "saved_to_catalog": "Saved to your catalog",
-      "saved_to_my_foods": "Saved to My Foods",
+      "saved_to_my_foods": "Saved to Foods",
       "save_failed": "Could not save: {error}",
       "added_meals": "{count, plural, one {Added # meal to diary} other {Added # meals to diary}}",
       "added_items": "{count, plural, one {Added # item to diary} other {Added # items to diary}}",
@@ -3068,7 +3068,7 @@
       "add_to_today": "Add to today",
       "add_meal_to_today": "Add {meal} to today",
       "save_to_catalog": "Save to My Catalog",
-      "save_to_my_foods": "Save to My Foods",
+      "save_to_my_foods": "Save to Foods",
       "clone": "Clone",
       "select_multiple": "Select Multiple",
       "add_this_meal": "Add this meal",
@@ -3139,7 +3139,7 @@
     },
     "delete_dialog": {
       "title": "Delete item?",
-      "message": "This will permanently delete this item."
+      "message": "This will remove the item from the shared library for everyone. Existing diary entries are kept."
     },
     "bulk_delete": {
       "title": "{count, plural, one {Delete # item?} other {Delete # items?}}",
@@ -3917,6 +3917,10 @@
     "sharing": {
       "updated": "Sharing updated",
       "apply_failed": "Could not apply: {error}",
+      "shared_library_title": "One library for all users",
+      "shared_library_desc": "Foods, meals and recipes in the Foods section are shared by every account. Changes and deletion are immediately visible to everyone; there are no separate sharing settings.",
+      "shared_library_label": "Edits and deletion are shared",
+      "shared_library_card_desc": "Any user can edit or delete a product, meal or recipe. Diary entries and personal settings remain private.",
       "admin_desc": "Server-wide sharing switch. When off, group members can't share items with each other.",
       "enable_sharing_desc": "Allow group members to share foods, meals, and recipes with each other",
       "auto_share": "Auto Share",

@@ -387,6 +387,9 @@
   let sharingEnabled = false;
   let sharedCounts = { foods: 0, meals: 0, recipes: 0 };
   $: _tabHasShared = activeTab === 0 ? sharedCounts.foods > 0 : activeTab === 1 ? sharedCounts.meals > 0 : sharedCounts.recipes > 0;
+  // One shared library replaced the per-account "From Others" copy. A stale
+  // saved source filter therefore falls back to the main library list.
+  $: if (searchSource === 'shared' && !_tabHasShared) searchSource = 'local';
   function refreshSharingStatus() {
     NtApi.getSharingStatus().then(s => {
       sharingEnabled = s.sharing_enabled === true;

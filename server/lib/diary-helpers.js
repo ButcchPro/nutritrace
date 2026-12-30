@@ -33,22 +33,13 @@
  */
 import db from '../db.js';
 
-// Only rows the diary's owner may read fill in its items: their own, ones
-// shared with them (the same rule as lib/sharing.js canRead and GET
-// /api/foods/:id), and the ingredients of a meal or recipe shared with
-// them, which GET /api/meals/:id already hands them. These used to look
-// across every account, so an item could pick up another account's
-// category, barcode, units or photo. userId null (user management off)
-// reads everything, as the routes do. One query each, not one per row.
-const READABLE_MEAL = `(m.user_id IS NULL OR m.user_id = @u OR m.visibility = 'group'
-  OR (m.visibility = 'specific' AND EXISTS (SELECT 1 FROM meal_shares ms WHERE ms.meal_id = m.id AND ms.user_id = @u)))`;
-const READABLE_FOOD = `(f.user_id IS NULL OR f.user_id = @u OR f.visibility = 'group'
-  OR (f.visibility = 'specific' AND EXISTS (SELECT 1 FROM food_shares fs WHERE fs.food_id = f.id AND fs.user_id = @u))
-  OR f.id IN (SELECT CAST(COALESCE(json_extract(j.value, '$.food_server_id'), json_extract(j.value, '$.id')) AS INTEGER)
-                FROM meals m, json_each(CASE WHEN json_valid(m.items) THEN m.items ELSE '[]' END) j
-               WHERE m.deleted_at IS NULL AND j.type = 'object' AND ${READABLE_MEAL}))`;
-const foodScope = userId => (userId == null ? { sql: '1', args: {} } : { sql: READABLE_FOOD, args: { u: userId } });
-const mealScope = userId => (userId == null ? { sql: '1', args: {} } : { sql: READABLE_MEAL, args: { u: userId } });
+// Foods, meals and recipes are one shared library for every account, so a
+// diary item may hydrate its live fields from any active library row.
+// Diary, activity and fasts remain per-user; only these library lookups are
+// global. The optional @u still lets image name-matching prefer the reader's
+// own row when several library rows share a name.
+const foodScope = userId => ({ sql: '1', args: userId == null ? {} : { u: userId } });
+const mealScope = userId => ({ sql: '1', args: userId == null ? {} : { u: userId } });
 
 const _norm = s => String(s || '').trim().toLowerCase();
 

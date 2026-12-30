@@ -3,7 +3,7 @@ import { linkBase } from '../lib/public-url.js';
 import db from '../db.js';
 import { wrap } from '../logger.js';
 import { requireAuth, userMgmtActive } from '../middleware/auth.js';
-import { sharingEnabled, canRead as _canRead } from '../lib/sharing.js';
+import { sharingEnabled } from '../lib/sharing.js';
 import { resolveNewItemVisibility } from '../lib/default-visibility.js';
 import { localizeImage, isExternalUrl } from '../lib/image-localizer.js';
 import { sendFoodShared, isEmailConfigured } from '../email.js';
@@ -16,8 +16,6 @@ router.use(requireAuth);
 
 /** Current user's id, or null in single-user mode */
 const uid = req => userMgmtActive() ? req.user.id : null;
-
-const canRead = (food, u) => _canRead(food, u, 'food_shares', 'food_id');
 
 /**
  * For federation-sourced imports (source_app === 'cooktrace' today), let
@@ -40,43 +38,18 @@ function _trustedOriginsForSource(userId, sourceApp) {
   return v ? [v] : [];
 }
 
-// ── GET / — own foods + shared foods from others ──────────────────────────
+// ── GET / — the shared Foods library for every account ────────────────────
 router.get('/', wrap((req, res) => {
-  const u = uid(req);
-  if (u == null) {
-    // Single-user mode — no sharing concept
-    return res.json(db.prepare('SELECT * FROM foods WHERE deleted_at IS NULL ORDER BY name ASC').all().map(parse));
-  }
-
-  const sharing = sharingEnabled();
-  // Always return own foods
-  let rows = db.prepare('SELECT * FROM foods WHERE user_id = ? AND deleted_at IS NULL ORDER BY name ASC').all(u);
-
-  if (sharing && req.query.group === '1') {
-    // Group catalogue: other users' foods visible to this user
-    const others = db.prepare('SELECT * FROM foods WHERE user_id != ? AND deleted_at IS NULL ORDER BY name ASC').all(u);
-    const shared = others.filter(f => canRead(f, u));
-    // Attach owner display name
-    const userCache = {};
-    for (const f of shared) {
-      if (f.user_id && !userCache[f.user_id]) {
-        const usr = db.prepare('SELECT full_name, username FROM users WHERE id = ?').get(f.user_id);
-        userCache[f.user_id] = usr?.full_name || usr?.username || 'Unknown';
-      }
-      f._shared_by = userCache[f.user_id] || null;
-    }
-    return res.json(shared.map(parse));
-  }
-
-  res.json(rows.map(parse));
+  // The legacy "from other users" view is empty: there is only one library.
+  if (req.query.group === '1') return res.json([]);
+  res.json(db.prepare('SELECT * FROM foods WHERE deleted_at IS NULL ORDER BY name ASC').all().map(parse));
 }));
 
 // ── GET /:id ──────────────────────────────────────────────────────────────
 router.get('/:id', wrap((req, res) => {
   const u = uid(req);
-  const row = db.prepare('SELECT * FROM foods WHERE id = ?').get(req.params.id);
+  const row = db.prepare('SELECT * FROM foods WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Not found' });
-  if (u != null && !canRead(row, u)) return res.status(403).json({ error: 'Forbidden' });
   // Attach share list if owner
   if (u != null && row.user_id === u && row.visibility === 'specific') {
     row._specific_users = db.prepare('SELECT user_id FROM food_shares WHERE food_id = ?').all(row.id).map(r => r.user_id);
@@ -119,14 +92,13 @@ router.post('/', wrap(async (req, res) => {
   const cleanSourceApp   = source_app         ? String(source_app).slice(0, 40)          : null;
   const cleanSourceExtId = source_external_id ? String(source_external_id).slice(0, 128) : null;
 
-  // Upsert on re-import. A food carrying (source_app, source_external_id)
-  // that already exists for this user gets updated in place instead of
-  // duplicated, backing the CT pantry bulk-import. Uses the partial unique
-  // index idx_foods_source_ext.
+  // Upsert on re-import. Foods are one shared library, so a food carrying
+  // (source_app, source_external_id) that already exists for any account
+  // gets updated in place instead of duplicated.
   if (cleanSourceApp && cleanSourceExtId) {
-    const found = u == null
-      ? db.prepare(`SELECT * FROM foods WHERE user_id IS NULL AND source_app = ? AND source_external_id = ? AND deleted_at IS NULL`).get(cleanSourceApp, cleanSourceExtId)
-      : db.prepare(`SELECT * FROM foods WHERE user_id = ?    AND source_app = ? AND source_external_id = ? AND deleted_at IS NULL`).get(u, cleanSourceApp, cleanSourceExtId);
+    const found = db.prepare(
+      `SELECT * FROM foods WHERE source_app = ? AND source_external_id = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`
+    ).get(cleanSourceApp, cleanSourceExtId);
     if (found) {
       const trusted = _trustedOriginsForSource(u, cleanSourceApp);
       // Federation-sourced URLs frequently point at the source's /uploads/
@@ -155,17 +127,15 @@ router.post('/', wrap(async (req, res) => {
     }
   }
 
-  // Dedup by barcode within the user's library. The client-side scan handler
+  // Dedup by barcode across the shared library. The client-side scan handler
   // also looks up local matches before POSTing, but a fast second scan can
   // race the foods-list refresh and reach this endpoint with a barcode that
   // already exists. Return the existing row so the editor opens that food
   // instead of inserting a duplicate.
   if (barcode) {
-    const userClause = u != null ? 'user_id = ?' : 'user_id IS NULL';
-    const args = u != null ? [barcode, u] : [barcode];
     const existing = db.prepare(
-      `SELECT * FROM foods WHERE barcode = ? AND ${userClause} AND deleted_at IS NULL LIMIT 1`
-    ).get(...args);
+      `SELECT * FROM foods WHERE barcode = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`
+    ).get(barcode);
     if (existing) return res.status(200).json(parse(existing));
   }
   // Download external images to /uploads/ for self-hosting. For federation
@@ -196,7 +166,6 @@ router.put('/:id', wrap(async (req, res) => {
   const u = uid(req);
   const existing = db.prepare('SELECT * FROM foods WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Not found' });
-  if (u != null && existing.user_id !== u) return res.status(403).json({ error: 'Forbidden' });
   const { name, brand, nutrition, portion, unit, img_url, notes, category, barcode, visibility, favorite,
     nutrition_basis, alt_units, density_g_ml } = req.body;
   // For img_url: undefined → keep existing, null/'' → explicit clear,
@@ -236,7 +205,6 @@ router.post('/:id/used', wrap((req, res) => {
   const u = uid(req);
   const food = db.prepare('SELECT * FROM foods WHERE id = ?').get(req.params.id);
   if (!food) return res.status(404).json({ error: 'Not found' });
-  if (u != null && !canRead(food, u)) return res.status(403).json({ error: 'Forbidden' });
   const date = (req.body?.date && /^\d{4}-\d{2}-\d{2}$/.test(req.body.date))
     ? req.body.date
     : new Date().toISOString().slice(0, 10);
@@ -250,7 +218,6 @@ router.delete('/:id', wrap((req, res) => {
   const u = uid(req);
   const existing = db.prepare('SELECT * FROM foods WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Not found' });
-  if (u != null && existing.user_id !== u) return res.status(403).json({ error: 'Forbidden' });
   db.prepare(`UPDATE foods SET deleted_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`).run(req.params.id);
   res.json({ ok: true });
 }));
@@ -315,25 +282,11 @@ router.patch('/:id/share', wrap((req, res) => {
 
 // ── POST /:id/copy — clone a shared food into caller's catalogue ──────────
 router.post('/:id/copy', wrap((req, res) => {
-  const u = uid(req);
-  if (!sharingEnabled()) return res.status(403).json({ error: 'Sharing is not enabled on this instance.' });
-  const food = db.prepare('SELECT * FROM foods WHERE id = ?').get(req.params.id);
+  // Compatibility no-op: Foods already belong to the shared library, so an
+  // old client asking for a copy gets the same row back without a duplicate.
+  const food = db.prepare('SELECT * FROM foods WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
   if (!food) return res.status(404).json({ error: 'Not found' });
-  if (u != null && food.user_id === u) return res.status(400).json({ error: 'Already yours' });
-  if (u != null && !canRead(food, u)) return res.status(403).json({ error: 'Forbidden' });
-
-  // Check not already copied
-  if (u != null) {
-    const existing = db.prepare('SELECT id FROM foods WHERE user_id = ? AND source_id = ?').get(u, food.id);
-    if (existing) return res.json(parse(db.prepare('SELECT * FROM foods WHERE id = ?').get(existing.id)));
-  }
-
-  const result = db.prepare(
-    `INSERT INTO foods (user_id, name, brand, nutrition, portion, unit, img_url, notes, category, barcode, visibility, source_id, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'private', ?, datetime('now'))`
-  ).run(u, food.name, food.brand, food.nutrition, food.portion, food.unit,
-    food.img_url, food.notes, food.category, food.barcode, food.id);
-  res.status(201).json(parse(db.prepare('SELECT * FROM foods WHERE id = ?').get(result.lastInsertRowid)));
+  res.json(parse(food));
 }));
 
 // ── POST /bulk-share — set visibility on all owned foods/meals/recipes at once ─

@@ -1,13 +1,7 @@
 /**
- * One account's foods, meals, activities and fasts stay its own.
- *
- * The Android sync push wrote whatever row a pushed id named, so a phone
- * could overwrite or delete another account's food, meal, activity or fast
- * (or an account signed in after another on the same phone could). And a
- * diary item filled in its category, barcode, units and photo from any
- * account's food. Verified end to end against a running server with the
- * app's own sync code; these pin the rules on the real schema and keep the
- * code wired to them.
+ * The Foods library is shared by every account, while diary data, activity
+ * and fasts stay private. Diary live-field hydration may read any library
+ * row; the legacy Android sync push still edits only the account's own rows.
  */
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -44,23 +38,23 @@ function seed() {
   };
 }
 
-test("a diary item doesn't take another account's food details", (t) => {
+test('a diary item fills its live library fields from the shared library', (t) => {
   if (!helpers) return t.skip('better-sqlite3 is not built for this Node');
   const s = seed();
   const [item] = helpers.hydrateItems([{ id: s.theirs, name: 'Mine, not theirs' }], s.me);
-  assert.equal(item.category, undefined);
-  assert.equal(item.barcode, undefined);
+  assert.equal(item.category, 'Their Category');
+  assert.equal(item.barcode, 'THEIRS');
   const [own] = helpers.hydrateItems([{ food_server_id: s.mine, name: 'Oats' }], s.me);
   assert.equal(own.category, 'Grains', 'its own food still fills it in');
   const [shared] = helpers.hydrateItems([{ food_server_id: s.shared, name: 'Shared Bread' }], s.me);
   assert.equal(shared.category, 'Bakery', 'a food shared with the group does too');
 });
 
-test("a diary item doesn't take another account's photo by name", (t) => {
+test('a diary item can use a shared-library photo by name', (t) => {
   if (!helpers) return t.skip('better-sqlite3 is not built for this Node');
   const s = seed();
   const [banana] = helpers.freshenItemImages([{ id: 99999, name: 'Banana Zz' }], s.me);
-  assert.equal(banana.imgUrl, '');
+  assert.equal(banana.imgUrl, '/uploads/their-banana.jpg');
   const [oats] = helpers.freshenItemImages([{ id: s.mine, name: 'Oats' }], s.me);
   assert.equal(oats.imgUrl, '/uploads/oats.jpg');
 });
@@ -86,16 +80,16 @@ test('the sync push only changes rows the account owns', () => {
   assert.match(sync, /function _ownsRow\(row, u\) \{\s*return u == null \|\| row\.user_id === u;/);
 });
 
-test('the ingredients of a meal shared with you fill in its items', (t) => {
+test('the ingredients of any library meal fill in its items', (t) => {
   if (!helpers) return t.skip('better-sqlite3 is not built for this Node');
   const s = seed();
   const meal = Number(db.prepare(`INSERT INTO meals (user_id, name, items, visibility) VALUES (?, 'Their Bowl', ?, 'group')`)
     .run(s.other, JSON.stringify([{ id: s.theirs, food_server_id: s.theirs, name: 'Secret' }])).lastInsertRowid);
   const [item] = helpers.hydrateItems([{ food_server_id: s.theirs, name: 'Secret' }], s.me);
-  assert.equal(item.category, 'Their Category', 'GET /api/meals/:id already hands these over');
+  assert.equal(item.category, 'Their Category', 'meal ingredients resolve against the shared library');
   db.prepare(`UPDATE meals SET visibility = 'private' WHERE id = ?`).run(meal);
   const [after] = helpers.hydrateItems([{ food_server_id: s.theirs, name: 'Secret' }], s.me);
-  assert.equal(after.category, undefined, 'not once the meal is private again');
+  assert.equal(after.category, 'Their Category', 'legacy visibility no longer hides a shared-library food');
 });
 
 test("your own food's photo wins a name match", (t) => {
