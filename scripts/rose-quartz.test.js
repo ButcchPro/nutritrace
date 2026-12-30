@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  COLOR_SCHEMES, normalizeColorScheme,
+} from '../src/lib/color-schemes.js';
+
+const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const tokens = read('src/styles/tokens.css');
+const appearance = read('src/routes/settings/Appearance.svelte');
+const en = JSON.parse(read('src/i18n/en.json'));
+const ru = JSON.parse(read('src/i18n/ru.json'));
+
+test('Rose Quartz is registered as the second light scheme', () => {
+  assert.deepEqual(COLOR_SCHEMES.map(s => s.id), ['northern-pastel', 'rose-quartz']);
+  const scheme = COLOR_SCHEMES.find(s => s.id === 'rose-quartz');
+  assert.deepEqual(scheme.swatches, ['#8E4A67', '#B76A7A', '#B05A4B', '#7E3F52']);
+  assert.equal(scheme.previewBg, '#F8F4F5');
+  assert.equal(scheme.previewCard, '#FFFFFF');
+  assert.equal(scheme.previewText, '#3B2F33');
+  assert.equal(normalizeColorScheme('rose-quartz'), 'rose-quartz');
+  assert.equal(normalizeColorScheme('northern-pastel'), 'northern-pastel');
+  assert.equal(normalizeColorScheme('mint'), 'northern-pastel');
+  assert.match(appearance, /COLOR_SCHEMES\.map/);
+  assert.match(appearance, /applyColorScheme\(s\.id\)/);
+});
+
+test('Rose Quartz defines the agreed light tokens', () => {
+  const expected = {
+    '--bg-main': '#F8F4F5',
+    '--card-bg': '#FFFFFF',
+    '--card-border': '#E9DEE1',
+    '--text-primary': '#3B2F33',
+    '--text-secondary': '#75686D',
+    '--protein-color': '#8E4A67',
+    '--protein-bg': '#F6E9EF',
+    '--carbs-color': '#B76A7A',
+    '--carbs-bg': '#FCECEF',
+    '--fats-color': '#B05A4B',
+    '--fats-bg': '#F9E9E3',
+    '--accent': '#7E3F52',
+    '--accent-dim': '#FBE9ED',
+    '--nav-active-bg': '#FBE9ED',
+    '--nav-active-fg': '#7E3F52',
+    '--water-capsule-bg': '#FBE9ED',
+    '--water-fg': '#B76A7A',
+    '--assistant-color': '#B76A7A',
+    '--ring-bg': '#FFFFFF',
+    '--ring-track': '#F2E6E9',
+    '--ring-text': '#3B2F33',
+    '--ring-muted': '#75686D',
+    '--fasting-cta': '#7E3F52',
+  };
+  for (const [name, value] of Object.entries(expected)) {
+    assert.match(
+      tokens,
+      new RegExp(name.replace(/[-]/g, '\\-') + ':\\s*' + value, 'i'),
+      name,
+    );
+  }
+  assert.match(tokens, /\[data-theme="light"\]\[data-scheme="rose-quartz"\]/);
+  assert.match(tokens, /--macro-protein:\s*var\(--protein-color\)/);
+  assert.match(tokens, /--macro-carbs:\s*var\(--carbs-color\)/);
+  assert.match(tokens, /--macro-fat:\s*var\(--fats-color\)/);
+  assert.match(tokens, /--macro-calories:\s*#7E3F52/);
+  assert.match(tokens, /--success:\s*#5F8A72/);
+  assert.match(tokens, /--danger:\s*#A8323E/);
+});
+
+test('Rose Quartz is light-only and leaves the dark theme untouched', () => {
+  const darkBlock = tokens.slice(tokens.indexOf('/* --- Northern Pastel / dark adaptation --- */'), tokens.indexOf('/* --- Northern Pastel / light --- */'));
+  const roseBlock = tokens.slice(tokens.indexOf('/* --- Rose Quartz / light only --- */'), tokens.indexOf('/* --- Spacing & Shape --- */'));
+  assert.ok(darkBlock.length > 0 && roseBlock.length > 0);
+  assert.doesNotMatch(tokens, /\[data-theme="dark"\]\[data-scheme="rose-quartz"\]/);
+  for (const roseToken of ['#F8F4F5', '#8E4A67', '#B76A7A', '#B05A4B', '#7E3F52']) {
+    assert.doesNotMatch(darkBlock, new RegExp(roseToken, 'i'), `${roseToken} must not enter the dark theme`);
+  }
+  assert.match(roseBlock, /--bg:\s*#F8F4F5/);
+  assert.match(roseBlock, /--accent:\s*#7E3F52/);
+});
+
+test('both scheme names and descriptions are localized', () => {
+  for (const j of [en, ru]) {
+    const s = j.ui_settings_general.appearance.schemes;
+    assert.ok(s.rose_quartz_name);
+    assert.ok(s.rose_quartz_desc);
+  }
+  assert.equal(ru.ui_settings_general.appearance.schemes.rose_quartz_name, 'Розовый кварц');
+  assert.equal(en.ui_settings_general.appearance.schemes.rose_quartz_name, 'Rose Quartz');
+});

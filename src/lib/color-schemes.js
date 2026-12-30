@@ -13,6 +13,15 @@ export const COLOR_SCHEMES = [
     previewCard: '#FFFFFF',
     previewText: '#2C3531',
   },
+  {
+    id: 'rose-quartz',
+    nameKey: 'ui_settings_general.appearance.schemes.rose_quartz_name',
+    descKey: 'ui_settings_general.appearance.schemes.rose_quartz_desc',
+    swatches: ['#8E4A67', '#B76A7A', '#B05A4B', '#7E3F52'],
+    previewBg: '#F8F4F5',
+    previewCard: '#FFFFFF',
+    previewText: '#3B2F33',
+  },
 ];
 
 export const DEFAULT_COLOR_SCHEME = COLOR_SCHEMES[0].id;

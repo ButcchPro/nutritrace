@@ -152,6 +152,74 @@
   --theme-chrome:  #F5F6F4;
 }
 
+/* --- Rose Quartz / light only --- */
+[data-theme="light"][data-scheme="rose-quartz"] {
+  --bg:            #F8F4F5;
+  --surface-1:     #FFFFFF;
+  --surface-2:     #FBF7F8;
+  --surface-3:     #F2E6E9;
+  --overlay:       rgba(59, 47, 51, 0.42);
+  --bg-main:       #F8F4F5;
+  --card-bg:       #FFFFFF;
+  --card-border:   #E9DEE1;
+
+  --border:        #E9DEE1;
+  --border-strong: #D9C7CC;
+
+  --text-1:        #3B2F33;
+  --text-2:        #75686D;
+  --text-3:        #A09297;
+  --text-primary:  #3B2F33;
+  --text-secondary: #75686D;
+
+  --accent:        #7E3F52;
+  --accent-2:      #7E3F52;
+  --accent-dim:    #FBE9ED;
+  --accent-text:   #FFFFFF;
+
+  --success:       #5F8A72;
+  --warning:       #B05A4B;
+  --danger:        #A8323E;
+  --info:          #8E6B74;
+
+  --protein-color: #8E4A67;
+  --protein-bg:    #F6E9EF;
+  --carbs-color:   #B76A7A;
+  --carbs-bg:      #FCECEF;
+  --fats-color:    #B05A4B;
+  --fats-bg:       #F9E9E3;
+  --macro-protein: var(--protein-color);
+  --macro-carbs:   var(--carbs-color);
+  --macro-fat:     var(--fats-color);
+  --macro-calories: #7E3F52;
+  --macro-protein-dim: var(--protein-bg);
+  --macro-carbs-dim:   var(--carbs-bg);
+  --macro-fat-dim:     var(--fats-bg);
+  --macro-calories-dim: #FBE9ED;
+  --water-blue:         #B76A7A;
+  --water-blue-dim:     #FBE9ED;
+
+  --assistant-color: #B76A7A;
+  --nav-active-bg:   #FBE9ED;
+  --nav-active-fg:   #7E3F52;
+  --water-capsule-bg: #FBE9ED;
+  --water-fg:        #B76A7A;
+  --ring-bg:         #FFFFFF;
+  --ring-track:      #F2E6E9;
+  --ring-text:       #3B2F33;
+  --ring-muted:      #75686D;
+  --fasting-cta:     #7E3F52;
+  --fasting-cta-hover: #693347;
+
+  --shadow-sm:     0 1px 2px rgba(59, 47, 51, 0.04);
+  --shadow-md:     0 4px 12px rgba(59, 47, 51, 0.07);
+  --shadow-lg:     0 8px 28px rgba(59, 47, 51, 0.11);
+  --shadow-glow:   0 1px 2px rgba(59, 47, 51, 0.04);
+  --glass-surface: var(--surface-1);
+
+  --theme-chrome:  #F8F4F5;
+}
+
 /* --- Spacing & Shape --- */
 :root {
   --radius-xs:   6px;
