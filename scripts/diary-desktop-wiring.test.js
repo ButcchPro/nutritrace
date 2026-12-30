@@ -139,6 +139,7 @@ test('DaySummaryWidget shows the ring and three gram-only macro cards', () => {
   assert.doesNotMatch(daySummarySrc, /border-left:\s*3px/);
   assert.doesNotMatch(daySummarySrc, /TraceBentoButton/);
   assert.match(daySummarySrc, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(daySummarySrc, /\.dsw-macros \{[\s\S]*?width: 70%;[\s\S]*?margin-inline: auto;/);
   // MacroRing (not a hand-rolled ring) reused for the visualization
   assert.match(daySummarySrc, /import\s+MacroRing/);
 });

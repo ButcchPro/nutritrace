@@ -65,6 +65,8 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+    width: 70%;
+    margin-inline: auto;
   }
   .dsw-macro-pill {
     display: flex;
