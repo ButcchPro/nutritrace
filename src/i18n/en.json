@@ -3872,9 +3872,7 @@
       "color_scheme_desc": "Named palette for data colors, navigation and controls. Applies across the app.",
       "schemes": {
         "northern_pastel_name": "Northern Pastel",
-        "northern_pastel_desc": "Steel, sage and sand tones stay close in temperature, so data reads as one calm whole.",
-        "rose_quartz_name": "Rose Quartz",
-        "rose_quartz_desc": "Soft berry, rose and terracotta tones keep the data warm and calm."
+        "rose_quartz_name": "Rose Quartz"
       },
       "colors": {
         "mint": "Mint",

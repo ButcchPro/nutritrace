@@ -15,9 +15,7 @@ test('Rose Quartz is registered as the second light scheme', () => {
   assert.deepEqual(COLOR_SCHEMES.map(s => s.id), ['northern-pastel', 'rose-quartz']);
   const scheme = COLOR_SCHEMES.find(s => s.id === 'rose-quartz');
   assert.deepEqual(scheme.swatches, ['#8E4A67', '#B76A7A', '#B05A4B', '#7E3F52']);
-  assert.equal(scheme.previewBg, '#F8F4F5');
-  assert.equal(scheme.previewCard, '#FFFFFF');
-  assert.equal(scheme.previewText, '#3B2F33');
+  assert.equal(scheme.swatches.length, 4);
   assert.equal(normalizeColorScheme('rose-quartz'), 'rose-quartz');
   assert.equal(normalizeColorScheme('northern-pastel'), 'northern-pastel');
   assert.equal(normalizeColorScheme('mint'), 'northern-pastel');
@@ -79,12 +77,21 @@ test('Rose Quartz is light-only and leaves the dark theme untouched', () => {
   assert.match(roseBlock, /--accent:\s*#7E3F52/);
 });
 
-test('both scheme names and descriptions are localized', () => {
+test('both scheme names are localized and the old descriptions are gone', () => {
   for (const j of [en, ru]) {
     const s = j.ui_settings_general.appearance.schemes;
     assert.ok(s.rose_quartz_name);
-    assert.ok(s.rose_quartz_desc);
+    assert.equal(s.rose_quartz_desc, undefined);
+    assert.equal(s.northern_pastel_desc, undefined);
   }
   assert.equal(ru.ui_settings_general.appearance.schemes.rose_quartz_name, 'Розовый кварц');
   assert.equal(en.ui_settings_general.appearance.schemes.rose_quartz_name, 'Rose Quartz');
+});
+
+test('scheme cards show only a name and four color squares', () => {
+  assert.match(appearance, /class="scheme-name"/);
+  assert.match(appearance, /class="scheme-swatches"/);
+  assert.match(appearance, /\{#each s\.swatches as sw\}/);
+  assert.doesNotMatch(appearance, /scheme-desc|scheme-preview|scheme-check/);
+  for (const scheme of COLOR_SCHEMES) assert.equal(scheme.swatches.length, 4);
 });

@@ -14,7 +14,6 @@
   $: SCHEME_OPTS = COLOR_SCHEMES.map(s => ({
     ...s,
     name: $_(s.nameKey),
-    desc: $_(s.descKey),
   }));
   $: APPEARANCE_OPTS = [
     { value: 'system', label: $_('ui_settings_general.appearance.theme_options.system') },
@@ -82,18 +81,10 @@
           <button class="scheme-card" class:active={$colorScheme === s.id}
             aria-pressed={$colorScheme === s.id}
             on:click={() => applyColorScheme(s.id)}>
-            <span class="scheme-preview" style="background:{s.previewBg};border-color:var(--card-border)">
-              <span class="scheme-preview-card" style="background:{s.previewCard};color:{s.previewText}">
-                {#each s.swatches as sw}<i style="background:{sw}"></i>{/each}
-              </span>
+            <span class="scheme-name">{s.name}</span>
+            <span class="scheme-swatches" aria-hidden="true">
+              {#each s.swatches as sw}<i style="background:{sw}"></i>{/each}
             </span>
-            <span class="scheme-name">
-              {s.name}
-              {#if $colorScheme === s.id}
-                <span class="material-symbols-rounded scheme-check" aria-hidden="true">check_circle</span>
-              {/if}
-            </span>
-            <span class="scheme-desc">{s.desc}</span>
           </button>
         {/each}
       </div>
@@ -172,7 +163,7 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 10px;
     padding: 12px;
     text-align: left;
     background: var(--surface-1);
@@ -187,40 +178,19 @@
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 6%, var(--surface-1));
   }
-  .scheme-preview {
-    height: 72px;
-    padding: 12px;
-    border: 1px solid var(--card-border);
-    border-radius: var(--radius-md);
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-end;
-  }
-  .scheme-preview-card {
-    display: flex;
-    gap: 6px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(44, 53, 49, 0.08);
-    box-shadow: 0 1px 2px rgba(44, 53, 49, 0.04);
-  }
-  .scheme-preview-card i {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    display: block;
-  }
   .scheme-name {
-    display: flex;
-    align-items: center;
-    gap: 6px;
     font-size: 15px;
     font-weight: 700;
   }
-  .scheme-check { margin-left: auto; font-size: 18px; color: var(--accent); }
-  .scheme-desc {
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--text-2);
+  .scheme-swatches {
+    display: flex;
+    gap: 6px;
+  }
+  .scheme-swatches i {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: block;
+    flex-shrink: 0;
   }
 </style>

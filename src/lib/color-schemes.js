@@ -7,20 +7,12 @@ export const COLOR_SCHEMES = [
   {
     id: 'northern-pastel',
     nameKey: 'ui_settings_general.appearance.schemes.northern_pastel_name',
-    descKey: 'ui_settings_general.appearance.schemes.northern_pastel_desc',
     swatches: ['#435B70', '#487368', '#8F755A', '#344A3F'],
-    previewBg: '#F5F6F4',
-    previewCard: '#FFFFFF',
-    previewText: '#2C3531',
   },
   {
     id: 'rose-quartz',
     nameKey: 'ui_settings_general.appearance.schemes.rose_quartz_name',
-    descKey: 'ui_settings_general.appearance.schemes.rose_quartz_desc',
     swatches: ['#8E4A67', '#B76A7A', '#B05A4B', '#7E3F52'],
-    previewBg: '#F8F4F5',
-    previewCard: '#FFFFFF',
-    previewText: '#3B2F33',
   },
 ];
 

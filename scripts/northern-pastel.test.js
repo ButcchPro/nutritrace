@@ -109,7 +109,7 @@ test('the scheme copy exists in both source locales', () => {
     assert.ok(a.color_scheme);
     assert.ok(a.color_scheme_desc);
     assert.ok(a.schemes.northern_pastel_name);
-    assert.ok(a.schemes.northern_pastel_desc);
+    assert.equal(a.schemes.northern_pastel_desc, undefined);
   }
   const ru = JSON.parse(read('src/i18n/ru.json'));
   assert.equal(ru.ui_settings_general.appearance.schemes.northern_pastel_name, 'Северная пастель');
