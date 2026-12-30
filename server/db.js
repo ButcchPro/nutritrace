@@ -504,6 +504,9 @@ if (!columnExists('meals', 'visibility')) {
 if (!columnExists('meals', 'source_id')) {
   db.exec(`ALTER TABLE meals ADD COLUMN source_id INTEGER`);
 }
+if (!columnExists('meals', 'category')) {
+  db.exec(`ALTER TABLE meals ADD COLUMN category TEXT`);
+}
 
 // ── Cross-app federation source metadata (CT recipes into NT, and any
 //    future cross-app importers). source_id above is an INTEGER used by

@@ -989,15 +989,19 @@ const _NtApiHttp = {
   async copyFood(id)              { const r = await this.post(`/api/foods/${id}/copy`, {}); return this._foodFromApi(r); },
   markFoodUsed(id, date)          { return this.post(`/api/foods/${id}/used`, { date }); },
 
-  // Meal field mapping: server uses img_url, app uses imgUrl
+  // Meal field mapping: server uses img_url/category, app uses imgUrl/categories
   _mealFromApi(row) {
     if (!row) return null;
-    const { img_url, ...rest } = row;
-    return { ...rest, imgUrl: resolveAssetUrl(img_url) || '' };
+    const { img_url, category, ...rest } = row;
+    return { ...rest, imgUrl: resolveAssetUrl(img_url) || '', categories: category ? [category] : [] };
   },
   _mealToApi(meal) {
-    const { imgUrl, img_url, ...rest } = meal;
-    return { ...rest, img_url: imgUrl || img_url || null };
+    const { imgUrl, img_url, categories, category, ...rest } = meal;
+    return {
+      ...rest,
+      img_url: imgUrl || img_url || null,
+      category: (categories && categories[0]) || category || null,
+    };
   },
 
   // Meals & Recipes

@@ -26,6 +26,7 @@
   import { acquireScreenWakeLock } from '../lib/wake-lock.js';
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
   import { normalizeFoodBasis } from '../lib/food-basis.js';
+  import { FOOD_CATEGORIES, mergeCategories } from '../lib/library-categories.js';
 
   // ── Photo capture / upload ─────────────────────────────────
   let fileInput;
@@ -852,11 +853,14 @@
     const name = _catName(cat);
     food.categories = food.categories || [];
     if (food.categories.includes(name)) {
-      food.categories = food.categories.filter(c => c !== name);
+      food.categories = [];
     } else {
-      food.categories = [...food.categories, name];
+      // One category per item: the server stores a single category value and
+      // the grouped library uses it as the section key.
+      food.categories = [name];
     }
   }
+  $: availableCategories = mergeCategories(FOOD_CATEGORIES, $foodCategories);
 
   // Discard restored draft (#157 followup, Wildenhaus). Snaps form back
   // to what the server actually loaded (or empty for the add-new path)
@@ -1247,11 +1251,11 @@
     </div>
 
     <!-- Categories -->
-    {#if $foodsShowCategories && ($foodCategories || []).length > 0}
+    {#if $foodsShowCategories && availableCategories.length > 0}
       <div class="card editor-card">
         <div class="editor-card-title">{$_('food_editor.card_categories')}</div>
         <div class="cat-chips">
-          {#each $foodCategories as cat}
+          {#each availableCategories as cat}
             <button class="chip" class:accent={(food.categories||[]).includes(_catName(cat))}
               on:click={() => toggleCategory(cat)}>
               {#if (food.categories||[]).includes(_catName(cat))}

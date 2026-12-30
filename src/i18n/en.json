@@ -1114,7 +1114,7 @@
     "show_empty_days": "Show Empty Days",
     "custom_nutrients": "Custom Nutrients",
     "no_custom_nutrients": "No custom nutrients",
-    "no_categories": "No categories yet",
+    "no_categories": "No custom categories yet — built-in groups already work in Foods",
     "label": "Label",
     "custom_units": "Custom Units",
     "no_custom_units": "No custom units yet",
@@ -3026,6 +3026,10 @@
     "tabs": {
       "meals": "Meals",
       "recipes": "Recipes"
+    },
+    "groups": {
+      "favorites": "Favorites",
+      "uncategorized": "Uncategorized"
     },
     "meals": {
       "defaults": {

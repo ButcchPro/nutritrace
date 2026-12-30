@@ -70,13 +70,13 @@ test('foods, meals and recipes are one shared editable library across accounts',
   const foodId = food.data.id;
   const meal = await call('POST', '/api/meals', {
     name: 'Shared Meal', nutrition: { calories: 380 },
-    items: [{ name: 'Shared Oats' }], is_recipe: false,
+    items: [{ name: 'Shared Oats' }], is_recipe: false, category: 'Основные блюда',
   });
   assert.equal(meal.status, 201);
   const mealId = meal.data.id;
   const recipe = await call('POST', '/api/meals', {
     name: 'Shared Recipe', nutrition: { calories: 380 },
-    items: [{ name: 'Shared Oats' }], is_recipe: true,
+    items: [{ name: 'Shared Oats' }], is_recipe: true, category: 'Выпечка',
   });
   assert.equal(recipe.status, 201);
   const recipeId = recipe.data.id;
@@ -89,9 +89,11 @@ test('foods, meals and recipes are one shared editable library across accounts',
   const mealsForBob = await call('GET', '/api/meals');
   assert.equal(mealsForBob.status, 200);
   assert.deepEqual(mealsForBob.data.map(m => m.name), ['Shared Meal']);
+  assert.equal(mealsForBob.data[0].category, 'Основные блюда');
   const recipesForBob = await call('GET', '/api/meals?recipes=1');
   assert.equal(recipesForBob.status, 200);
   assert.deepEqual(recipesForBob.data.map(r => r.name), ['Shared Recipe']);
+  assert.equal(recipesForBob.data[0].category, 'Выпечка');
   const groupFoods = await call('GET', '/api/foods?group=1');
   assert.deepEqual(groupFoods.data, [], 'legacy From Others view is empty');
 
@@ -116,12 +118,14 @@ test('foods, meals and recipes are one shared editable library across accounts',
   // Bob edits Alice's records; Alice immediately reads Bob's edits.
   const editedFood = await call('PUT', `/api/foods/${foodId}`, { name: 'Shared Oats — Bob edit' });
   assert.equal(editedFood.status, 200);
-  const editedMeal = await call('PUT', `/api/meals/${mealId}`, { name: 'Shared Meal — Bob edit' });
+  const editedMeal = await call('PUT', `/api/meals/${mealId}`, { name: 'Shared Meal — Bob edit', category: 'Завтраки' });
   assert.equal(editedMeal.status, 200);
+  assert.equal(editedMeal.data.category, 'Завтраки');
 
   who = alice;
   assert.equal((await call('GET', '/api/foods')).data[0].name, 'Shared Oats — Bob edit');
   assert.equal((await call('GET', '/api/meals')).data[0].name, 'Shared Meal — Bob edit');
+  assert.equal((await call('GET', '/api/meals')).data[0].category, 'Завтраки');
 
   // Bob deletes the recipe and then the food; Alice sees both disappear.
   who = bob;

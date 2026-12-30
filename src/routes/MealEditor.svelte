@@ -25,6 +25,7 @@
   import { fitImageDataUrl } from '../lib/image-fit.js';
   import { draftKey as _mkDraftKey, loadDraft, loadDraftImg, clearDraft, makeDebouncedPersist, sweepDrafts } from '../lib/editor-draft.js';
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
+  import { MEAL_CATEGORIES, mergeCategories } from '../lib/library-categories.js';
   import { foldText } from '../lib/search-text.js';
 
 
@@ -808,11 +809,12 @@
     const name = _catName(cat);
     const cats = meal.categories || [];
     if (cats.includes(name)) {
-      meal = { ...meal, categories: cats.filter(c => c !== name) };
+      meal = { ...meal, categories: [] };
     } else {
-      meal = { ...meal, categories: [...cats, name] };
+      meal = { ...meal, categories: [name] };
     }
   }
+  $: availableCategories = mergeCategories(MEAL_CATEGORIES, $foodCategories);
 
   // Read-only when this meal/recipe is owned by another user (shared with us).
   // Server returns 403 on PUT regardless; locking the UI gives the user one
@@ -1124,11 +1126,11 @@
     {/if}
 
     <!-- Categories -->
-    {#if $foodsShowCategories && $foodCategories && $foodCategories.length > 0}
+    {#if $foodsShowCategories && availableCategories.length > 0}
       <div class="card editor-card">
         <div class="editor-card-title">{$_('meal_editor.card_categories')}</div>
         <div class="cat-chips">
-          {#each $foodCategories as cat}
+          {#each availableCategories as cat}
             <button class="chip" class:accent={(meal.categories||[]).includes(_catName(cat))}
               on:click={() => toggleCat(cat)}>
               {#if (meal.categories||[]).includes(_catName(cat))}

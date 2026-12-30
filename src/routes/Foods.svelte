@@ -34,6 +34,7 @@
   import { foodsShowThumbnails, foodsShowCategories, foodsShowLabels, foodsShowNotes, foodsSort, mealsSort, recipesSort, foodCategories, foodsShowYesterdayMeals, foodsYesterdayCollapsed, foodsSavedCollapsed, mealNames, usdaEnabled, usdaApiKey, offEnabled, offSearchCountry, offSearchLanguage, foodsDefaultSource, diaryDefaultField, catName as _catName, catDisplay as _catDisplay, pageBanners, bannerStyle, energyUnit } from '../stores/settings.js';
   import { mealIcon } from '../lib/mealIcon.js';
   import { focusDefaultField } from '../lib/default-field.js';
+  import { FAVORITES_GROUP, UNCATEGORIZED_GROUP, categoryIcon, categoryOrder } from '../lib/library-categories.js';
   import { pageScrollTop, restorePageScroll } from '../lib/scroll-anchor.js';
 
   // Query string params
@@ -83,11 +84,13 @@
     { label: $_('ui_foods.tabs.recipes'), value: 'recipes' },
   ];
   let activeTab = 0;
+  let collapsedGroups = new Set();
   // Reset source + category filter when switching tabs (not when searchSource itself changes)
   let _prevTab = activeTab;
   $: if (activeTab !== _prevTab) {
     _prevTab = activeTab;
     activeCategoryFilter = '';
+    collapsedGroups = new Set();
     // Re-poll sharing counts so the From Others filter appears for the new
     // tab's category if a peer just shared something.
     refreshSharingStatus();
@@ -832,6 +835,88 @@
   $: filteredList = activeCategoryFilter
     ? filteredBySearch.filter(f => (f.categories||[]).includes(activeCategoryFilter))
     : filteredBySearch;
+
+  // Category suggestions for the filter chips come from the shared library
+  // itself, with built-in groups first in their canonical order.
+  $: _filterCategories = (() => {
+    const order = categoryOrder(activeTab);
+    const seen = new Set();
+    for (const item of (_ownList || [])) {
+      const category = item.categories && item.categories[0];
+      if (category) seen.add(category);
+    }
+    return [...seen].sort((a, b) => {
+      const ai = order.has(a) ? order.get(a) : Number.MAX_SAFE_INTEGER;
+      const bi = order.has(b) ? order.get(b) : Number.MAX_SAFE_INTEGER;
+      return ai !== bi ? ai - bi : a.localeCompare(b);
+    });
+  })();
+
+  function _categoryLabel(name, custom, showLabels) {
+    const hit = (custom || []).find(c => _catName(c) === name);
+    return hit && showLabels ? _catDisplay(hit) : name;
+  }
+
+  function _buildLibraryGroups(items, tab) {
+    const order = categoryOrder(tab);
+    const favorites = items.filter(f => f.favorite);
+    const buckets = new Map();
+    for (const f of items) {
+      if (f.favorite) continue;
+      const category = (f.categories && f.categories[0]) || '';
+      const key = category || UNCATEGORIZED_GROUP;
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(f);
+    }
+    const sections = [];
+    if (favorites.length) {
+      sections.push({ key: FAVORITES_GROUP, icon: 'star', items: favorites });
+    }
+    const keys = [...buckets.keys()].sort((a, b) => {
+      if (a === UNCATEGORIZED_GROUP) return 1;
+      if (b === UNCATEGORIZED_GROUP) return -1;
+      const ai = order.has(a) ? order.get(a) : Number.MAX_SAFE_INTEGER;
+      const bi = order.has(b) ? order.get(b) : Number.MAX_SAFE_INTEGER;
+      return ai !== bi ? ai - bi : a.localeCompare(b);
+    });
+    for (const key of keys) {
+      sections.push({
+        key,
+        icon: key === UNCATEGORIZED_GROUP ? 'category' : categoryIcon(key),
+        items: buckets.get(key),
+      });
+    }
+    return sections;
+  }
+
+  function toggleGroup(key) {
+    const next = new Set(collapsedGroups);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    collapsedGroups = next;
+  }
+
+  // The main library list is grouped only while browsing (no search query and
+  // no single-category filter). Search/filter views stay flat and compact.
+  $: _useGroupedList = searchSource === 'local' && !search.trim() && !activeCategoryFilter && !manageMode;
+  $: _groupSections = _useGroupedList ? _buildLibraryGroups(filteredList, activeTab) : [];
+  $: _renderEntries = (() => {
+    if (!_useGroupedList) {
+      const flat = (search || activeCategoryFilter)
+        ? filteredList
+        : [...filteredList.filter(f => f.favorite), ...filteredList.filter(f => !f.favorite)];
+      return flat.map(f => ({ kind: 'food', key: `food:${f.id ?? f.name}`, food: f }));
+    }
+    const out = [];
+    for (const group of _groupSections) {
+      out.push({ kind: 'group', key: `group:${group.key}`, group });
+      if (!collapsedGroups.has(group.key)) {
+        for (const food of group.items) {
+          out.push({ kind: 'food', key: `food:${food.id ?? food.name}`, food });
+        }
+      }
+    }
+    return out;
+  })();
 
   // Returns a NEW sorted array. Don't mutate in-place: under Svelte 5
   // compat mode the reactive cascade (_ownList → displayList → filteredList)
@@ -2011,12 +2096,12 @@
 {/snippet}
 
 {#snippet catChips()}
-  {#if activeTab === 0 && searchSource === 'local' && $foodsShowCategories && $foodCategories && $foodCategories.length > 0}
+  {#if searchSource === 'local' && $foodsShowCategories && _filterCategories.length > 0}
     <button class="cat-chip" class:active={!activeCategoryFilter}
       on:click={() => activeCategoryFilter = ''}>{$_('foods.category_all')}</button>
-    {#each $foodCategories as cat}
-      <button class="cat-chip" class:active={activeCategoryFilter === _catName(cat)}
-        on:click={() => activeCategoryFilter = activeCategoryFilter === _catName(cat) ? '' : _catName(cat)}>{$foodsShowLabels ? _catDisplay(cat) : _catName(cat)}</button>
+    {#each _filterCategories as cat}
+      <button class="cat-chip" class:active={activeCategoryFilter === cat}
+        on:click={() => activeCategoryFilter = activeCategoryFilter === cat ? '' : cat}>{_categoryLabel(cat, $foodCategories, $foodsShowLabels)}</button>
     {/each}
   {/if}
 {/snippet}
@@ -2138,13 +2223,13 @@
           {@render sourceChips()}
         </div>
       {/if}
-      {#if activeTab === 0 && searchSource === 'local' && $foodsShowCategories && $foodCategories && $foodCategories.length > 0}
+      {#if searchSource === 'local' && $foodsShowCategories && _filterCategories.length > 0}
         <p class="foods-filter-heading">{$_('settings.categories.section')}</p>
         <div class="foods-rail-chips foods-rail-cats">
           {@render catChips()}
         </div>
       {/if}
-      {#if availableSources.length <= 1 && !(activeTab === 0 && searchSource === 'local' && $foodsShowCategories && $foodCategories && $foodCategories.length > 0)}
+      {#if availableSources.length <= 1 && !(searchSource === 'local' && $foodsShowCategories && _filterCategories.length > 0)}
         <!-- Rail would be empty otherwise — leave a low-key hint so
              the column doesn't render as a mysteriously-empty box. -->
         <p class="foods-filter-empty">{$_('ui_foods.filters.none')}</p>
@@ -2403,11 +2488,28 @@
           {/if}
         </div>
       {:else if !_hideSavedMealsList}
-        {@const _renderList = (search || activeCategoryFilter)
-          ? filteredList
-          : [...filteredList.filter(f => f.favorite), ...filteredList.filter(f => !f.favorite)]}
         <ul class="food-list">
-          {#each _renderList as food (food.id)}
+          {#each _renderEntries as entry (entry.key)}
+            {#if entry.kind === 'group'}
+              {@const _group = entry.group}
+              <li class="food-group-row">
+                <button class="food-group-head" type="button"
+                  aria-expanded={!collapsedGroups.has(_group.key)}
+                  on:click={() => toggleGroup(_group.key)}>
+                  <span class="material-symbols-rounded food-group-icon">{_group.icon}</span>
+                  <span class="food-group-label">
+                    {_group.key === FAVORITES_GROUP
+                      ? $_('ui_foods.groups.favorites')
+                      : _group.key === UNCATEGORIZED_GROUP
+                        ? $_('ui_foods.groups.uncategorized')
+                        : _categoryLabel(_group.key, $foodCategories, $foodsShowLabels)}
+                  </span>
+                  <span class="food-group-count">{_group.items.length}</span>
+                  <span class="material-symbols-rounded food-group-chevron" class:collapsed={collapsedGroups.has(_group.key)}>expand_more</span>
+                </button>
+              </li>
+            {:else}
+            {@const food = entry.food}
             {@const _sel = selectedFoods.has(food)}
             {@const _mSel = manageMode && food.id != null && manageSelected.has(food.id)}
             <li class="food-item card"
@@ -2466,6 +2568,7 @@
                 </button>
               {/if}
             </li>
+            {/if}
           {/each}
         </ul>
       {/if}
@@ -3272,6 +3375,30 @@
   .foods-search-input:focus { border-color: var(--accent); }
 
   .food-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .food-group-row { list-style: none; margin-top: 4px; grid-column: 1 / -1; }
+  .food-group-row:first-child { margin-top: 0; }
+  .food-group-head {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; min-height: 42px; padding: 6px 10px;
+    background: var(--surface-2); color: var(--text-1);
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    font: inherit; text-align: left; cursor: pointer;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .food-group-head:active { background: var(--surface-3); }
+  .food-group-icon { font-size: 20px; color: var(--accent); flex-shrink: 0; }
+  .food-group-label { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .food-group-count {
+    font-size: 12px; font-weight: 600; color: var(--text-3);
+    background: var(--surface-1); border-radius: var(--radius-full);
+    padding: 2px 8px; flex-shrink: 0;
+  }
+  .food-group-chevron {
+    font-size: 20px; color: var(--text-3); flex-shrink: 0;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .food-group-chevron.collapsed { transform: rotate(-90deg); }
   .food-item { overflow: hidden; }
   .meal-info-btn { flex-shrink: 0; margin-right: 8px; align-self: center; }
   .food-item-btn {

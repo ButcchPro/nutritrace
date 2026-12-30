@@ -37,7 +37,7 @@ router.get('/:id', wrap((req, res) => {
 
 // ── POST / ────────────────────────────────────────────────────────────────
 router.post('/', wrap(async (req, res) => {
-  const { name, nutrition, items, img_url, notes, is_recipe, portion, unit, servings, visibility, source_id,
+  const { name, nutrition, items, img_url, notes, is_recipe, portion, unit, servings, visibility, category, source_id,
           source_app, source_external_id, source_url, import_warnings } = req.body;
   if (!name) return res.status(400).json({ error: 'Name required' });
   const u = uid(req);
@@ -84,28 +84,28 @@ router.post('/', wrap(async (req, res) => {
   // the partial unique index on meals(user_id, source_app, source_external_id).
   if (cleanSourceApp && cleanSourceExtId) {
     const existing = db.prepare(
-      `SELECT id FROM meals WHERE source_app = ? AND source_external_id = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`
+      `SELECT * FROM meals WHERE source_app = ? AND source_external_id = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 1`
     ).get(cleanSourceApp, cleanSourceExtId);
     if (existing) {
       db.prepare(
-        `UPDATE meals SET name=?, nutrition=?, items=?, img_url=?, notes=?, is_recipe=?, portion=?, unit=?, servings=?, visibility=?,
+        `UPDATE meals SET name=?, nutrition=?, items=?, img_url=?, notes=?, is_recipe=?, portion=?, unit=?, servings=?, visibility=?, category=?,
                           source_url=?, import_warnings=?, updated_at=datetime('now') WHERE id=?`
       ).run(name, JSON.stringify(nutrition || {}), JSON.stringify(items || []),
         localImg, notes || null, is_recipe ? 1 : 0, portion ?? 100, unit || 'g',
         servings != null ? Math.max(1, parseInt(servings) || 1) : null,
-        vis, cleanSourceUrl, warningsCol, existing.id);
+        vis, category ?? existing.category ?? null, cleanSourceUrl, warningsCol, existing.id);
       return res.status(200).json(parse(db.prepare('SELECT * FROM meals WHERE id = ?').get(existing.id)));
     }
   }
 
   const result = db.prepare(
-    `INSERT INTO meals (user_id, name, nutrition, items, img_url, notes, is_recipe, portion, unit, servings, visibility, source_id,
+    `INSERT INTO meals (user_id, name, nutrition, items, img_url, notes, is_recipe, portion, unit, servings, visibility, category, source_id,
                         source_app, source_external_id, source_url, import_warnings, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
   ).run(u, name, JSON.stringify(nutrition || {}), JSON.stringify(items || []),
     localImg, notes || null, is_recipe ? 1 : 0, portion ?? 100, unit || 'g',
     servings != null ? Math.max(1, parseInt(servings) || 1) : null,
-    vis, source_id || null,
+    vis, category || null, source_id || null,
     cleanSourceApp, cleanSourceExtId, cleanSourceUrl, warningsCol);
   setCreateKey('meals', result.lastInsertRowid, createKey);
   res.status(201).json(parse(db.prepare('SELECT * FROM meals WHERE id = ?').get(result.lastInsertRowid)));
@@ -116,8 +116,9 @@ router.put('/:id', wrap(async (req, res) => {
   const u = uid(req);
   const existing = db.prepare('SELECT * FROM meals WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Not found' });
-  const { name, nutrition, items, img_url, notes, is_recipe, portion, unit, servings, visibility, favorite } = req.body;
+  const { name, nutrition, items, img_url, notes, is_recipe, portion, unit, servings, visibility, favorite, category } = req.body;
   const fav = favorite != null ? (favorite ? 1 : 0) : existing.favorite;
+  const cat = 'category' in req.body ? (category || null) : existing.category;
   // Body explicitly set servings → take it (null clears, number clamps to >=1).
   // Body omitted servings entirely → preserve the existing row value (null stays null).
   const srv = 'servings' in req.body
@@ -133,12 +134,12 @@ router.put('/:id', wrap(async (req, res) => {
     ? ((img_url && isExternalUrl(img_url)) ? await localizeImage(img_url, { allowPrivate: ownerOrOptIn(req, 'ALLOW_PRIVATE_IMAGE_URLS') }) : (img_url || null))
     : existing.img_url;
   db.prepare(
-    `UPDATE meals SET name=?, nutrition=?, items=?, img_url=?, notes=?, is_recipe=?, portion=?, unit=?, servings=?, visibility=?, favorite=?, updated_at=datetime('now') WHERE id=?`
+    `UPDATE meals SET name=?, nutrition=?, items=?, img_url=?, notes=?, is_recipe=?, portion=?, unit=?, servings=?, visibility=?, category=?, favorite=?, updated_at=datetime('now') WHERE id=?`
   ).run(name ?? existing.name, JSON.stringify(nutrition ?? JSON.parse(existing.nutrition || '{}')),
     JSON.stringify(items ?? JSON.parse(existing.items || '[]')), img,
     notes ?? existing.notes, is_recipe != null ? (is_recipe ? 1 : 0) : existing.is_recipe,
     portion ?? existing.portion, unit ?? existing.unit, srv,
-    visibility ?? existing.visibility, fav, req.params.id);
+    visibility ?? existing.visibility, cat, fav, req.params.id);
   res.json(parse(db.prepare('SELECT * FROM meals WHERE id = ?').get(req.params.id)));
 }));
 
