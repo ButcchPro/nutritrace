@@ -904,13 +904,15 @@
     return d; // ISO default
   }
 
-  function openAddFood(mealIdx) {
+  function openFoodsPicker(mealIdx, scan) {
     addMealIdx = mealIdx;
     // Save scroll position so we can restore it when returning
     const scrollContainer = document.querySelector('.page-transition');
     editorState.diaryScrollY = scrollContainer ? scrollContainer.scrollTop : 0;
-    push('/foods?pick=1&meal=' + mealIdx + '&date=' + $currentDate);
+    push('/foods?pick=1&meal=' + mealIdx + '&date=' + $currentDate + (scan ? '&scan=1' : ''));
   }
+  function openAddFood(mealIdx) { openFoodsPicker(mealIdx, false); }
+  function openScanFood(mealIdx) { openFoodsPicker(mealIdx, true); }
 
   // ── Quick Calories sheet — Fitbit-style "log just a calorie number" entry
   // opened from the bolt button in each meal section. Items land in
@@ -2983,14 +2985,17 @@
       ? $_('ui_diary.meal.sheet_title_with_items', { values: { meal: meals[actionMealIdx], count: _mealItems.length } })
       : $_('ui_diary.meal.sheet_title_empty', { values: { meal: meals[actionMealIdx] } })}
     actions={_hasItems ? [
+      { label: $_('ui_diary.actions.add_by_barcode'), icon: 'barcode_scanner', value: 'scan' },
       { label: $_('ui_diary.actions.move_items_to'), icon: 'swap_horiz',   value: 'move'      },
       { label: $_('ui_diary.actions.copy'),          icon: 'content_copy', value: 'copy_to'   },
       { label: $_('ui_diary.actions.clear_all_items'), icon: 'delete_sweep', value: 'clear', danger: true },
     ] : [
       { label: $_('diary.add_food'), icon: 'add', value: 'add' },
+      { label: $_('ui_diary.actions.add_by_barcode'), icon: 'barcode_scanner', value: 'scan' },
     ]}
     on:select={(e) => {
       if (e.detail?.value === 'add') openAddFood(actionMealIdx);
+      else if (e.detail?.value === 'scan') openScanFood(actionMealIdx);
       else onMealAction(e);
     }}
   />

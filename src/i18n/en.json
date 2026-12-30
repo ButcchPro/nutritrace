@@ -2569,6 +2569,7 @@
       "select_multiple": "Select Multiple",
       "split_recipe": "Split Recipe",
       "move_items_to": "Move Items to…",
+      "add_by_barcode": "Add by Barcode",
       "clear_all_items": "Clear All Items",
       "toggle_selection": "Toggle selection",
       "collapse_ingredients": "Collapse ingredients",

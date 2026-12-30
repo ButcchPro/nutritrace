@@ -522,6 +522,13 @@
   let selectedItem = null;
   let showDeleteDialog = false;
   let scannerOpen = false;
+  let _autoScanHandled = false;
+  // Diary's meal menu can route here with &scan=1 to add by barcode straight
+  // away. Open the scanner once per page load; closing it stays closed.
+  $: if (!_autoScanHandled && pickMode && params.scan === '1') {
+    _autoScanHandled = true;
+    scannerOpen = true;
+  }
   let showQtyPrompt = false;
   let _qtyPromptPortionEl = null;
   let _qtyPromptServingsEl = null;

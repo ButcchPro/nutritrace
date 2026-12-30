@@ -2569,6 +2569,7 @@
       "select_multiple": "Выбрать несколько",
       "split_recipe": "Разделить рецепт",
       "move_items_to": "Переместить записи в…",
+      "add_by_barcode": "Добавить по штрихкоду",
       "clear_all_items": "Удалить все записи",
       "toggle_selection": "Переключить выбор",
       "collapse_ingredients": "Свернуть ингредиенты",
