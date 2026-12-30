@@ -8,7 +8,6 @@
  * the screen refreshed the Diary).
  *
  *   dialogs, sheets, sidebar, bottom bar and dock: their own touch handling
- *   .ai-fab       the draggable Trace button
  *   .drag-handle  reorder handles (meal names, nutrients, body stats,
  *                 Statistics categories, Meal Editor ingredients)
  *   .crop-box     the photo cropper
@@ -17,7 +16,7 @@
 export const PULL_SYNC_EXEMPT = [
   '[role="dialog"]', '.sheet-backdrop', '.sidebar-panel', '.sidebar-backdrop',
   '.bottom-nav', '.bottom-dock',
-  '.ai-fab', '.drag-handle', '.crop-box', '[data-no-pull-sync]',
+  '.drag-handle', '.crop-box', '[data-no-pull-sync]',
 ].join(', ');
 
 /** True when a touch on `target` must not start a pull-to-refresh. */

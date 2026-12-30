@@ -503,7 +503,7 @@
     background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    box-shadow: 0 10px 30px -8px rgba(0,0,0,0.35);
+    box-shadow: var(--shadow-md);
     display: flex;
     flex-direction: column;
     gap: 4px;

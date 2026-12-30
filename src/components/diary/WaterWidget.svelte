@@ -152,8 +152,6 @@
 </section>
 
 <style>
-  :global(:root) { --water-blue: #2196F3; }
-
   .water-widget {
     padding: 16px 18px 14px;
     display: flex;
@@ -206,7 +204,7 @@
   }
   .ww-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #42A5F5, var(--water-blue));
+    background: var(--water-blue);
     border-radius: var(--radius-full);
     transition: width 0.4s cubic-bezier(0.34, 1.2, 0.64, 1);
   }

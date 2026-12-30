@@ -99,7 +99,7 @@
     <circle
       cx={SIZE/2} cy={SIZE/2} r={R}
       fill="none"
-      stroke="var(--accent)"
+      stroke="var(--macro-calories)"
       stroke-width={STROKE}
       stroke-dasharray={C}
       stroke-dashoffset={bgOffset}

@@ -12,6 +12,7 @@
   import { syncState } from '../../lib/sync.js';
   import { updateAvailable } from '../../lib/updates.js';
   import { pwaUpdateReady } from '../../lib/pwa-update.js';
+  import { openTrace } from '../../stores/traceUi.js';
 
   export let open = false;
   export let persistent = false;
@@ -154,6 +155,10 @@
           {/if}
         </button>
       {/each}
+      <button class="sidebar-item sidebar-trace-item" on:click={() => { openTrace(); close(); }}>
+        <span class="material-symbols-rounded sidebar-icon">smart_toy</span>
+        <span class="sidebar-label">{$_('trace.fab.open_short')}</span>
+      </button>
     </nav>
 
     <div class="sidebar-footer">
@@ -194,9 +199,9 @@
        sidebar panel with a heavy blur + saturation boost so the page
        content reads as background texture rather than competing with
        the sidebar nav items. */
-    background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    background: var(--overlay);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     z-index: 100;
   }
 
@@ -210,7 +215,7 @@
     display: flex;
     flex-direction: column;
     padding: var(--safe-top) 0 var(--safe-bottom);
-    box-shadow: var(--shadow-lg);
+    box-shadow: none;
   }
   /* Persistent sidebar: no shadow, lower z-index (no need to float above content) */
   .sidebar-persistent {
@@ -229,17 +234,14 @@
     height: 44px;
     border-radius: 10px;
     flex-shrink: 0;
-    filter: drop-shadow(0 2px 8px rgba(79,255,176,0.3));
+    filter: none;
   }
   .brand-text { display: flex; flex-direction: column; gap: 2px; }
   .brand-name {
     font-size: 20px;
     font-weight: 700;
     letter-spacing: -0.01em;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: var(--text-1);
   }
   .brand-tagline { font-size: 12px; color: var(--text-3); }
 
@@ -276,6 +278,7 @@
   .sidebar-item.active {
     background: var(--accent-dim);
     color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
   }
   .sidebar-item:active { transform: scale(0.98); }
 
@@ -300,12 +303,12 @@
   .sidebar-label { flex: 1; }
 
   .active-indicator {
-    width: 4px;
-    height: 20px;
+    width: 6px;
+    height: 6px;
     border-radius: var(--radius-full);
     background: var(--accent);
     position: absolute;
-    right: -10px;
+    right: 10px;
     top: 50%;
     transform: translateY(-50%);
   }

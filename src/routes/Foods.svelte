@@ -31,10 +31,11 @@
   import { resolveAssetUrl, isNative } from '../lib/platform.js';
   import { itemSourceRef } from '../lib/item-source.js';
   import { offCountryTagToFlag, offCountryTagToName } from '../lib/off-country-flag.js';
-  import { foodsShowThumbnails, foodsShowCategories, foodsShowLabels, foodsShowNotes, foodsSort, mealsSort, recipesSort, foodCategories, foodsShowYesterdayMeals, foodsYesterdayCollapsed, foodsSavedCollapsed, mealNames, usdaEnabled, usdaApiKey, offEnabled, offSearchCountry, offSearchLanguage, foodsDefaultSource, diaryDefaultField, catName as _catName, catDisplay as _catDisplay, pageBanners, bannerStyle, energyUnit } from '../stores/settings.js';
+  import { foodsShowThumbnails, foodsShowCategories, foodsShowLabels, foodsShowNotes, foodsSort, mealsSort, recipesSort, foodCategories, foodsShowYesterdayMeals, foodsYesterdayCollapsed, foodsSavedCollapsed, mealNames, usdaEnabled, usdaApiKey, offEnabled, offSearchCountry, offSearchLanguage, foodsDefaultSource, diaryDefaultField, catName as _catName, catDisplay as _catDisplay, energyUnit } from '../stores/settings.js';
   import { mealIcon } from '../lib/mealIcon.js';
   import { focusDefaultField } from '../lib/default-field.js';
   import { FAVORITES_GROUP, UNCATEGORIZED_GROUP, categoryIcon, categoryOrder } from '../lib/library-categories.js';
+  import TraceBentoButton from '../components/ai/TraceBentoButton.svelte';
   import { pageScrollTop, restorePageScroll } from '../lib/scroll-anchor.js';
 
   // Query string params
@@ -2134,9 +2135,7 @@
     </div>
   {/if}
   <!-- Header -->
-  <header class="page-header"
-    class:banner-gradient={$bannerStyle === 'gradient' && !manageMode}
-    class:banner-animated={$bannerStyle === 'animated' && !manageMode}>
+  <header class="page-header">
     {#if pickMode && selectedFoods.size > 0}
       <h1 class="pick-count-title">{$_('foods.n_selected', { values: { n: selectedFoods.size } })}</h1>
       <button class="btn btn-primary pick-confirm-btn" on:click={confirmMultiAdd} disabled={multiAdding} aria-label={$_('foods.add_selected_to_diary')}>
@@ -2159,6 +2158,7 @@
       }} aria-label={$_('foods.add_new')} title={$_('foods.add_new')}>
         <span class="material-symbols-rounded">add</span>
       </button>
+      <TraceBentoButton variant="header" />
     {/if}
   </header>
 
@@ -3314,7 +3314,6 @@
     display: flex; gap: 8px; align-items: flex-start;
     padding: 10px 12px;
     background: var(--surface-2);
-    border-left: 3px solid var(--accent);
     border-radius: var(--radius-sm);
   }
   .qty-notes.qty-notes-compact { padding: 8px 10px; }
@@ -3339,14 +3338,8 @@
        hamburger-visible (48) and pinned-sidebar (0) modes. */
     top: calc(var(--page-top, var(--safe-top)) + 60px + var(--hamburger-row, 0px));
     z-index: 20;
-    background: var(--glass-surface);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
-  }
-  /* With banner: pad-bot is 72 → 122 + hamburger-row */
-  :global(.page-header.has-banner) ~ .foods-sticky-bar {
-    top: calc(var(--page-top, var(--safe-top)) + 122px + var(--hamburger-row, 0px));
   }
   .foods-tabs { padding: 12px var(--page-px) 12px; }
   .foods-search {

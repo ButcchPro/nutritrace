@@ -749,7 +749,7 @@ export function applyAppearance(value) {
   // tint until the user touched the accent picker again.
   const accentHex = _accentToHex(_lastAppliedAccent);
   const meta = document.getElementById('theme-color-meta');
-  if (meta) meta.content = accentHex || (dark ? '#0A0B0F' : '#F5F7FA');
+  if (meta) meta.content = accentHex || (dark ? '#0B0D12' : '#F4F5F7');
   appearance.set(value);
 }
 
@@ -818,6 +818,9 @@ export const catDisplay = c => { const l = catLabel(c); return l ? `${l} ${catNa
 //   'animated' = tall header with the page's illustrated SVG (original behavior)
 //   'gradient' = compact header filled with the active accent gradient (default)
 //   'off'      = compact header, no decoration
+// Legacy banner preferences. Bento uses one static page header on every
+// screen and no longer exposes these controls; keep the stores and stored
+// keys so existing users' saved settings survive a rollback.
 // `pageBanners` is kept as a derived alias so existing call sites (route
 // has-banner class, padding maths) continue to mean "show the tall illustrated
 // header layout" — true ONLY for 'animated'. Mirrors LiftTrace abae691 +
@@ -840,7 +843,7 @@ export const bannerStyle          = createSettingStore('bannerStyle',          _
 // were retired (mirrors LiftTrace's banner rebuild). Kept around for any
 // downstream code still importing it as `bannerStyle !== 'off'`.
 export const pageBanners          = derived(bannerStyle, $s => $s !== 'off');
-// bannerAnimation picks which CSS animation applies when bannerStyle is
+// bannerAnimation is retained for backward compatibility only.
 // 'animated'. Four styles: 'shimmer' (default), 'drift', 'pulse', 'aurora'.
 export const bannerAnimation      = createSettingStore('bannerAnimation', 'shimmer');
 

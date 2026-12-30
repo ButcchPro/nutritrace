@@ -10,6 +10,8 @@
    */
   import { _ } from 'svelte-i18n';
   import MacroRing from './MacroRing.svelte';
+  import TraceBentoButton from '../ai/TraceBentoButton.svelte';
+  import { aiEffectivelyEnabled } from '../../stores/settings.js';
 
   // Tweened animated totals from Diary.svelte
   export let eatenKcal    = 0;
@@ -32,7 +34,7 @@
     />
   </div>
 
-  <div class="dsw-macros">
+  <div class="dsw-macros" class:no-trace={!$aiEffectivelyEnabled}>
     <div class="dsw-macro-pill" style="--pill-bg:var(--macro-protein-dim);--pill-fg:var(--macro-protein)">
       <span class="dsw-macro-val">{Math.round(protein)} {$_('unit_symbols.g')}</span>
       <span class="dsw-macro-lbl">{$_('nutriments.proteins')}</span>
@@ -45,26 +47,34 @@
       <span class="dsw-macro-val">{Math.round(fat)} {$_('unit_symbols.g')}</span>
       <span class="dsw-macro-lbl">{$_('nutriments.fat')}</span>
     </div>
+    {#if $aiEffectivelyEnabled}
+      <div class="dsw-trace-cell">
+        <TraceBentoButton />
+      </div>
+    {/if}
   </div>
 </section>
 
 <style>
   .day-summary-widget {
-    padding: 12px 16px 16px;
+    padding: 18px 16px 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    border-left: 3px solid var(--accent);
+    gap: 16px;
   }
 
   .dsw-ring {
     text-align: center;
+    padding: 2px 0;
   }
 
   .dsw-macros {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dsw-macros.no-trace {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .dsw-macro-pill {
     display: flex;
@@ -72,22 +82,35 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    padding: 10px 6px;
+    padding: 8px 4px;
+    aspect-ratio: 1;
     border-radius: var(--radius-md);
     background: var(--pill-bg, var(--surface-2));
   }
+  .dsw-trace-cell {
+    min-width: 0;
+    aspect-ratio: 1;
+  }
   .dsw-macro-val {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--pill-fg, var(--text-1));
     letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .dsw-macro-lbl {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0;
     text-transform: uppercase;
-    color: var(--text-3);
+    color: var(--text-2);
+    text-align: center;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  @media (max-width: 360px) {
+    .dsw-macro-val { font-size: 13px; }
+    .dsw-macro-lbl { font-size: 8px; }
   }
 </style>

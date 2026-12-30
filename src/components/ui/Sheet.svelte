@@ -110,7 +110,7 @@
       max-height: min(85dvh, 800px);
       margin-bottom: 24px;
       border-radius: var(--radius-xl);
-      box-shadow: 0 24px 64px rgba(0,0,0,0.45);
+      box-shadow: var(--shadow-lg);
     }
     /* Drag handle is a touch affordance; on desktop it's noise. */
     .sheet-handle { display: none; }

@@ -454,16 +454,16 @@
     gap: 10px;
     align-items: flex-start;
     padding: 12px 14px;
-    background: color-mix(in srgb, #f59e0b 8%, transparent);
-    border-left: 3px solid #f59e0b;
-    border-radius: 4px;
+    background: color-mix(in srgb, var(--warning) 8%, var(--surface-1));
+    border: 1px solid color-mix(in srgb, var(--warning) 25%, var(--border));
+    border-radius: var(--radius-md);
     font-size: 13px;
     line-height: 1.5;
     color: var(--text-2);
   }
   .no-auth-warning .material-symbols-rounded {
     font-size: 20px;
-    color: #f59e0b;
+    color: var(--warning);
     flex-shrink: 0;
   }
 </style>

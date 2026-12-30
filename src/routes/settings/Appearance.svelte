@@ -6,7 +6,6 @@
   import { DB } from '../../lib/db.js';
   import {
     appearance, accentColor, sidebarPersistent, goalCelebrations, forceMobileLayout,
-    bannerStyle, bannerAnimation,
     applyAppearance, applyAccentColor, scheduleSave,
   } from '../../stores/settings.js';
 
@@ -249,37 +248,6 @@
       </div>
       <Toggle checked={$goalCelebrations} on:change={e => goalCelebrations.set(e.detail)} />
     </div>
-    <div class="setting-divider"></div>
-    <div class="setting-row">
-      <div>
-        <span class="setting-label">{$_('settings_main.page_banners')}</span>
-        <div class="setting-desc">{$_('settings_main.page_banners_desc')}</div>
-      </div>
-      <div class="select-wrap" style="width:130px">
-        <select class="select sel-sm" value={$bannerStyle} on:change={e => bannerStyle.set(e.currentTarget.value)}>
-          <option value="animated">{$_('settings_main.banner_animated')}</option>
-          <option value="gradient">{$_('settings_main.banner_gradient')}</option>
-          <option value="off">{$_('settings_main.banner_off')}</option>
-        </select>
-      </div>
-    </div>
-    {#if $bannerStyle === 'animated'}
-      <div class="setting-divider"></div>
-      <div class="setting-row">
-        <div>
-          <span class="setting-label">{$_('settings_main.anim_style')}</span>
-          <div class="setting-desc">{$_('settings_main.anim_style_desc')}</div>
-        </div>
-        <div class="select-wrap" style="width:130px">
-          <select class="select sel-sm" value={$bannerAnimation} on:change={e => bannerAnimation.set(e.currentTarget.value)}>
-            <option value="shimmer">{$_('settings_main.anim_shimmer')}</option>
-            <option value="drift">{$_('settings_main.anim_drift')}</option>
-            <option value="pulse">{$_('settings_main.anim_pulse')}</option>
-            <option value="aurora">{$_('settings_main.anim_aurora')}</option>
-          </select>
-        </div>
-      </div>
-    {/if}
   </div>
 
 </div>

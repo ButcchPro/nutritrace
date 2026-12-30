@@ -72,7 +72,7 @@
     background: var(--overlay);
     backdrop-filter: var(--backdrop-blur);
     -webkit-backdrop-filter: var(--backdrop-blur);
-    z-index: 600; /* above floating overlays that can trigger confirms: Trace panel (450) */
+    z-index: 600; /* above the Trace panel (80) and every sheet/dialog trigger */
     display: flex;
     align-items: center;
     justify-content: center;

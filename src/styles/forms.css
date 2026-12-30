@@ -114,9 +114,9 @@
   align-items: center;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  box-shadow: none;
 }
 .search-input-wrap .material-symbols-rounded.icon-search {
   position: absolute;

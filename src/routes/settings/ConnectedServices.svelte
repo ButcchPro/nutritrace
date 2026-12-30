@@ -646,7 +646,7 @@
            obligations flow to the operator serving other users, not
            to NutriTrace itself. See LICENSES.md in the repo root. -->
       {#if $currentUser?.role === 'admin'}
-        <div style="padding:12px 16px;display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,#3b82f6 6%,transparent);border-left:3px solid #3b82f6">
+        <div style="padding:12px 16px;display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,#3b82f6 6%,var(--surface-1));border:1px solid color-mix(in srgb,#3b82f6 22%,var(--border));border-radius:var(--radius-md)">
           <span class="material-symbols-rounded" style="font-size:18px;color:#3b82f6;flex-shrink:0;margin-top:2px">info</span>
           <div class="setting-desc" style="margin:0;line-height:1.5">
             {@html $_('ui_settings_services.connected.off.odbl_notice')}

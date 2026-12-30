@@ -217,8 +217,8 @@
           bind:value={aiModelVal} disabled={envLocks.ai} />
       </div>
       <div class="setting-divider"></div>
-      <div style="padding:10px 16px;display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,#f59e0b 8%, transparent);border-left:3px solid #f59e0b">
-        <span class="material-symbols-rounded" style="font-size:18px;color:#f59e0b;flex-shrink:0">info</span>
+      <div style="padding:10px 16px;display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,#f59e0b 8%, var(--surface-1));border:1px solid color-mix(in srgb,#f59e0b 24%, var(--border));border-radius:var(--radius-md)">
+        <span class="material-symbols-rounded" style="font-size:18px;color:var(--warning);flex-shrink:0">info</span>
         <div class="setting-desc" style="margin:0;line-height:1.5">
           <strong>{$_('settings_trace.labels.reliability_title')}</strong> {$_('settings_trace.labels.reliability_body')}
         </div>

@@ -1,113 +1,117 @@
 /* ============================================================
    Design Tokens — NutriTrace
-   Dark theme is default; light overrides follow.
+   Bento visual system. Dark and light share the same shape,
+   spacing and data colors; only the surfaces/text change.
    Auto mode is handled in index.html IIFE + settings store.
    ============================================================ */
 
-/* --- Dark theme (default) --- */
+/* --- Dark theme --- */
 :root,
 [data-theme="dark"] {
   /* Backgrounds */
-  --bg:            #0A0B0F;
-  --surface-1:     #12141A;
-  --surface-2:     #1A1D26;
-  --surface-3:     #20232E;
-  --overlay:       rgba(0, 0, 0, 0.70);
+  --bg:            #0B0D12;
+  --surface-1:     #14171F;
+  --surface-2:     #1B1F2A;
+  --surface-3:     #242936;
+  --overlay:       rgba(0, 0, 0, 0.62);
 
   /* Borders */
-  --border:        rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --border:        rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
   /* Text */
-  --text-1:        #F0F2F8;
-  --text-2:        rgba(240, 242, 248, 0.60);
-  --text-3:        rgba(240, 242, 248, 0.35);
+  --text-1:        #F3F4F6;
+  --text-2:        #9CA3AF;
+  --text-3:        #6B7280;
 
-  /* Accent — vibrant mint / cyan gradient */
+  /* Accent — still user-selectable; reserved for CTAs and active states */
   --accent:        #4FFFB0;
-  --accent-2:      #00C9FF;
-  --accent-dim:    rgba(79, 255, 176, 0.15);
-  --accent-text:   #0A0B0F;   /* text ON accent background */
+  --accent-2:      #4FFFB0;
+  --accent-dim:    rgba(79, 255, 176, 0.14);
+  --accent-text:   #0A0B0F;
 
   /* Semantic */
-  --success:       #4FFFB0;
-  --warning:       #FFB547;
-  --danger:        #FF5C5C;
-  --info:          #4FC3F7;
+  --success:       #34D399;
+  --warning:       #FBBF24;
+  --danger:        #F87171;
+  --info:          #60A5FA;
 
-  /* Macros */
-  --macro-fat:          #FFB347;
-  --macro-carbs:        #4FFFB0;
-  --macro-protein:      #CE93D8;
-  --macro-calories:     #FFD54F;
-  --macro-fat-dim:      rgba(255,179,71,0.15);
-  --macro-carbs-dim:    rgba(79,255,176,0.15);
-  --macro-protein-dim:  rgba(206,147,216,0.15);
-  --macro-calories-dim: rgba(255,213,79,0.15);
+  /* Data colors — fixed across themes */
+  --macro-fat:          #FBBF24;
+  --macro-carbs:        #34D399;
+  --macro-protein:      #A78BFA;
+  --macro-calories:     #FBBF24;
+  --macro-fat-dim:      rgba(251, 191, 36, 0.14);
+  --macro-carbs-dim:    rgba(52, 211, 153, 0.14);
+  --macro-protein-dim:  rgba(167, 139, 250, 0.16);
+  --macro-calories-dim: rgba(251, 191, 36, 0.14);
+  --water-blue:         #38BDF8;
+  --water-blue-dim:     rgba(56, 189, 248, 0.14);
 
   /* UI */
-  --shadow-sm:     0 1px  3px rgba(0,0,0,0.4);
-  --shadow-md:     0 4px 12px rgba(0,0,0,0.5);
-  --shadow-lg:     0 8px 32px rgba(0,0,0,0.6);
-  --shadow-glow:   0 4px 24px rgba(0,0,0,0.6);
-  --backdrop-blur: blur(20px);
-  --glass-surface: rgba(18, 20, 26, 0.88);
+  --shadow-sm:     0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-md:     0 4px 12px rgba(0, 0, 0, 0.28);
+  --shadow-lg:     0 8px 28px rgba(0, 0, 0, 0.38);
+  --shadow-glow:   0 1px 2px rgba(0, 0, 0, 0.22);
+  --backdrop-blur: none;
+  --glass-surface: var(--surface-1);
 
   /* Theme-color for PWA chrome */
-  --theme-chrome:  #0A0B0F;
+  --theme-chrome:  #0B0D12;
 }
 
-/* --- Light theme --- */
+/* --- Light theme (Bento) --- */
 [data-theme="light"] {
-  --bg:            #F5F7FA;
+  --bg:            #F4F5F7;
   --surface-1:     #FFFFFF;
-  --surface-2:     #EEF1F7;
-  --surface-3:     #E5E8F0;
-  --overlay:       rgba(0, 0, 0, 0.45);
+  --surface-2:     #F7F8FA;
+  --surface-3:     #EEF0F4;
+  --overlay:       rgba(17, 24, 39, 0.42);
 
-  --border:        rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.16);
+  --border:        #E5E7EB;
+  --border-strong: #D1D5DB;
 
-  --text-1:        #0D0F14;
-  --text-2:        rgba(13, 15, 20, 0.60);
-  --text-3:        rgba(13, 15, 20, 0.35);
+  --text-1:        #111827;
+  --text-2:        #6B7280;
+  --text-3:        #9CA3AF;
 
-  /* Accent stays mint but darkened for contrast on light */
-  --accent:        #00C47A;
-  --accent-2:      #0099CC;
-  --accent-dim:    rgba(0, 196, 122, 0.12);
+  --accent:        #00A870;
+  --accent-2:      #00A870;
+  --accent-dim:    rgba(0, 168, 112, 0.12);
   --accent-text:   #FFFFFF;
 
-  --success:       #00C47A;
-  --warning:       #E09400;
-  --danger:        #D93025;
-  --info:          #0277BD;
+  --success:       #059669;
+  --warning:       #D97706;
+  --danger:        #DC2626;
+  --info:          #2563EB;
 
-  --macro-fat:          #E07A00;
-  --macro-carbs:        #00A865;
-  --macro-protein:      #8E24AA;
-  --macro-calories:     #F9A825;
-  --macro-fat-dim:      rgba(224,122,0,0.12);
-  --macro-carbs-dim:    rgba(0,168,101,0.12);
-  --macro-protein-dim:  rgba(142,36,170,0.12);
-  --macro-calories-dim: rgba(249,168,37,0.12);
+  --macro-fat:          #D97706;
+  --macro-carbs:        #059669;
+  --macro-protein:      #7C3AED;
+  --macro-calories:     #D97706;
+  --macro-fat-dim:      #FEF3C7;
+  --macro-carbs-dim:    #D1FAE5;
+  --macro-protein-dim:  #F3E8FF;
+  --macro-calories-dim: #FEF3C7;
+  --water-blue:         #0284C7;
+  --water-blue-dim:     #E0F2FE;
 
-  --shadow-sm:     0 1px  3px rgba(0,0,0,0.10);
-  --shadow-md:     0 4px 12px rgba(0,0,0,0.12);
-  --shadow-lg:     0 8px 32px rgba(0,0,0,0.16);
-  --shadow-glow:   0 4px 24px rgba(0,0,0,0.14);
-  --glass-surface: rgba(255, 255, 255, 0.88);
+  --shadow-sm:     0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md:     0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-lg:     0 8px 28px rgba(0, 0, 0, 0.10);
+  --shadow-glow:   0 1px 2px rgba(0, 0, 0, 0.03);
+  --glass-surface: var(--surface-1);
 
-  --theme-chrome:  #F5F7FA;
+  --theme-chrome:  #F4F5F7;
 }
 
 /* --- Spacing & Shape --- */
 :root {
-  --radius-xs:   4px;
-  --radius-sm:   8px;
-  --radius-md:  12px;
-  --radius-lg:  16px;
-  --radius-xl:  24px;
+  --radius-xs:   6px;
+  --radius-sm:  10px;
+  --radius-md:  14px;
+  --radius-lg:  18px;
+  --radius-xl:  20px;
   --radius-full: 9999px;
 
   --space-1:  4px;

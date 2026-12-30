@@ -135,8 +135,10 @@ test('DaySummaryWidget shows the ring and gram-only macro cards', () => {
   // The ring's percent legend is suppressed here; grams are always shown.
   assert.match(daySummarySrc, /hideLegend=\{true\}/);
   assert.match(daySummarySrc, /unit_symbols\.g/);
-  // The card keeps the same colored left accent as the other diary cards.
-  assert.match(daySummarySrc, /border-left: 3px solid var\(--accent\)/);
+  // Bento cards use a thin border and no colored left strip.
+  assert.doesNotMatch(daySummarySrc, /border-left:\s*3px/);
+  assert.match(daySummarySrc, /TraceBentoButton/);
+  assert.match(daySummarySrc, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   // MacroRing (not a hand-rolled ring) reused for the visualization
   assert.match(daySummarySrc, /import\s+MacroRing/);
 });

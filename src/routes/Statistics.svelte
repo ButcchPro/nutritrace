@@ -13,10 +13,11 @@
   import { NUTRIMENTS, Nutrition } from '../lib/nutrition.js';
   import { readBodyStat } from '../lib/body-stats-unit.js';
   import { resolveRangeGoal } from '../lib/goal-resolver.js';
+  import TraceBentoButton from '../components/ai/TraceBentoButton.svelte';
   import { goals, energyUnit, weightUnit, lengthUnit, statsChartType, statsYZero,
            statsAvgLine, statsGoalLine, statsTrendLine, statsIncludeToday, statsShowEmptyDays,
            statsMetricOrder, statsHiddenMetrics,
-           hiddenBodyStats, dateFormat, pageBanners, bannerStyle,
+           hiddenBodyStats, dateFormat,
            fitbitEnabled, garminEnabled, withingsEnabled, googleHealthEnabled, healthConnectEnabled, fitbitFamilyEnabled, wellnessMetrics,
            calorieGoalMode,
            fastingEnabled,
@@ -967,8 +968,9 @@
 </script>
 
 <div class="page-shell">
-  <header class="page-header" class:banner-gradient={$bannerStyle === 'gradient'} class:banner-animated={$bannerStyle === 'animated'}>
+  <header class="page-header">
     <h1>{$_('routes.statistics.title')}</h1>
+    <TraceBentoButton variant="header" />
   </header>
 
   <div class="stats-body">

@@ -7,7 +7,7 @@
   import { DB, localDateStr } from '../lib/db.js';
   import { NtApi } from '../lib/api.js';
   import { portal } from '../lib/portal.js';
-  import { goals, goalTemplates, energyUnit, weightUnit, heightUnit, lengthUnit, visibleNutriments, hiddenBodyStats, waterGoalMl, waterUnit, pageBanners, bannerStyle, wellnessEnabled, fitbitEnabled, garminEnabled, googleHealthEnabled, healthConnectEnabled, fitbitFamilyEnabled, calorieGoalMode, calorieGoalFactor } from '../stores/settings.js';
+  import { goals, goalTemplates, energyUnit, weightUnit, heightUnit, lengthUnit, visibleNutriments, hiddenBodyStats, waterGoalMl, waterUnit, wellnessEnabled, fitbitEnabled, garminEnabled, googleHealthEnabled, healthConnectEnabled, fitbitFamilyEnabled, calorieGoalMode, calorieGoalFactor } from '../stores/settings.js';
   import { NUTRIMENTS, Nutrition } from '../lib/nutrition.js';
   import { readBodyStat } from '../lib/body-stats-unit.js';
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
@@ -15,6 +15,7 @@
   import { loadEntry } from '../stores/diary.js';
   import { showSuccess } from '../stores/toast.js';
   import MacroRing from '../components/diary/MacroRing.svelte';
+  import TraceBentoButton from '../components/ai/TraceBentoButton.svelte';
   import { foldText } from '../lib/search-text.js';
   import { fold } from '../lib/fold.js';
 
@@ -720,8 +721,9 @@
 </script>
 
 <div class="page-shell">
-  <header class="page-header" class:banner-gradient={$bannerStyle === 'gradient'} class:banner-animated={$bannerStyle === 'animated'}>
+  <header class="page-header">
     <h1>{$_('routes.goals.title')}</h1>
+    <TraceBentoButton variant="header" />
   </header>
 
   <!-- Tabs -->
@@ -1510,12 +1512,9 @@
   }
   .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-  .card { border-left: 3px solid var(--accent); }
-
   .adaptive-card {
     padding: 14px 16px;
     margin-bottom: 12px;
-    border-left-color: #6366f1;
   }
   .adaptive-header { display: flex; align-items: center; gap: 12px; }
   .adaptive-icon { font-size: 28px; color: #6366f1; flex-shrink: 0; }
@@ -1554,9 +1553,7 @@
      set' reads at a glance among the alphabetical dump. Only visible
      when the class is applied (Your Goals rows are all set by
      definition — no distinction there). */
-  .goal-row.goal-row-set {
-    border-left: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  }
+  .goal-row.goal-row-set { background: color-mix(in srgb, var(--accent) 5%, transparent); }
   .goal-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .divider { height: 1px; background: var(--border); margin: 0 16px; }
 

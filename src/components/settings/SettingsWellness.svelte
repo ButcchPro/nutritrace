@@ -879,7 +879,7 @@
     <!-- ── Garmin (Experimental) ── -->
     <p class="sub-label" style="padding-top:16px">
       {$_('settings_wellness.garmin.title')}
-      <span class="labs-badge" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">{$_('settings_wellness.common.experimental')}</span>
+      <span class="labs-badge" style="background:var(--accent-dim);color:var(--accent)">{$_('settings_wellness.common.experimental')}</span>
     </p>
     <div class="card settings-card">
       {#if !isNativeLocal && garminEnabledVal && garminConnectionStatus?.connected}
@@ -1492,7 +1492,7 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    background: var(--warning);
     color: #fff;
     padding: 2px 6px;
     border-radius: 99px;

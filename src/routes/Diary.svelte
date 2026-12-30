@@ -47,7 +47,7 @@
            diaryShowPortionSize, diaryShowNotes, diaryShowNutritionBar, diaryTotalsMode, distUnit,
            diaryShowAllNutrients, diaryShowNutritionUnits, visibleNutriments, hiddenBodyStats,
            showQuickCalories, quickCaloriesDisplay,
-           dateFormat, timeFormat, disableAnimations, goalCelebrations, pageBanners, bannerStyle,
+           dateFormat, timeFormat, disableAnimations, goalCelebrations,
            calorieGoalMode, calorieGoalFactor,
            diaryShowActivity, manualActivityPolicy, calorieAdjustFromActivity,
            fastingEnabled,
@@ -490,7 +490,7 @@
 
   // Meal visual identity (icon + accent color per meal slot)
   // Icons are now computed per meal name via mealIcon(); colors cycle for any number of meals
-  const MEAL_COLORS = ['#FFB347','#4FFFB0','#4FC3F7','#CE93D8','#FF7070','#80DEEA','#C5E1A5','#FFD54F','#FF80AB','#B39DDB'];
+  const MEAL_COLORS = ['#D97706','#059669','#0284C7','#7C3AED','#DC2626','#0D9488','#65A30D','#CA8A04','#DB2777','#6366F1'];
   const mealColor = i => MEAL_COLORS[i % MEAL_COLORS.length];
 
   // Tweened counters — animate numbers when food is added/removed
@@ -1947,7 +1947,7 @@
   </div>
 
   <!-- Standard page-header — identical to every other page -->
-  <header bind:this={_diaryHeaderEl} class="page-header diary-header" class:banner-gradient={$bannerStyle === 'gradient' && !selectMode} class:banner-animated={$bannerStyle === 'animated' && !selectMode}>
+  <header bind:this={_diaryHeaderEl} class="page-header diary-header">
     {#if selectMode}
       <h1 class="select-mode-title">{$_('ui_diary.selection.selected', { values: { count: selectedItems.size } })}</h1>
     {:else}
@@ -2421,7 +2421,7 @@
       {@const manualCounted   = !wearablePresent || policy !== 'wearable_wins'}
       {@const totalActKcal = acts.reduce((s, a) => s + (a.kcal || 0), 0)}
       <section class="meal-group card activity-group" id="activity-group" in:fly={{ y: 18, duration: _isInitialMount && !$disableAnimations ? 280 : 0, delay: _isInitialMount && !$disableAnimations ? 60 + meals.length * 55 : 0 }}>
-        <div class="meal-header" style="--meal-color:#4FFFB0">
+        <div class="meal-header" style="--meal-color:var(--accent)">
           <span class="meal-type-icon material-symbols-rounded">directions_run</span>
           <div class="activity-name-stack">
             <span class="meal-name">{$_('diary.activity.section')}</span>
@@ -2436,7 +2436,7 @@
 
         {#if acts.length === 0}
           <button type="button" class="meal-empty" on:click={() => { editingActivity = null; showActivitySheet = true; }} aria-label={$_('diary.activity.add')}>
-            <span class="material-symbols-rounded meal-empty-icon" style="color:#4FFFB0">add_circle</span>
+            <span class="material-symbols-rounded meal-empty-icon" style="color:var(--accent)">add_circle</span>
             <span class="meal-empty-text">{$_('diary.activity.tap_to_add')}</span>
           </button>
         {:else}
@@ -2449,7 +2449,7 @@
                   <div class="item-info">
                     <span class="item-name truncate">{activityDisplayName(a, $_)}</span>
                     <span class="item-meta text-3 text-sm">
-                      {#if a.duration_min}{a.duration_min} min{/if}{#if a.duration_min && a.distance} | {/if}{#if a.distance}{@const _dStr = String(a.distance).trim()}{_dStr}{#if /^\d+(\.\d+)?$/.test(_dStr)} {$distUnit || 'mi'}{/if}{/if}{#if (a.duration_min || a.distance)} | {/if}<span style="color:#4FFFB0">−{_aEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span>{#if a.source === 'ai_estimated'} | <span class="text-3" title={$_('ui_diary.activity.estimated_title')}>{$_('diary.activity.estimated_short')}</span>{/if}
+                      {#if a.duration_min}{a.duration_min} min{/if}{#if a.duration_min && a.distance} | {/if}{#if a.distance}{@const _dStr = String(a.distance).trim()}{_dStr}{#if /^\d+(\.\d+)?$/.test(_dStr)} {$distUnit || 'mi'}{/if}{/if}{#if (a.duration_min || a.distance)} | {/if}<span style="color:var(--success)">−{_aEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span>{#if a.source === 'ai_estimated'} | <span class="text-3" title={$_('ui_diary.activity.estimated_title')}>{$_('diary.activity.estimated_short')}</span>{/if}
                     </span>
                   </div>
                 </button>
@@ -2469,7 +2469,7 @@
               {/each}
             </div>
             <span class="meal-macro-text text-3 text-sm">
-              <span style="color:#4FFFB0">−{_totActEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span>
+              <span style="color:var(--success)">−{_totActEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span>
               {#if wearablePresent && !manualCounted}
                 · <span title={$_('diary.activity.policy_chip')}>{$_('diary.activity.not_counted')}</span>
               {/if}
@@ -2641,7 +2641,7 @@
         {@const _aE = Nutrition.displayEnergy(_effectiveActive, $energyUnit)}
         {@const _adjE = Nutrition.displayEnergy(caloriesGoalAdjusted, $energyUnit)}
         <div class="dbb-activity-breakdown text-3 text-sm">
-          {$_('ui_diary.bar.goal_value', { values: { value: _gE.value.toLocaleString() } })} <span style="color:#4FFFB0">{$_('ui_diary.bar.activity_value', { values: { value: _aE.value.toLocaleString() } })}</span> {$_('ui_diary.bar.total_value', { values: { value: _adjE.value.toLocaleString(), unit: _energyUnitLabel } })}
+          {$_('ui_diary.bar.goal_value', { values: { value: _gE.value.toLocaleString() } })} <span style="color:var(--success)">{$_('ui_diary.bar.activity_value', { values: { value: _aE.value.toLocaleString() } })}</span> {$_('ui_diary.bar.total_value', { values: { value: _adjE.value.toLocaleString(), unit: _energyUnitLabel } })}
         </div>
       {/if}
       <!-- Water row -->
@@ -3248,7 +3248,7 @@
   .activity-footer { cursor: default; }
   .activity-footer:hover, .activity-footer:active { background: transparent; }
   .amb-seg {
-    background: linear-gradient(90deg, #4FFFB0, #00B894);
+    background: var(--success);
     border-right: 1px solid var(--surface-2, rgba(0,0,0,0.18));
   }
   .amb-seg:last-child { border-right: 0; }
@@ -3285,13 +3285,9 @@
   /* Calmer diary title: same Inter family as the date and meal names, but
      without the heavy gradient display treatment used by upstream headers. */
   .diary-header h1 {
-    font-size: 21px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  .diary-header:not(.banner-gradient):not(.banner-animated) h1 {
-    background: none;
-    -webkit-text-fill-color: var(--text-1);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     color: var(--text-1);
   }
   /* #207: toggle button's on-state colours the check the same green as the
@@ -3335,9 +3331,7 @@
     left: var(--sidebar-w, 0px);
     right: 0;
     z-index: 39;
-    background: var(--glass-surface);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
   :global(body > .diary-day-status) {
@@ -3362,8 +3356,6 @@
     font-size: 13px;
     line-height: 1.15;
     color: var(--text-1);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
     transition: background 200ms, border-color 200ms;
   }
   /* Content beneath the fixed bar needs top padding that clears the bar
@@ -3504,9 +3496,7 @@
     z-index: 9;
   }
   .diary-date-bar {
-    background: var(--glass-surface);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
@@ -3909,13 +3899,7 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        color-mix(in srgb, var(--text-3) 6%, transparent) 50%,
-        transparent
-      );
-      animation: skeleton-shimmer 1.2s ease-in-out infinite;
+      background: color-mix(in srgb, var(--surface-2) 70%, transparent);
       pointer-events: none;
     }
     @keyframes skeleton-shimmer {
@@ -3936,11 +3920,9 @@
   }
 
   /* Water blue — dedicated color, always blue regardless of theme accent */
-  :global(:root) { --water-blue: #2196F3; --water-blue-dim: rgba(33,150,243,0.15); }
-
   /* Water strip in collapsed bar */
   .dbb-water-strip { height: 8px; background: var(--surface-3); overflow: hidden; cursor: pointer; }
-  .dbb-water-strip-fill { height: 100%; background: linear-gradient(90deg, #42A5F5, var(--water-blue)); transition: width 0.7s cubic-bezier(0.34, 1.2, 0.64, 1); }
+  .dbb-water-strip-fill { height: 100%; background: var(--water-blue); transition: width 0.7s cubic-bezier(0.34, 1.2, 0.64, 1); }
   .dbb-water-strip-fill.celebrating { animation: goal-pulse 1.2s ease-out; }
 
   /* Water row in expanded panel */
@@ -3982,11 +3964,7 @@
     line-height: 1.1;
     margin: 0;
     flex: 1;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.35));
+    color: #fff;
   }
   /* Inner padding wrapper below the banner */
   .wc-inner { padding: 0 16px; display: flex; flex-direction: column; }
@@ -4039,7 +4017,7 @@
   .wc-pct     { font-size:14px; font-weight:600; color:var(--text-3); }
   .wc-pct.wc-goal-met { color:var(--accent); }
   .wc-progress-bar  { width:100%; height:8px; background:var(--surface-3); border-radius:var(--radius-full); overflow:hidden; }
-  .wc-progress-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); border-radius:var(--radius-full); transition:width 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+  .wc-progress-fill { height:100%; background:var(--accent); border-radius:var(--radius-full); transition:width 0.5s cubic-bezier(0.34,1.56,0.64,1); }
 
   /* Quick-add grid */
   .wc-grid { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
@@ -4062,7 +4040,7 @@
   .wc-custom-row .input { flex:1; }
 
   /* Log */
-  .wc-log-card { border-left:3px solid var(--accent); }
+  .wc-log-card { border: 1px solid var(--border); }
   .wc-log-row  { display:flex; align-items:center; gap:12px; padding:12px 16px; cursor:pointer; }
   .wc-log-row:hover { background:var(--bg-2); }
   .wc-log-edit { cursor:default; background:var(--bg-2); }
@@ -4076,10 +4054,9 @@
   /* Daily notes card */
   .diary-notes {
     margin-top: 8px;
-    border-left: 3px solid var(--text-3);
     transition: border-color var(--dur-fast);
   }
-  .diary-notes.expanded { border-left-color: var(--accent); }
+  .diary-notes.expanded { border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); }
   .diary-notes-header {
     display: flex; align-items: center; gap: 10px;
     padding: 12px 14px; cursor: pointer;
@@ -4145,7 +4122,7 @@
   .diary-notes-textarea:focus { outline: none; border-color: var(--accent); }
   .diary-notes-meta { margin-top: 6px; min-height: 16px; text-align: right; }
 
-  .meal-group { overflow: visible; border-left: 3px solid var(--meal-color, var(--accent)); }
+  .meal-group { overflow: visible; }
   .meal-header {
     display: flex;
     align-items: center;
@@ -4154,10 +4131,16 @@
     border-bottom: 1px solid var(--border);
   }
   .meal-type-icon {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--meal-color, var(--accent)) 12%, transparent);
     font-size: 18px;
     color: var(--meal-color, var(--accent));
     flex-shrink: 0;
-    opacity: 0.9;
   }
   .meal-name   { font-size: 15px; font-weight: 600; color: var(--text-1); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meal-kcal   { margin-left: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -4542,9 +4525,9 @@
     background: var(--surface-3); overflow: hidden;
     display: flex; margin-bottom: 6px;
   }
-  .mmb-p { background: linear-gradient(90deg, #BA68C8, var(--macro-protein)); }
-  .mmb-c { background: linear-gradient(90deg, #00E676, var(--macro-carbs)); }
-  .mmb-f { background: linear-gradient(90deg, var(--macro-fat), #E65100); }
+  .mmb-p { background: var(--macro-protein); }
+  .mmb-c { background: var(--macro-carbs); }
+  .mmb-f { background: var(--macro-fat); }
   .meal-macro-text { display: block; }
 
   /* Nutrition bar (inside bottom bar) */
@@ -4561,11 +4544,9 @@
   .diary-bottom-bar {
     /* Lives in App's bottom dock, stacked directly on the tab bar. */
     position: relative;
-    background: var(--glass-surface);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    background: var(--surface-1);
     border-top: 1px solid var(--border);
-    box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+    box-shadow: none;
   }
   @keyframes goal-pulse {
     0%   { filter: brightness(1); }

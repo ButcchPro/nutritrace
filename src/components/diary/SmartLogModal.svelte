@@ -450,8 +450,8 @@
   .ql-backdrop {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.55);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     z-index: 600;
   }
   .ql-sheet {
@@ -464,7 +464,7 @@
     max-height: min(88vh, calc(100dvh - var(--safe-top) - 8px));
     display: flex;
     flex-direction: column;
-    box-shadow: 0 -8px 40px rgba(0,0,0,0.45);
+    box-shadow: var(--shadow-md);
     padding-bottom: var(--safe-bottom, 0px);
   }
   @media (min-width: 769px) {

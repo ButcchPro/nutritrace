@@ -22,10 +22,11 @@
   import { push, querystring } from 'svelte-spa-router';
   import { _, locale } from 'svelte-i18n';
   import { slide, fade } from 'svelte/transition';
+  import TraceBentoButton from '../components/ai/TraceBentoButton.svelte';
 
   import { currentUser, userMgmtActive } from '../stores/auth.js';
   import { isNative, getServerUrl, resolveAssetUrl, apiUrl, getAuthToken } from '../lib/platform.js';
-  import { bannerStyle, envLocks as envLocksStore, appearance as appearanceStore, wellnessEnabled, goals as goalsStore, disableAnimations } from '../stores/settings.js';
+  import { envLocks as envLocksStore, appearance as appearanceStore, wellnessEnabled, goals as goalsStore, disableAnimations } from '../stores/settings.js';
 
   // Per-section pages — one component per slug, dispatched by
   // SECTION_COMPONENTS below.
@@ -300,7 +301,7 @@
   const SECTION_KEYWORDS = {
     serverConnection:  ['server','connection','sync','cloud','local','remote','connect','disconnect','url'],
     authentication:    ['authentication','auth','sso','single sign-on','single sign on','oidc','openid','authentik','keycloak','authelia','pocket id','auth0','google','password login','admin group'],
-    appearance:        ['appearance','theme','dark','light','accent','color','navigation','sidebar','persistent','start page','animations','celebrations','reduce motion','banner','page banner','force mobile','mobile layout','mobile view','phone layout','narrow layout'],
+    appearance:        ['appearance','theme','dark','light','accent','color','navigation','sidebar','persistent','start page','animations','celebrations','reduce motion','force mobile','mobile layout','mobile view','phone layout','narrow layout'],
     regional:          ['regional','language','translation','date format','time format','locale','date','time','12h','24h','units','energy unit','weight unit','height','circumference','distance','temperature','imperial','metric'],
     diary:             ['diary','brands','timestamps','thumbnails','nutrients','nutrition units','macros','macro summary','prompt quantity','portion size','nutrition bar','goals progress','meal names','meals','activity','activity section','exercise','activity template','workout template','template','compendium','met','fasting','fast','intermittent fasting','if','16:8','omad','time restricted','unit metadata','unit conversion','unit conversions','nutrition basis','basis','serving units','serving sizes','density','g/ml','slice','bottle','cookie','milliliter','milliliters','mass','volume','oil','honey','warn','daily notes','notes','quick calories','quick cal','bolt','adjust calorie','calorie adjustment','earn back','wearable activity','activity policy','widget','widgets','rail','right rail','right column','desktop rail','desktop widgets','day summary widget','water widget','weight widget','measurements widget','activity impact','day notes','mark complete','completion','meal completion','close day','close today','adherence','default field','cursor','focus','number of servings','serving size'],
     foods:             ['foods','thumbnails','category','notes','yesterday meals','sort order','sort','barcode','scan','beep','flashlight','crop photos','search all','all sources','merged search','default source','default search','my foods','off','usda','mealie'],
@@ -752,7 +753,7 @@
        assumed. Pinning them together as one unit removes the whole
        class of header-height vs sub-bar-top mismatch bugs. -->
   <div class="settings-sticky-top">
-    <header class="page-header" class:banner-gradient={$bannerStyle === 'gradient'} class:banner-animated={$bannerStyle === 'animated'}>
+    <header class="page-header">
       {#if currentSection}
         <!-- Sub-page header: back arrow + current section title. Replaces
              the default title so the user always knows where they are and
@@ -785,6 +786,7 @@
       {:else}
         <h1>{$_('routes.settings.title')}</h1>
       {/if}
+      <TraceBentoButton variant="header" />
     </header>
 
     <!-- Search bar renders on every settings view (index AND
@@ -1126,9 +1128,7 @@
     align-items: center;
     gap: 8px;
     padding: 8px var(--page-px, 16px) 12px;
-    background: var(--glass-surface);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
   }
   .settings-search-icon { font-size: 20px; color: var(--text-3); flex-shrink: 0; }
@@ -1164,8 +1164,8 @@
   .profile-hero:active { transform: scale(0.99); }
   .profile-hero-avatar {
     width: 48px; height: 48px; border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2, var(--accent)));
-    color: #fff;
+    background: var(--accent-dim);
+    color: var(--accent);
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0; overflow: hidden;
   }
@@ -1511,7 +1511,7 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    background: var(--warning);
     color: #fff;
     padding: 2px 6px;
     border-radius: 99px;

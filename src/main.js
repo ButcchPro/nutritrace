@@ -39,7 +39,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e =
   if (appearance === 'system') {
     document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
     const meta = document.getElementById('theme-color-meta');
-    if (meta) meta.content = e.matches ? '#0A0B0F' : '#F5F7FA';
+    if (meta) meta.content = e.matches ? '#0B0D12' : '#F4F5F7';
   }
 });
 

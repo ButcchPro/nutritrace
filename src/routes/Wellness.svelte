@@ -4,7 +4,7 @@
   import { _ } from 'svelte-i18n';
   import { push } from 'svelte-spa-router';
   import DatePicker from '../components/ui/DatePicker.svelte';
-  import { wellnessMetrics, wellnessSyncRange, distUnit, tempUnit, pageBanners, bannerStyle, dateFormat, withingsSyncRange as withingsSyncRangeSetting, fitbitEnabled, withingsEnabled, garminEnabled, googleHealthEnabled, fitbitFamilyEnabled, garminSyncRange as garminSyncRangeSetting, weightUnit, goals, goalCelebrations, disableAnimations,
+  import { wellnessMetrics, wellnessSyncRange, distUnit, tempUnit, dateFormat, withingsSyncRange as withingsSyncRangeSetting, fitbitEnabled, withingsEnabled, garminEnabled, googleHealthEnabled, fitbitFamilyEnabled, garminSyncRange as garminSyncRangeSetting, weightUnit, goals, goalCelebrations, disableAnimations,
     fitbitSyncMode, withingsSyncMode, garminSyncMode, healthConnectSyncMode, timeFormat } from '../stores/settings.js';
   import { showSuccess, showError } from '../stores/toast.js';
   import { localDateStr } from '../lib/db.js';
@@ -12,6 +12,7 @@
   import { isNative, getServerUrl } from '../lib/platform.js';
   import { offlineState } from '../lib/offline-api.js';
   import { portal } from '../lib/portal.js';
+  import TraceBentoButton from '../components/ai/TraceBentoButton.svelte';
   import FitbitIcon from '../components/icons/FitbitIcon.svelte';
   import HealthConnectIcon from '../components/icons/HealthConnectIcon.svelte';
   import WithingsIcon from '../components/icons/WithingsIcon.svelte';
@@ -1501,8 +1502,9 @@
 
 <div class="page-shell wl-shell">
   <!-- Header -->
-  <header class="page-header" class:banner-gradient={$bannerStyle === 'gradient'} class:banner-animated={$bannerStyle === 'animated'}>
+  <header class="page-header">
     <h1>{$_('routes.wellness.title')}</h1>
+    <TraceBentoButton variant="header" />
   </header>
 
   <!-- Fixed sync buttons — portalled to body so position:fixed is viewport-relative -->
@@ -2817,17 +2819,12 @@
     position: sticky;
     top: calc(var(--page-top, var(--safe-top)) + 60px + var(--hamburger-row, 0px));
     z-index: 9;
-    background: var(--glass-surface);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     gap: 4px;
     padding: 8px var(--page-px);
-  }
-  .wl-date-bar.has-banner {
-    top: calc(var(--page-top, var(--safe-top)) + 122px + var(--hamburger-row, 0px));
   }
   .date-btn {
     flex: 1;
@@ -2856,6 +2853,7 @@
     background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
     padding: 32px 24px;
     text-align: center;
     display: flex;
@@ -2967,15 +2965,10 @@
     position: sticky;
     top: calc(var(--page-top, var(--safe-top)) + 60px + var(--hamburger-row, 0px) + 52px);
     z-index: 8;
-    background: var(--glass-surface);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
     margin: -12px calc(-1 * var(--page-px, 16px)) 0;
     padding: 12px var(--page-px, 16px) 12px;
-  }
-  .tab-bar-wrap.has-banner {
-    top: calc(var(--page-top, var(--safe-top)) + 122px + var(--hamburger-row, 0px) + 52px);
   }
   .tab-bar {
     display: flex;
@@ -3027,13 +3020,14 @@
   .metric-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px;
+    gap: 12px;
     margin-bottom: 12px;
   }
   .metric-card {
     background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
     padding: 16px 14px;
     display: flex;
     flex-direction: column;

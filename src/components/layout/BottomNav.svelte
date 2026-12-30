@@ -71,12 +71,11 @@
     position: relative;
     height: calc(var(--nav-h) + var(--safe-bottom));
     padding-bottom: var(--safe-bottom);
-    background: var(--glass-surface);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    background: var(--surface-1);
     border-top: 1px solid var(--border);
     display: flex;
     align-items: stretch;
+    box-shadow: var(--shadow-sm);
   }
 
   /* Sliding highlight pill */
@@ -86,9 +85,10 @@
     left: 0; /* overridden by inline style */
     /* width overridden by inline style */
     height: calc(100% - 12px - var(--safe-bottom));
-    background: linear-gradient(135deg, var(--accent-dim), rgba(79,255,176,0.22));
+    background: var(--accent-dim);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
     border-radius: var(--radius-md);
-    box-shadow: 0 0 16px var(--accent-dim);
+    box-shadow: none;
     transition: left var(--dur-base) var(--ease-inout);
     pointer-events: none;
   }
@@ -114,7 +114,7 @@
 
   .nav-icon {
     font-size: 22px;
-    transition: transform var(--dur-fast) var(--ease-spring);
+    transition: transform var(--dur-fast) var(--ease-out);
     position: relative;
   }
   /* Update-available dot, same accent tint as the sidebar/banner. */
@@ -128,7 +128,7 @@
     background: var(--accent);
     box-shadow: 0 0 0 2px var(--surface-1);
   }
-  .nav-tab.active .nav-icon { transform: scale(1.1); }
+  .nav-tab.active .nav-icon { transform: scale(1.05); }
   /* Custom SVG icon: match material symbols display size */
   .nav-icon.custom-icon {
     display: flex;

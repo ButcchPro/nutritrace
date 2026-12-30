@@ -24,6 +24,7 @@
   import { readBodyStat, LENGTH_KEYS } from '../../lib/body-stats-unit.js';
   import { callAI, callAIProxy, TOOLS, setToolHandler } from '../../lib/aiChat.js';
   import { aiRequiresApiKey } from '../../lib/ai-endpoint.js';
+  import { tracePanelRequest, traceHoldRequest, traceUnread } from '../../stores/traceUi.js';
   import { aiEnabled, aiEffectivelyEnabled, envLocks, aiKeyVerified, aiAssistantName, aiApiKey, aiModel, aiBaseUrl, goals, mealNames, energyUnit, dateFormat, timeFormat, tempUnit, quickLogEnabled, aiGoalInsights, healthConnectEnabled, smartLogVoiceLang, usdaEnabled, usdaApiKey } from '../../stores/settings.js';
 
   // Resolve the configured voice-input language. Shared with SmartLogModal:
@@ -944,6 +945,23 @@
     document.removeEventListener('visibilitychange', _onVisible);
   });
 
+  // Bento cells request the chat panel and hold-to-dictate gestures through
+  // these stores. Trace itself stays mounted once in App.svelte.
+  let _lastTraceHold = null;
+  onMount(() => {
+    const unsubPanel = tracePanelRequest.subscribe(n => { if (n > 0) panelOpen = true; });
+    const unsubHold = traceHoldRequest.subscribe(req => {
+      if (!req || req === _lastTraceHold) return;
+      _lastTraceHold = req;
+      if (req.kind === 'start') _startRecording();
+      else if (req.kind === 'stop') _stopRecording(req.commit !== false);
+      else if (req.kind === 'cancel') _stopRecording(false);
+      else if (req.kind === 'preview') cancelPreview = !!req.cancel;
+    });
+    return () => { unsubPanel(); unsubHold(); };
+  });
+  $: traceUnread.set(hasUnread);
+
   // AI tools need the FULL diary table, not just the locally-cached subset.
   // On Android server-connected, NtApi.getAllDiary() reads only the local
   // SQLite mirror (populated by the differential sync, which uses
@@ -1020,108 +1038,12 @@
     return `${dateLabel} · ${timeStr}`;
   }
 
-  // ── Draggable FAB ──────────────────────────────────────────────────────────
-  /** Saved position: { x, y } from top-left, or null → use CSS default (bottom-right) */
-  function _clampFabPos(pos) {
-    // Returns null for missing or unrecoverable positions (FAB falls back to CSS
-    // default: bottom-right). Without this, a position saved at a wider viewport
-    // could render off-screen on a smaller monitor and a hard refresh won't help.
-    if (!pos || typeof window === 'undefined') return null;
-    const maxX = window.innerWidth  - 64;
-    const maxY = window.innerHeight - 64;
-    if (maxX < 8 || maxY < 8) return null;
-    return {
-      x: Math.max(8, Math.min(maxX, pos.x)),
-      y: Math.max(8, Math.min(maxY, pos.y)),
-    };
-  }
-  let fabPos    = (() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('wl:aiFabPos') || 'null');
-      const clamped = _clampFabPos(saved);
-      if (clamped && saved && (clamped.x !== saved.x || clamped.y !== saved.y)) {
-        localStorage.setItem('wl:aiFabPos', JSON.stringify(clamped));
-      }
-      return clamped;
-    } catch { return null; }
-  })();
-  let hasDragged = false;
-
-  $: fabStyle = fabPos
-    ? `left:${fabPos.x}px; top:${fabPos.y}px; right:auto; bottom:auto;`
-    : '';
-
-  // ── Desktop panel positioning — follows the FAB ────────────────────────────
-  // On desktop (>768px), the chat card pops up next to wherever the FAB sits.
-  // Recomputed each time the panel opens or the window resizes.
-  let panelStyle = '';
-  let _isDesktop = false;
-  function _updatePanelPos() {
-    if (typeof window === 'undefined') return;
-    // Re-clamp the FAB on resize — keeps it visible when the viewport shrinks
-    // (window resize, monitor swap). Persist the clamped value so the next load
-    // doesn't have to re-clamp from the same stale data.
-    if (fabPos) {
-      const clamped = _clampFabPos(fabPos);
-      if (!clamped || clamped.x !== fabPos.x || clamped.y !== fabPos.y) {
-        fabPos = clamped;
-        try {
-          if (clamped) localStorage.setItem('wl:aiFabPos', JSON.stringify(clamped));
-          else localStorage.removeItem('wl:aiFabPos');
-        } catch {}
-      }
-    }
-    _isDesktop = window.innerWidth > 768;
-    if (!_isDesktop || !panelOpen) { panelStyle = ''; return; }
-
-    const cardW = 420;
-    const cardH = Math.min(640, window.innerHeight * 0.8);
-    const gap = 16;
-    const margin = 16;
-    const FAB_SIZE = 60;
-
-    // FAB rect — derived from saved pos or the CSS default (bottom-right)
-    const fabLeft = fabPos ? fabPos.x : window.innerWidth - 20 - FAB_SIZE;
-    const fabTop  = fabPos ? fabPos.y : window.innerHeight - 96 - FAB_SIZE;
-    const fabRight  = fabLeft + FAB_SIZE;
-    const fabBottom = fabTop + FAB_SIZE;
-    const fabCenterX = fabLeft + FAB_SIZE / 2;
-    const fabCenterY = fabTop  + FAB_SIZE / 2;
-
-    // Quadrant determines where the card grows from
-    const onRight  = fabCenterX > window.innerWidth  / 2;
-    const onBottom = fabCenterY > window.innerHeight / 2;
-
-    // Card top-left
-    let left = onRight ? (fabRight - cardW) : fabLeft;
-    let top  = onBottom ? (fabTop - cardH - gap) : (fabBottom + gap);
-
-    // Clamp inside viewport
-    left = Math.max(margin, Math.min(window.innerWidth  - cardW - margin, left));
-    top  = Math.max(margin, Math.min(window.innerHeight - cardH - margin, top));
-
-    panelStyle = `left:${left}px; top:${top}px; right:auto; bottom:auto;`;
-  }
-  $: { panelOpen, fabPos; _updatePanelPos(); }
-  if (typeof window !== 'undefined') {
-    window.addEventListener('resize', _updatePanelPos);
-  }
-
-  // ── Hold-to-record (Smart Log via Trace FAB) ───────────────────────────────
-  // Press the FAB and hold for 700ms → robot face morphs to mic, FAB turns
-  // red, beep + haptic fire, native speech recognition starts. Release ends
-  // recording and runs Smart Log. Move finger before 700ms → drag mode
-  // (existing behavior). Slide finger > CANCEL_RADIUS_PX away from the FAB
-  // while recording → cancel preview (FAB greys out). Release in cancel
-  // preview = abort. Release on FAB = commit.
+  // ── Hold-to-record (Smart Log via the Bento Trace cell) ────────────────────
+  // The inline cell asks Trace to start/stop/cancel recording through the
+  // traceUi store. The speech, haptics, parsing and Smart Log modal remain
+  // here, mounted once with the app.
   let recordingMode = false;       // true while holding past threshold
   let cancelPreview = false;       // true if finger has slid off the button
-  let recordingStartedAt = 0;
-  const HOLD_THRESHOLD_MS = 700;   // bumped from 400 — well above natural hold-to-drag
-  const CANCEL_RADIUS_PX = 100;    // slide further than this from FAB center to cancel
-  let holdTimer = null;
-  let _fabCenterX = 0;             // captured at pointerdown for cancel-preview math
-  let _fabCenterY = 0;
   // Smart Log modal state — mounted globally from this component when a hold
   // recording produces parsed items. Lives here so the gesture works on every
   // page (not just Diary).
@@ -1178,7 +1100,6 @@
     if (!$quickLogEnabled) return;
     recordingMode = true;
     cancelPreview = false;
-    recordingStartedAt = Date.now();
     _commitNextTranscript = true;
     _hapticBuzz('medium');
     _beep(1000, 80); // start beep — high tone
@@ -1315,98 +1236,6 @@
       console.error('[trace-hold] parse failed:', e);
       showError($_('ui_trace.voice.smart_log_parse_failed', { values: { error: e.message || $_('ui_trace.unknown_error') } }));
     }
-  }
-
-  // ── Drag (existing behavior, plus hold detection + slide-off cancel) ──────
-  function startDrag(e) {
-    hasDragged = false;
-    const startX   = e.clientX;
-    const startY   = e.clientY;
-    const baseX = fabPos ? fabPos.x : window.innerWidth  - 76;
-    const baseY = fabPos ? fabPos.y : window.innerHeight - 160;
-
-    // Capture FAB center for cancel-preview math (used when recording).
-    // The current target is the .ai-fab div; getBoundingClientRect gives us
-    // the live rect even if the FAB has moved via drag.
-    const fabEl = e.currentTarget;
-    if (fabEl && fabEl.getBoundingClientRect) {
-      const r = fabEl.getBoundingClientRect();
-      _fabCenterX = r.left + r.width / 2;
-      _fabCenterY = r.top + r.height / 2;
-    }
-
-    // Start hold-to-record timer in parallel with drag detection.
-    // Only if Smart Log is enabled — otherwise the FAB is tap-only + drag.
-    if ($quickLogEnabled && $aiEffectivelyEnabled) {
-      holdTimer = setTimeout(() => {
-        // Threshold passed without significant movement → enter recording mode
-        if (!hasDragged) {
-          _startRecording();
-        }
-      }, HOLD_THRESHOLD_MS);
-    }
-
-    function move(ev) {
-      const dx = ev.clientX - startX;
-      const dy = ev.clientY - startY;
-      // Only enter drag mode if the user moved BEFORE recording started.
-      // Once recording is active, finger movement is for cancel-preview, not drag.
-      if (!recordingMode && !hasDragged && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
-        hasDragged = true;
-        // Cancel pending hold-to-record — user is dragging
-        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-      }
-      if (hasDragged) {
-        fabPos = {
-          x: Math.max(8, Math.min(window.innerWidth  - 64, baseX + dx)),
-          y: Math.max(8, Math.min(window.innerHeight - 64, baseY + dy)),
-        };
-        return;
-      }
-      // While recording, check distance from FAB center to detect cancel preview
-      if (recordingMode) {
-        const fdx = ev.clientX - _fabCenterX;
-        const fdy = ev.clientY - _fabCenterY;
-        const dist = Math.sqrt(fdx * fdx + fdy * fdy);
-        const shouldCancel = dist > CANCEL_RADIUS_PX;
-        if (shouldCancel !== cancelPreview) {
-          cancelPreview = shouldCancel;
-          if (shouldCancel) _hapticBuzz('light');
-        }
-      }
-    }
-    function up() {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup',   up);
-      window.removeEventListener('pointercancel', cancel);
-      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-      if (hasDragged) {
-        localStorage.setItem('wl:aiFabPos', JSON.stringify(fabPos));
-      } else if (recordingMode) {
-        // Commit unless the finger is currently in cancel-preview territory
-        _stopRecording(!cancelPreview);
-      }
-    }
-    function cancel() {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup',   up);
-      window.removeEventListener('pointercancel', cancel);
-      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-      if (recordingMode) _stopRecording(false);
-    }
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup',   up);
-    window.addEventListener('pointercancel', cancel);
-  }
-
-  function handleFabClick() {
-    // Tap = open chat panel. If a recording fired (hasDragged is false but
-    // recordingMode was true at any point during this gesture), the panel
-    // does NOT open — the click event still fires after pointerup but we
-    // suppress it via recordingMode check at click time.
-    if (hasDragged) return;
-    if (recordingMode) return; // shouldn't happen — recordingMode is reset in _stopRecording
-    panelOpen = !panelOpen;
   }
 
   // ── Chat ───────────────────────────────────────────────────────────────────
@@ -2170,55 +1999,11 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
 </script>
 
 {#if $aiEffectivelyEnabled}
-  <!-- ── Floating Action Button ─────────────────────────────────────────── -->
-  <!-- FAB gated on $aiEffectivelyEnabled: the per-user $aiEnabled OR an
-       operator-set AI_ENABLED=true env var that env-locked the section
-       server-wide (issue #36). The Settings → AI Assistant card
-       surfaces a connection-status banner (green/red/spinner) driven by
-       $aiKeyVerified for users who want to verify the key is actually
-       working, but the FAB doesn't hide on its own — that would break
-       users upgrading from a previous release where verified didn't
-       exist and their FAB was working fine. -->
-
-  <!-- svelte-ignore a11y-no-static-element-interactions -->
-  <div
-    class="ai-fab"
-    class:panel-open={panelOpen}
-    class:has-unread={hasUnread}
-    class:recording={recordingMode}
-    class:cancel-preview={cancelPreview}
-    style={fabStyle}
-    on:pointerdown={startDrag}
-    on:click={handleFabClick}
-    on:keydown={e => e.key === 'Enter' && handleFabClick()}
-    role="button"
-    tabindex="0"
-    aria-label={recordingMode ? (cancelPreview ? $_('trace.fab.release_to_cancel') : $_('trace.fab.recording_release')) : $_('trace.fab.open_with_voice_hint')}
-    title={$quickLogEnabled ? $_('trace.fab.tap_chat_hold_voice') : $_('trace.fab.open_short')}
-  >
-    {#if loading}
-      <div class="fab-spinner"></div>
-    {:else if panelOpen}
-      <span class="material-symbols-rounded" style="font-size:26px">close</span>
-    {:else if recordingMode}
-      <span class="material-symbols-rounded fab-mic" style="font-size:30px">mic</span>
-    {:else}
-      <div class="fab-robot-wrap"><TraceFace size={42} /></div>
-    {/if}
-    {#if hasUnread && !panelOpen}
-      <div class="fab-badge" transition:fade={{ duration: 120 }}></div>
-    {/if}
-  </div>
-
-  <!-- Recording hint tooltip — centered above the FAB while recording.
-       Uses transform: translateX(-50%) so the pill stays centered on the FAB
-       regardless of how wide the text inside is. Position is based on the
-       FAB's center x-coordinate (FAB width = 60px → center = pos.x + 30). -->
+  <!-- Recording hint tooltip — centered above the bottom dock while recording. -->
   {#if recordingMode}
     <div
       class="fab-record-hint"
       class:cancel={cancelPreview}
-      style={fabPos ? `left:${fabPos.x + 30}px; top:${fabPos.y - 44}px; right:auto; transform:translateX(-50%);` : ''}
     >
       {#if cancelPreview}
         ✕ {$_('trace.fab.release_to_cancel')}
@@ -2243,7 +2028,6 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     <!-- ── Chat Panel ──────────────────────────────────────────────────── -->
     <aside
       class="ai-panel"
-      style={panelStyle}
       transition:fly={{ y: 600, duration: 320, easing: cubicOut }}
       aria-label={$_('trace.panel_label')}
     >
@@ -2542,222 +2326,33 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
 {/if}
 
 <style>
-  /* ── Floating button ──────────────────────────────────────────────────── */
-  .ai-fab {
-    position: fixed;
-    right: 20px;
-    bottom: calc(var(--nav-h) + var(--safe-bottom, 0px) + 20px);
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    /* Glassmorphism with shifting gradient underneath — uses theme accents */
-    background: linear-gradient(135deg, var(--accent), var(--accent-2), var(--accent), var(--accent-2), var(--accent));
-    background-size: 300% 300%;
-    color: var(--accent-text);
-    border: 1px solid rgba(255,255,255,0.25);
-    backdrop-filter: blur(12px) saturate(180%);
-    -webkit-backdrop-filter: blur(12px) saturate(180%);
-    cursor: pointer;
-    /* Below the lowest sheet (90) and above the bottom bar (50), so the
-       button never draws over an open sheet or dialog (#233). */
-    z-index: 80;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow:
-      0 8px 32px rgba(0,0,0,0.35),
-      inset 0 1px 0 rgba(255,255,255,0.35),
-      inset 0 -2px 6px rgba(0,0,0,0.15);
-    animation:
-      gradient-shift 8s ease-in-out infinite,
-      ring-pulse 2.6s ease-out infinite;
-    transition: transform 0.18s ease, box-shadow 0.18s ease;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    overflow: visible;
-  }
-  /* Inner glass highlight overlay */
-  .ai-fab::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.45), rgba(255,255,255,0) 55%);
-    pointer-events: none;
-  }
-  .ai-fab:hover {
-    transform: scale(1.08);
-    box-shadow:
-      0 12px 36px rgba(0,0,0,0.45),
-      inset 0 1px 0 rgba(255,255,255,0.4),
-      0 0 0 8px var(--accent-dim);
-  }
-  .ai-fab:active    { transform: scale(0.94); }
-  .ai-fab.panel-open {
-    animation: gradient-shift 8s ease-in-out infinite;
-  }
-  /* Recording state — robot face morphs to mic icon. The FAB turns RED
-     (universal "recording" color), gets a strong heartbeat ring, and
-     scales up 8% so the user has unambiguous "live" feedback. */
-  .ai-fab.recording {
-    transform: scale(1.08);
-    background: linear-gradient(135deg, #ef4444, #b91c1c, #ef4444, #dc2626, #ef4444);
-    background-size: 300% 300%;
-    border-color: rgba(255, 200, 200, 0.45);
-    animation:
-      gradient-shift 4s ease-in-out infinite,
-      ring-pulse-record 1.1s ease-out infinite;
-  }
-  /* Cancel-preview state — finger has slid > CANCEL_RADIUS_PX from the FAB.
-     Greys out so the user knows releasing now will abort instead of commit. */
-  .ai-fab.recording.cancel-preview {
-    background: linear-gradient(135deg, #6b7280, #374151);
-    border-color: rgba(255, 255, 255, 0.18);
-    animation: gradient-shift 4s ease-in-out infinite;
-    transform: scale(1.0);
-    opacity: 0.85;
-  }
-  .fab-mic {
-    color: var(--accent-text);
-    position: relative;
-    z-index: 1;
-    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4));
-    animation: mic-pulse 0.9s ease-in-out infinite;
-  }
-  @keyframes mic-pulse {
-    0%, 100% { transform: scale(1); }
-    50%       { transform: scale(1.12); }
-  }
-  @keyframes ring-pulse-strong {
-    0%   { box-shadow:
-             0 8px 32px rgba(0,0,0,0.35),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.15),
-             0 0 0 0   color-mix(in srgb, var(--accent) 60%, transparent); }
-    70%  { box-shadow:
-             0 8px 32px rgba(0,0,0,0.35),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.15),
-             0 0 0 22px transparent; }
-    100% { box-shadow:
-             0 8px 32px rgba(0,0,0,0.35),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.15),
-             0 0 0 0 transparent; }
-  }
-  /* Red recording ring pulse — same heartbeat but red instead of accent */
-  @keyframes ring-pulse-record {
-    0%   { box-shadow:
-             0 8px 32px rgba(0,0,0,0.4),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.2),
-             0 0 0 0 rgba(239, 68, 68, 0.55); }
-    70%  { box-shadow:
-             0 8px 32px rgba(0,0,0,0.4),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.2),
-             0 0 0 22px rgba(239, 68, 68, 0); }
-    100% { box-shadow:
-             0 8px 32px rgba(0,0,0,0.4),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.2),
-             0 0 0 0 rgba(239, 68, 68, 0); }
-  }
-  /* Recording hint tooltip — centered above the FAB during recording.
-     Default position: FAB sits at right:20px width:60px so its center is at
-     50px from the right edge. Pill uses right:50px + translateX(50%) so the
-     pill's own center lines up with the FAB's center. When the user has
-     dragged the FAB, the inline style overrides with absolute left + a
-     translateX(-50%). Padding and line-height tuned so single-line text
-     stays vertically centered without descender clipping. */
+  /* Recording hint tooltip — centered above the bottom dock. */
   .fab-record-hint {
     position: fixed;
-    right: 50px;
-    transform: translateX(50%);
-    bottom: calc(var(--nav-h) + var(--safe-bottom, 0px) + 92px);
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--nav-h) + var(--safe-bottom, 0px) + 16px);
     padding: 8px 16px;
-    border-radius: 16px;
-    background: rgba(0, 0, 0, 0.82);
-    backdrop-filter: blur(10px) saturate(180%);
-    -webkit-backdrop-filter: blur(10px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius-md);
+    background: var(--text-1);
+    border: 1px solid var(--border);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.2;
-    color: #ffffff;
-    z-index: 401;
+    color: var(--surface-1);
+    z-index: 81;
     pointer-events: none;
     white-space: nowrap;
     text-align: center;
-    box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+    box-shadow: var(--shadow-md);
     animation: fab-hint-fade 0.18s ease-out;
   }
   .fab-record-hint.cancel {
-    color: #fca5a5;
-    border-color: rgba(252, 165, 165, 0.35);
+    color: var(--danger);
   }
   @keyframes fab-hint-fade {
     from { opacity: 0; }
     to   { opacity: 1; }
-  }
-
-  @keyframes gradient-shift {
-    0%, 100% { background-position: 0% 50%; }
-    50%       { background-position: 100% 50%; }
-  }
-  /* Concentric ring pulse — heartbeat outward, color from theme */
-  @keyframes ring-pulse {
-    0%   { box-shadow:
-             0 8px 32px rgba(0,0,0,0.35),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.15),
-             0 0 0 0 var(--accent-dim); }
-    70%  { box-shadow:
-             0 8px 32px rgba(0,0,0,0.35),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.15),
-             0 0 0 16px transparent; }
-    100% { box-shadow:
-             0 8px 32px rgba(0,0,0,0.35),
-             inset 0 1px 0 rgba(255,255,255,0.35),
-             inset 0 -2px 6px rgba(0,0,0,0.15),
-             0 0 0 0 transparent; }
-  }
-
-  /* Robot face wrapper inside the FAB — sits above the gradient + glass overlay */
-  .fab-robot-wrap {
-    position: relative;
-    z-index: 1;
-    color: var(--accent-text);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Spinner when loading */
-  .fab-spinner {
-    width: 26px; height: 26px;
-    border: 3px solid var(--accent-text);
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Unread badge dot */
-  .fab-badge {
-    position: absolute;
-    top: 3px; right: 3px;
-    width: 13px; height: 13px;
-    border-radius: 50%;
-    background: var(--danger);
-    border: 2px solid var(--bg);
-    animation: badge-pulse 2s ease-in-out infinite;
-  }
-  @keyframes badge-pulse {
-    0%, 100% { transform: scale(1); }
-    50%       { transform: scale(1.2); }
   }
 
   /* ── Backdrop ─────────────────────────────────────────────────────────── */
@@ -2768,7 +2363,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     background: var(--overlay);
     backdrop-filter: var(--backdrop-blur);
     -webkit-backdrop-filter: var(--backdrop-blur);
-    z-index: 440;
+    z-index: 79;
   }
   @media (min-width: 769px) {
     .ai-backdrop { display: none; }
@@ -2784,11 +2379,11 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     max-height: 88vh;
     background: var(--surface-1);
     border-top: 1px solid var(--border);
-    border-radius: 20px 20px 0 0;
-    z-index: 450;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    z-index: 80;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 -8px 40px rgba(0,0,0,0.4);
+    box-shadow: var(--shadow-md);
     padding-bottom: var(--safe-bottom, 0px);
     overflow: hidden;
   }
@@ -2815,8 +2410,8 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       height: min(640px, 80vh);
       max-height: 80vh;
       border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: 0 12px 48px rgba(0,0,0,0.45);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
     }
     .ai-drag-handle { display: none; }
   }
@@ -2827,17 +2422,17 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    background: linear-gradient(135deg, var(--accent-dim), transparent);
+    background: var(--surface-2);
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
   .ai-header-brand { display: flex; align-items: center; gap: 12px; }
   .ai-avatar {
     width: 40px; height: 40px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-radius: var(--radius-md);
+    background: var(--accent-dim);
     display: flex; align-items: center; justify-content: center;
-    color: var(--accent-text);
+    color: var(--accent);
     flex-shrink: 0;
   }
   .ai-header-name { font-size: 15px; font-weight: 700; color: var(--text-1); }
@@ -2873,10 +2468,10 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
   }
   .ai-welcome-avatar {
     width: 64px; height: 64px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-radius: var(--radius-lg);
+    background: var(--accent-dim);
     display: flex; align-items: center; justify-content: center;
-    color: var(--accent-text);
+    color: var(--accent);
     margin-bottom: 4px;
   }
   .ai-welcome-name { font-size: 18px; font-weight: 700; color: var(--text-1); }
@@ -2941,7 +2536,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
   }
   /* User bubble */
   .ai-msg.user .ai-bubble {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    background: var(--accent);
     color: var(--accent-text);
     border-bottom-right-radius: 6px;
   }
@@ -3004,8 +2599,8 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
 
   .ai-send-btn {
     width: 40px; height: 40px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-radius: var(--radius-md);
+    background: var(--accent);
     color: var(--accent-text);
     border: none;
     cursor: pointer;

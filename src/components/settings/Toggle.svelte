@@ -40,9 +40,9 @@
     padding: 0;
   }
   .toggle.checked {
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    background: var(--accent);
     border-color: transparent;
-    box-shadow: 0 0 0 3px var(--accent-dim);
+    box-shadow: none;
   }
   .thumb {
     position: absolute;

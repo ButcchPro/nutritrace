@@ -284,7 +284,7 @@
       </p>
     {/if}
     {#if isNative && _hasCrashReport}
-      <div style="margin-top:14px;padding:10px;background:color-mix(in srgb,var(--danger) 8%, transparent);border-left:3px solid var(--danger);border-radius:var(--radius-sm,6px)">
+      <div style="margin-top:14px;padding:10px;background:color-mix(in srgb,var(--danger) 8%, var(--surface-1));border:1px solid color-mix(in srgb,var(--danger) 24%, var(--border));border-radius:var(--radius-md)">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
           <span class="material-symbols-rounded" style="font-size:18px;color:var(--danger)">warning</span>
           <strong style="color:var(--danger);font-size:14px">{$_('settings_diagnostics.crash_available')}</strong>

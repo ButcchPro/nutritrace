@@ -14,7 +14,7 @@
   import { DB, localDateStr } from './lib/db.js';
   import { currentDate, loadEntry } from './stores/diary.js';
   import { reloadSettingStores } from './stores/settings.js';
-  import { navStyle, applyAccentColor, accentColor, applyAppearance, appearance, disableAnimations, sidebarPersistent, language, pageBanners, bannerStyle, bannerAnimation, forceMobileLayout } from './stores/settings.js';
+  import { navStyle, applyAccentColor, accentColor, applyAppearance, appearance, disableAnimations, sidebarPersistent, language, forceMobileLayout } from './stores/settings.js';
   import { locale, _ } from 'svelte-i18n';
   import { currentUser, userMgmtActive, setupRequired, loadAuthState, handleOidcCallback } from './stores/auth.js';
   import { needsNativeSetup, isNative, getNativeMode, getServerUrl, apiUrl, getAuthToken } from './lib/platform.js';
@@ -332,21 +332,6 @@
       !$forceMobileLayout && _viewportW - (sidebarPinned ? 280 : 0) >= 720,
     );
   }
-  // Apply/remove banner-gradient class on the document so portaled top-bar
-  // action buttons (which live outside the .page-header in the DOM, e.g.
-  // .diary-topbar-actions and .wl-topbar-actions) can pick up the frosted-
-  // pill treatment that the in-header buttons get from base.css.
-  $: if (typeof document !== 'undefined') {
-    document.documentElement.classList.toggle('banner-gradient-mode', $bannerStyle === 'gradient');
-    document.documentElement.classList.toggle('banner-animated-mode', $bannerStyle === 'animated');
-    for (const cls of ['banner-animation-shimmer','banner-animation-drift','banner-animation-pulse','banner-animation-aurora']) {
-      document.documentElement.classList.remove(cls);
-    }
-    if ($bannerStyle === 'animated') {
-      document.documentElement.classList.add(`banner-animation-${$bannerAnimation || 'shimmer'}`);
-    }
-  }
-
   onMount(async () => {
     initFold();
     // Update checks: a device that was already using the app keeps checking,
@@ -1034,21 +1019,17 @@
     left: 12px;
     width: 40px; height: 40px;
     border-radius: var(--radius-md);
-    /* Translucent backdrop-blur pill so the button reads cleanly over the
-       banner image AND over plain page background (when banners are off). */
-    background: rgba(0, 0, 0, 0.35);
-    backdrop-filter: blur(10px) saturate(160%);
-    -webkit-backdrop-filter: blur(10px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: var(--surface-1);
+    border: 1px solid var(--border);
     display: flex; align-items: center; justify-content: center;
     cursor: pointer;
     z-index: 41;
     pointer-events: all;
-    color: #ffffff;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    color: var(--text-1);
+    box-shadow: var(--shadow-sm);
     transition: background var(--dur-fast), transform var(--dur-fast) var(--ease-spring);
   }
-  .hamburger:hover  { background: rgba(0, 0, 0, 0.5); }
+  .hamburger:hover  { background: var(--surface-2); }
   .hamburger:active { transform: scale(0.92); }
 
   .topbar-spacer { flex: 1; }

@@ -151,8 +151,7 @@
 
 <style>
   .fasting-insights {
-    padding: 14px 16px;
-    border-left: 3px solid var(--info);
+    padding: 16px;
   }
   .fi-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .fi-icon { font-size: 22px; color: var(--info); }

@@ -1,7 +1,7 @@
 /**
- * #225: dragging the Trace button down while the page was at the top was
- * read as pull-to-refresh and synced the Diary. Anything draggable is now
- * left out of pull-to-refresh, alongside the areas that already were.
+ * #225: anything draggable must not start a pull-to-refresh. The old floating
+ * Trace button is now an inline Bento cell, so only real drag handles and
+ * opt-out regions remain exempt.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,13 +31,6 @@ function el(classes = [], attrs = {}, parent = null) {
   return node;
 }
 
-test('dragging the Trace button never starts a pull', () => {
-  const fab = el(['ai-fab', 'panel-open']);
-  const face = el(['fab-robot-wrap'], {}, fab);   // the touch lands on the face inside it
-  assert.equal(isPullSyncExempt(fab), true);
-  assert.equal(isPullSyncExempt(face), true);
-});
-
 test('reorder handles and the photo cropper are left out too', () => {
   assert.equal(isPullSyncExempt(el(['drag-handle', 'material-symbols-rounded'])), true);
   assert.equal(isPullSyncExempt(el(['crop-box'])), true);
@@ -60,13 +53,14 @@ test('ordinary page content still starts a pull', () => {
 });
 
 test('the classes it relies on are the ones the app uses', () => {
-  assert.match(read('../src/components/ai/Trace.svelte'), /class="ai-fab"/);
+  assert.match(read('../src/components/ai/TraceBentoButton.svelte'), /class="trace-bento-btn"/);
   assert.match(read('../src/components/ui/ImageCropper.svelte'), /class="crop-box"/);
   for (const f of ['../src/routes/settings/Diary.svelte', '../src/routes/settings/Nutrients.svelte',
     '../src/routes/settings/BodyStats.svelte', '../src/routes/settings/Statistics.svelte', '../src/routes/MealEditor.svelte']) {
     assert.match(read(f), /class="drag-handle[ "]/, f);
   }
-  for (const s of ['.ai-fab', '.drag-handle', '.crop-box']) assert.ok(PULL_SYNC_EXEMPT.includes(s), s);
+  for (const s of ['.drag-handle', '.crop-box']) assert.ok(PULL_SYNC_EXEMPT.includes(s), s);
+  assert.ok(!PULL_SYNC_EXEMPT.includes('.ai-fab'), 'the floating FAB is gone');
 });
 
 test('App.svelte uses the shared check when a touch starts', () => {

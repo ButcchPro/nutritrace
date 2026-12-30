@@ -235,7 +235,7 @@
       <div class="fast-idle-head">
         <span class="material-symbols-rounded fast-icon">timer</span>
         <div class="fast-idle-main">
-          <div class="fast-idle-title">{$_('fasting.start_fasting')}</div>
+          <div class="fast-idle-title">{$_('ui_diary_widgets.fasting.state_fasting')}</div>
           {#if _lastFast}
             <div class="fast-last-hint">
               {$_('ui_diary_widgets.fasting.last_fast_label')}
@@ -336,20 +336,20 @@
     background: var(--surface-1);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    border-left: 3px solid var(--info);
-    padding: 12px 14px;
+    box-shadow: var(--shadow-sm);
+    padding: 16px;
     margin: 0;
+    width: 100%;
   }
-  .fasting-card.active   { border-left-color: #f59e0b; }
-  .fasting-card.reached  { border-left-color: #10b981; }
+  .fasting-card.active   { border-color: color-mix(in srgb, var(--macro-fat) 28%, var(--border)); }
+  .fasting-card.reached  { border-color: color-mix(in srgb, var(--success) 28%, var(--border)); }
 
   .fast-idle { display: flex; flex-direction: column; gap: 10px; }
   .fast-idle-head { display: flex; align-items: center; gap: 12px; }
-  .fast-icon { font-size: 28px; color: var(--info); flex-shrink: 0; }
-  .fasting-card.active   .fast-icon { color: #f59e0b; }
-  .fasting-card.reached  .fast-icon { color: #10b981; }
+  .fast-icon { font-size: 24px; color: var(--macro-fat); flex-shrink: 0; }
+  .fasting-card.reached  .fast-icon { color: var(--success); }
   .fast-idle-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .fast-idle-title { font-size: 14px; font-weight: 600; color: var(--text-1); }
+  .fast-idle-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
   .fast-last-hint { font-size: 11px; color: var(--text-2); }
   .fast-last-hint strong { color: var(--text-1); font-feature-settings: 'tnum'; }
 
@@ -370,8 +370,8 @@
     flex-shrink: 0;
   }
   .fast-preset.active {
-    background: color-mix(in srgb, var(--info) 18%, transparent);
-    border-color: var(--info); color: var(--info); font-weight: 600;
+    background: var(--macro-fat-dim);
+    border-color: var(--macro-fat); color: var(--macro-fat); font-weight: 600;
   }
   .custom-preset { font-style: italic; }
   .custom-preset.active { font-style: normal; }
@@ -386,8 +386,8 @@
   .fast-active { display: flex; flex-direction: column; gap: 10px; }
   .fast-active-row { display: flex; align-items: center; gap: 12px; }
   .fast-active-main { flex: 1; min-width: 0; }
-  .fast-active-title { font-size: 14px; color: var(--text-1); }
-  .fast-active-title strong { color: var(--text-1); font-feature-settings: 'tnum'; }
+  .fast-active-title { font-size: 15px; color: var(--text-1); }
+  .fast-active-title strong { color: var(--text-1); font-variant-numeric: tabular-nums; }
   .fast-active-meta { font-size: 12px; color: var(--text-2); margin-top: 2px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .fast-edit-start {
     background: none; border: none; padding: 0; cursor: pointer;
@@ -406,15 +406,26 @@
   .fast-edit-actions { display: flex; gap: 6px; justify-content: flex-end; }
   .fast-edit-row .btn { height: 36px; font-size: 12px; padding: 0 14px; }
 
-  .fast-end-btn { height: 32px; padding: 0 12px; font-size: 12px; flex-shrink: 0; }
+  .fast-end-btn {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 12px;
+    flex-shrink: 0;
+    background: #1F2937;
+    border-color: #1F2937;
+    color: #FFFFFF;
+  }
+  .fast-end-btn:hover { background: #111827; border-color: #111827; }
+  .fasting-card.reached .fast-end-btn { background: #065F46; border-color: #065F46; }
+  .fasting-card.reached .fast-end-btn:hover { background: #064E3B; border-color: #064E3B; }
 
   .fast-progress-track {
-    height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden;
+    height: 6px; background: var(--surface-3); border-radius: var(--radius-full); overflow: hidden;
   }
   .fast-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #f59e0b, #f59e0b);
+    background: var(--macro-fat);
     transition: width 800ms linear;
   }
-  .fasting-card.reached .fast-progress-fill { background: #10b981; }
+  .fasting-card.reached .fast-progress-fill { background: var(--success); }
 </style>
