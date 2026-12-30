@@ -2545,7 +2545,6 @@
     "toast": {
       "positive_energy": "Введите положительное значение в {unit}.",
       "cant_copy_same_day": "Нельзя скопировать приём пищи в тот же день.",
-      "saved_to_meals": "Сохранено в библиотеку блюд: «{name}»",
       "already_in_meal": "Уже в этом приёме пищи",
       "moved_items": "{count, plural, one {Перемещена # запись} few {Перемещены # записи} many {Перемещено # записей} other {Перемещено # записи}} в приём пищи «{meal}»",
       "cleared_items": "{count, plural, one {Удалена # запись} few {Удалены # записи} many {Удалено # записей} other {Удалено # записи}} из приёма пищи «{meal}»",
@@ -2570,7 +2569,6 @@
       "select_multiple": "Выбрать несколько",
       "split_recipe": "Разделить рецепт",
       "move_items_to": "Переместить записи в…",
-      "save_as_meal": "Сохранить как блюдо…",
       "clear_all_items": "Удалить все записи",
       "toggle_selection": "Переключить выбор",
       "collapse_ingredients": "Свернуть ингредиенты",
@@ -2678,11 +2676,6 @@
       "date": "Дата",
       "meal": "Приём пищи",
       "copying": "Копирование…"
-    },
-    "save_meal": {
-      "title": "Сохранить «{meal}» в библиотеку",
-      "name_placeholder": "Например, обычный завтрак",
-      "items_will_be_saved": "{count, plural, one {Сохранится # запись} few {Сохранятся # записи} many {Сохранится # записей} other {Сохранится # записи}}"
     },
     "contributors": {
       "item_fallback": "Запись",

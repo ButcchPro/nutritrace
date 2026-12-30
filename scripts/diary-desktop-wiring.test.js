@@ -193,3 +193,15 @@ test('the day status bar wraps instead of cutting its text off, and leaves the d
   assert.match(diarySrc, /<span class="dds-headline dds-day">\{_dayLabelShort\}<\/span>/);
   assert.match(css, /@media \(max-width: 480px\) \{[\s\S]*?:global\(\.diary-day-status:not\(\.complete\) \.dds-day\),\s*:global\(\.diary-day-status:not\(\.complete\) \.dds-dot\) \{\s*display: none;/);
 });
+
+test('meal overflow keeps move, copy and clear but no longer saves a meal', () => {
+  const start = diarySrc.indexOf('bind:open={showMealAction}');
+  const end = diarySrc.indexOf('<!-- Meal target picker', start);
+  assert.ok(start > 0 && end > start, 'meal action sheet block is present');
+  const menu = diarySrc.slice(start, end);
+  assert.match(menu, /value: 'move'/);
+  assert.match(menu, /value: 'copy_to'/);
+  assert.match(menu, /value: 'clear'/);
+  assert.doesNotMatch(menu, /save_meal|save_as_meal|bookmark_add/);
+  assert.doesNotMatch(diarySrc, /showSaveAsMeal|saveAsMeal|doSaveAsMeal|ui_diary\.save_meal/);
+});

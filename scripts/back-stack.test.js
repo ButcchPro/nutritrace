@@ -111,8 +111,8 @@ test('every modal overlay in the app is registered', () => {
       if (!/use:closeOnBack=/.test(tag)) missing.push(`${rel}: ${tag.replace(/\s+/g, ' ').slice(0, 90)}`);
     }
   }
-  // 15 after the day Nutrition Summary modal was removed; it used to be 16.
-  assert.ok(checked >= 15, `found the overlays (${checked})`);
+  // 14 after the day Nutrition Summary and save-as-meal sheets were removed.
+  assert.ok(checked >= 14, `found the overlays (${checked})`);
   assert.deepEqual(missing, []);
 });
 
@@ -140,7 +140,8 @@ test('every hand-built backdrop and overlay is registered too', () => {
       if (!/use:closeOnBack=/.test(tag)) missing.push(`${rel}: .${layer}`);
     }
   }
-  assert.ok(checked >= 30, `found the overlays (${checked})`);
+  // 29 after the save-as-meal sheet was removed.
+  assert.ok(checked >= 29, `found the overlays (${checked})`);
   assert.deepEqual(missing, []);
 });
 

@@ -2545,7 +2545,6 @@
     "toast": {
       "positive_energy": "Enter a positive {unit} value.",
       "cant_copy_same_day": "Can't copy a meal onto the same day.",
-      "saved_to_meals": "Saved \"{name}\" to Meals",
       "already_in_meal": "Already in that meal",
       "moved_items": "Moved {count, plural, one {# item} other {# items}} to {meal}",
       "cleared_items": "Cleared {count, plural, one {# item} other {# items}} from {meal}",
@@ -2570,7 +2569,6 @@
       "select_multiple": "Select Multiple",
       "split_recipe": "Split Recipe",
       "move_items_to": "Move Items to…",
-      "save_as_meal": "Save as Meal…",
       "clear_all_items": "Clear All Items",
       "toggle_selection": "Toggle selection",
       "collapse_ingredients": "Collapse ingredients",
@@ -2678,11 +2676,6 @@
       "date": "Date",
       "meal": "Meal",
       "copying": "Copying…"
-    },
-    "save_meal": {
-      "title": "Save {meal} to library",
-      "name_placeholder": "e.g. Usual breakfast",
-      "items_will_be_saved": "{count, plural, one {# item will be saved} other {# items will be saved}}"
     },
     "contributors": {
       "item_fallback": "Item",

@@ -979,10 +979,6 @@
   let mealActionMode       = 'move';   // 'move' — picks target meal (used by the same-date move sheet below)
   let showMealTargetPicker = false;
   let showClearMealDialog  = false;
-  let showSaveAsMeal       = false;
-  let saveAsMealName       = '';
-  let saveAsMealSaving     = false;
-  let saveAsMealNameInput;        // focus target on open
 
   function openMealActionSheet(mealIdx) {
     actionMealIdx = mealIdx;
@@ -1105,30 +1101,7 @@
       copyMeal = Number(actionMealIdx) || 0;
       _lockAndOpen(() => showCopySheet = true);
     }
-    else if (val === 'save_meal') {
-      saveAsMealName = meals[actionMealIdx] || '';
-      _lockAndOpen(() => showSaveAsMeal = true);
-      tick().then(() => saveAsMealNameInput?.focus());
-    }
     else if (val === 'clear') { _lockAndOpen(() => showClearMealDialog = true); }
-  }
-
-  async function doSaveAsMeal() {
-    if (actionMealIdx == null) return;
-    const name = (saveAsMealName || '').trim();
-    if (!name) { showError($_('diary.errors.name_required')); return; }
-    const items = getMealItems(entry.items, actionMealIdx).map(({ _i, ...it }) => it);
-    if (!items.length) { showError($_('diary.errors.nothing_to_save')); return; }
-    saveAsMealSaving = true;
-    try {
-      await NtApi.createMeal({ name, notes: '', categories: [], items, imgUrl: '' });
-      showSuccess($_('ui_diary.toast.saved_to_meals', { values: { name } }));
-      showSaveAsMeal = false;
-    } catch (err) {
-      showError(err?.message || $_('common.errors.save_failed'));
-    } finally {
-      saveAsMealSaving = false;
-    }
   }
 
   async function onMealTargetPick(e) {
@@ -3012,7 +2985,6 @@
     actions={_hasItems ? [
       { label: $_('ui_diary.actions.move_items_to'), icon: 'swap_horiz',   value: 'move'      },
       { label: $_('ui_diary.actions.copy'),          icon: 'content_copy', value: 'copy_to'   },
-      { label: $_('ui_diary.actions.save_as_meal'),  icon: 'bookmark_add', value: 'save_meal' },
       { label: $_('ui_diary.actions.clear_all_items'), icon: 'delete_sweep', value: 'clear', danger: true },
     ] : [
       { label: $_('diary.add_food'), icon: 'add', value: 'add' },
@@ -3080,31 +3052,6 @@
   dangerous
   on:confirm={doClearMeal}
 />
-
-<!-- Save as meal sheet -->
-{#if showSaveAsMeal}
-  <div use:portal class="sheet-backdrop" role="dialog" aria-modal="true"
-    on:click={() => { if (!_sheetLock && !saveAsMealSaving) showSaveAsMeal = false; }} use:closeOnBack={() => { if (!saveAsMealSaving) showSaveAsMeal = false; }} on:keydown={() => {}}>
-    <div class="bs-sheet copy-date-sheet" on:click|stopPropagation on:keydown={() => {}}>
-      <div class="sheet-handle"></div>
-      <p class="sheet-title">{$_('ui_diary.save_meal.title', { values: { meal: actionMealIdx != null ? meals[actionMealIdx] : $_('diary.confirm.clear_all_fallback') } })}</p>
-      <label class="copy-date-label">
-        <span>{$_('diary_deep.meal_name')}</span>
-        <input type="text" bind:value={saveAsMealName} bind:this={saveAsMealNameInput}
-          class="copy-date-input" placeholder={$_('ui_diary.save_meal.name_placeholder')} />
-      </label>
-      <p class="text-3 text-sm" style="margin:8px 0 0">
-        {#if actionMealIdx != null}{$_('ui_diary.save_meal.items_will_be_saved', { values: { count: getMealItems(entry.items, actionMealIdx).length } })}{/if}
-      </p>
-      <div class="copy-date-actions">
-        <button class="btn btn-ghost" disabled={saveAsMealSaving}
-          on:click={() => showSaveAsMeal = false}>{$_('diary_deep.cancel')}</button>
-        <button class="btn btn-primary" disabled={saveAsMealSaving || !saveAsMealName.trim()}
-          on:click={doSaveAsMeal}>{saveAsMealSaving ? $_('common.saving') : $_('common.save')}</button>
-      </div>
-    </div>
-  </div>
-{/if}
 
 <!-- Date Picker Calendar Sheet -->
 {#if showDatePicker}
