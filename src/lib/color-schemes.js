@@ -14,6 +14,11 @@ export const COLOR_SCHEMES = [
     nameKey: 'ui_settings_general.appearance.schemes.rose_quartz_name',
     swatches: ['#8E4A67', '#B76A7A', '#B05A4B', '#7E3F52'],
   },
+  {
+    id: 'graphite',
+    nameKey: 'ui_settings_general.appearance.schemes.graphite_name',
+    swatches: ['#39434E', '#53606D', '#6F7C89', '#3F4750'],
+  },
 ];
 
 export const DEFAULT_COLOR_SCHEME = COLOR_SCHEMES[0].id;

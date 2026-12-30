@@ -12,7 +12,7 @@ const en = JSON.parse(read('src/i18n/en.json'));
 const ru = JSON.parse(read('src/i18n/ru.json'));
 
 test('Rose Quartz is registered as the second light scheme', () => {
-  assert.deepEqual(COLOR_SCHEMES.map(s => s.id), ['northern-pastel', 'rose-quartz']);
+  assert.deepEqual(COLOR_SCHEMES.map(s => s.id), ['northern-pastel', 'rose-quartz', 'graphite']);
   const scheme = COLOR_SCHEMES.find(s => s.id === 'rose-quartz');
   assert.deepEqual(scheme.swatches, ['#8E4A67', '#B76A7A', '#B05A4B', '#7E3F52']);
   assert.equal(scheme.swatches.length, 4);

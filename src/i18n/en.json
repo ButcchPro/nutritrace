@@ -3872,7 +3872,8 @@
       "color_scheme_desc": "Named palette for data colors, navigation and controls. Applies across the app.",
       "schemes": {
         "northern_pastel_name": "Northern Pastel",
-        "rose_quartz_name": "Rose Quartz"
+        "rose_quartz_name": "Rose Quartz",
+        "graphite_name": "Graphite"
       },
       "colors": {
         "mint": "Mint",

@@ -19,9 +19,10 @@ const traceButton = read('src/components/ai/TraceBentoButton.svelte');
 
 test('the old accent presets are replaced by named schemes', () => {
   assert.equal(DEFAULT_COLOR_SCHEME, 'northern-pastel');
-  assert.deepEqual(COLOR_SCHEMES.map(s => s.id), ['northern-pastel', 'rose-quartz']);
+  assert.deepEqual(COLOR_SCHEMES.map(s => s.id), ['northern-pastel', 'rose-quartz', 'graphite']);
   assert.equal(normalizeColorScheme('northern-pastel'), 'northern-pastel');
   assert.equal(normalizeColorScheme('rose-quartz'), 'rose-quartz');
+  assert.equal(normalizeColorScheme('graphite'), 'graphite');
   for (const old of ['mint', 'blue', 'red', 'purple', 'orange', 'teal', 'pink', 'yellow', 'indigo', 'lime', 'rose', 'cyan', '#ff0000']) {
     assert.equal(normalizeColorScheme(old), 'northern-pastel', old);
   }

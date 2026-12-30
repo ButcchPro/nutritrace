@@ -288,6 +288,142 @@
   --theme-chrome:  #1D1719;
 }
 
+/* --- Graphite / light --- */
+[data-theme="light"][data-scheme="graphite"] {
+  --bg:            #F5F6F7;
+  --surface-1:     #FFFFFF;
+  --surface-2:     #F0F2F4;
+  --surface-3:     #E3E7EB;
+  --overlay:       rgba(47, 53, 60, 0.42);
+  --bg-main:       #F5F6F7;
+  --card-bg:       #FFFFFF;
+  --card-border:   #E1E4E8;
+
+  --border:        #E1E4E8;
+  --border-strong: #C9CFD6;
+
+  --text-1:        #2F353C;
+  --text-2:        #6B727C;
+  --text-3:        #98A0A9;
+  --text-primary:  #2F353C;
+  --text-secondary: #6B727C;
+
+  --accent:        #3F4750;
+  --accent-2:      #3F4750;
+  --accent-dim:    #E8ECEF;
+  --accent-text:   #FFFFFF;
+
+  --success:       #4E5A67;
+  --warning:       #7A8694;
+  --danger:        #2F353C;
+  --info:          #5C6874;
+
+  --protein-color: #39434E;
+  --protein-bg:    #E7EBEF;
+  --carbs-color:   #53606D;
+  --carbs-bg:      #EEF1F4;
+  --fats-color:    #6F7C89;
+  --fats-bg:       #F3F5F7;
+  --macro-protein: var(--protein-color);
+  --macro-carbs:   var(--carbs-color);
+  --macro-fat:     var(--fats-color);
+  --macro-calories: #3F4750;
+  --macro-protein-dim: var(--protein-bg);
+  --macro-carbs-dim:   var(--carbs-bg);
+  --macro-fat-dim:     var(--fats-bg);
+  --macro-calories-dim: #E8ECEF;
+  --water-blue:         #53606D;
+  --water-blue-dim:     #EEF1F4;
+
+  --assistant-color: #53606D;
+  --nav-active-bg:   #E8ECEF;
+  --nav-active-fg:   #3F4750;
+  --water-capsule-bg: #EDF0F3;
+  --water-fg:        #53606D;
+  --ring-bg:         #FFFFFF;
+  --ring-track:      #E3E7EB;
+  --ring-text:       #2F353C;
+  --ring-muted:      #6B727C;
+  --fasting-cta:     #3F4750;
+  --fasting-cta-hover: #343B43;
+
+  --shadow-sm:     0 1px 2px rgba(47, 53, 60, 0.04);
+  --shadow-md:     0 4px 12px rgba(47, 53, 60, 0.07);
+  --shadow-lg:     0 8px 28px rgba(47, 53, 60, 0.11);
+  --shadow-glow:   0 1px 2px rgba(47, 53, 60, 0.04);
+  --glass-surface: var(--surface-1);
+
+  --theme-chrome:  #F5F6F7;
+}
+
+/* --- Graphite / dark --- */
+[data-theme="dark"][data-scheme="graphite"] {
+  --bg:            #16191D;
+  --surface-1:     #20242A;
+  --surface-2:     #282D34;
+  --surface-3:     #30363E;
+  --overlay:       rgba(0, 0, 0, 0.62);
+  --bg-main:       #16191D;
+  --card-bg:       #20242A;
+  --card-border:   rgba(231, 235, 240, 0.10);
+
+  --border:        rgba(231, 235, 240, 0.10);
+  --border-strong: rgba(231, 235, 240, 0.18);
+
+  --text-1:        #ECEEF1;
+  --text-2:        #AEB5BE;
+  --text-3:        #7F8791;
+  --text-primary:  #ECEEF1;
+  --text-secondary: #AEB5BE;
+
+  --accent:        #B8C2CE;
+  --accent-2:      #B8C2CE;
+  --accent-dim:    rgba(184, 194, 206, 0.16);
+  --accent-text:   #1A1E23;
+
+  --success:       #A9B8C6;
+  --warning:       #8C99A6;
+  --danger:        #D5DDE6;
+  --info:          #95A5B5;
+
+  --protein-color: #BDC9D6;
+  --protein-bg:    #28313B;
+  --carbs-color:   #9CACBC;
+  --carbs-bg:      #262E36;
+  --fats-color:    #8394A6;
+  --fats-bg:       #232A31;
+  --macro-protein: var(--protein-color);
+  --macro-carbs:   var(--carbs-color);
+  --macro-fat:     var(--fats-color);
+  --macro-calories: #B8C2CE;
+  --macro-protein-dim: var(--protein-bg);
+  --macro-carbs-dim:   var(--carbs-bg);
+  --macro-fat-dim:     var(--fats-bg);
+  --macro-calories-dim: #2A323B;
+  --water-blue:         #9CACBC;
+  --water-blue-dim:     #262E36;
+
+  --assistant-color: #9CACBC;
+  --nav-active-bg:   #2A323B;
+  --nav-active-fg:   #D5DDE6;
+  --water-capsule-bg: #2A323B;
+  --water-fg:        #9CACBC;
+  --ring-bg:         #FFFFFF;
+  --ring-track:      #39424C;
+  --ring-text:       #2F353C;
+  --ring-muted:      #6B727C;
+  --fasting-cta:     #7C8C9E;
+  --fasting-cta-hover: #6B7A8B;
+
+  --shadow-sm:     0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-md:     0 4px 12px rgba(0, 0, 0, 0.28);
+  --shadow-lg:     0 8px 28px rgba(0, 0, 0, 0.38);
+  --shadow-glow:   0 1px 2px rgba(0, 0, 0, 0.22);
+  --glass-surface: var(--surface-1);
+
+  --theme-chrome:  #16191D;
+}
+
 /* --- Spacing & Shape --- */
 :root {
   --radius-xs:   6px;
