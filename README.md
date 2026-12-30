@@ -43,7 +43,7 @@ NutriTrace runs as a single Docker container on your own hardware, with a PWA fo
 
 ---
 
-![NutriTrace diary view: a full day of food logging with macro bar, per-meal breakdowns, and water tracking](docs/screenshots/01-diary.png)
+![NutriTrace diary view in the Bento interface: daily calorie ring, gram-based macro cells, meal entries, fasting card and water tracking in dark theme](docs/screenshots/01-diary.png)
 
 ---
 
