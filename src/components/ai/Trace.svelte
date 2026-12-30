@@ -8,7 +8,9 @@
   import { onMount, onDestroy, tick } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
-  import { _ } from 'svelte-i18n';
+  import { get } from 'svelte/store';
+  import { _, locale } from 'svelte-i18n';
+  import { uiLocaleInfo } from '../../lib/ai-localization.js';
   import TraceFace from './TraceFace.svelte';
   import { NtApi }     from '../../lib/api.js';
   import { confirmDialog } from '../../stores/confirmDialog.js';
@@ -31,6 +33,12 @@
     const v = smartLogVoiceLang.get();
     if (v && v !== 'auto') return v;
     return navigator.language || 'en-US';
+  }
+
+  // Display name for a diary snapshot. It may be localized independently of
+  // the source food/meal name, which stays intact in the shared library.
+  function _cleanDiaryName(value) {
+    return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
   }
   import { currentUser } from '../../stores/auth.js';
   import SmartLogModal from '../diary/SmartLogModal.svelte';
@@ -565,6 +573,7 @@
           })();
           const unitOverride = typeof args?.unit === 'string' && args.unit.trim() ? args.unit.trim() : null;
           const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
+          const diaryName = _cleanDiaryName(args?.diary_name);
           const { logFoodTool } = await import('../../lib/trace-food-log.js');
           try {
             return await logFoodTool({
@@ -572,6 +581,7 @@
               unitOverride, date, source: args?.source, fdcId: args?.fdc_id,
               foodId: args?.food_id, barcode: args?.barcode,
               saveToCatalog: typeof args?.save_to_catalog === 'boolean' ? args.save_to_catalog : null,
+              diaryName,
             });
           } catch (e) {
             return { error: 'Failed to log food: ' + (e?.message || String(e)) };
@@ -604,17 +614,21 @@
           const date = (typeof args?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) ? args.date : localDateStr();
           const q = Number(args?.quantity);
           const quantity = Number.isFinite(q) && q > 0 ? q : 1;
+          const diaryName = _cleanDiaryName(args?.diary_name);
           try {
             const saved = await NtApi.getMeal(mealId);
             if (!saved) return { error: 'Saved meal or recipe not found.' };
             const { addDiaryItem } = await import('../../stores/diary.js');
+            const loggedName = diaryName || saved.name;
             await addDiaryItem({
               ...saved,
+              ...(diaryName && diaryName !== saved.name ? { source_name: saved.name } : {}),
+              name: loggedName,
               portion: saved.portion || 100,
               unit: saved.unit || 'g',
               quantity,
             }, mealIdx, date);
-            return { ok: true, meal_name: mNames[mealIdx], food_name: saved.name, meal_id: saved.id, quantity, is_recipe: !!saved.is_recipe };
+            return { ok: true, meal_name: mNames[mealIdx], food_name: loggedName, meal_id: saved.id, quantity, is_recipe: !!saved.is_recipe };
           } catch (e) {
             return { error: 'Failed to log meal: ' + (e?.message || String(e)) };
           }
@@ -1402,6 +1416,10 @@
     const g      = goals.get();
     const mNames = mealNames.get();
     const eUnit  = energyUnit.get();
+    // The UI locale is the source of truth for photo-analysis diary names.
+    // Fall back to the saved language setting only while the i18n store is
+    // still initializing.
+    const uiLanguage = uiLocaleInfo(get(locale) || DB.getSetting('language', 'en'));
     // Prefer nickname → full_name. Skip the synthetic 'Local User' default
     // and the 'local' username so we don't tell the AI to greet someone by
     // a placeholder. Falls back to the localUserName setting (PWA single-
@@ -1685,6 +1703,7 @@
       .join('\n');
 
     return { today, userName, profileText, diaryText, goalsText, statsText, wellnessText, waterText, streakText, mealNamesText,
+      uiLocale: uiLanguage.code, uiLanguageName: uiLanguage.name,
       weightUnit: DB.getSetting('weightUnit', 'lb'),
       distUnit: DB.getSetting('distUnit', 'km'),
       heightUnit: DB.getSetting('heightUnit', 'ft'),
@@ -1696,6 +1715,10 @@
   function buildSystemPrompt(ctx) {
     const name = $aiAssistantName;
     return `You are ${name}, a friendly and knowledgeable AI nutrition and fitness coach built into NutriTrace.
+
+CURRENT INTERFACE LANGUAGE (localization): ${ctx.uiLanguageName} (${ctx.uiLocale}).
+
+PHOTO DIARY NAMES — MANDATORY LOCALIZATION RULE: Every diary entry created from a meal-photo analysis MUST be written in the current interface language (${ctx.uiLanguageName}, ${ctx.uiLocale}) — not English just because USDA or Open Food Facts returned an English name, and not a source-language library name. This covers every whole dish, component, saved meal/recipe, estimated food or quick-calorie card, and any other diary item produced from the photo. The user may write in another language; the UI localization language still wins for these diary entries. For log_food and log_meal, pass a natural localized display name in diary_name. Keep the source identifier (food_id, barcode, fdc_id or meal_id) unchanged for lookup; diary_name names only the diary snapshot and never renames the shared Foods library row. Use ordinary, natural dish names in that language (for example, for Russian: "Греческий салат", "Куриная грудка на гриле", "Картофель фри"), not a literal word-for-word translation of a USDA legal description. Show the same localized names in the photo plan you present for confirmation, and keep diary_name unchanged when retrying after a catalog-choice question. For propose_food and propose_quick_calories, put the localized name in their name field. This rule is for photo analysis; for ordinary text-only logging diary_name is optional and you should use the user's own wording.
 
 You have FULL ACCESS to the user's complete health data through tools. ALWAYS use tools to look up data — NEVER guess or make up numbers. Available data:
 - **Food diary**: meals, items, portions, full nutrition, plus per-item notes (prep/serving info) and free-text "day notes" the user writes about how they felt, slept, cravings, etc. (any date) — use get_diary
@@ -1733,6 +1756,7 @@ LOGGING A REAL FOOD — When the user wants to add a NAMED food to their diary (
 - If the tool returns \`no_match\`, tell the user to add it via the Foods tab (barcode scan or manual entry) and then try again.
 - If the tool returns \`no_nutrition\`, Open Food Facts has the product but no "as sold" values, so nothing was logged. Relay its message. Do not use log_quick_calories or any other tool to force the food in.
 - If the tool returns \`needs_catalog_choice\`, nothing was logged. Ask the user whether to save the new food to Foods or only to the diary, then call log_food again with the same identifier, portion and meal and save_to_catalog=true or false.
+- PHOTO ANALYSIS: when the user confirms a meal-photo plan, also pass diary_name with the localized name in the current interface language (see PHOTO DIARY NAMES above), including when retrying after needs_catalog_choice. For ordinary text-only logging, diary_name is optional and should follow the user's own wording.
 - DO NOT use log_quick_calories when the user names a food. Quick Calories is ONLY for kcal-number asks.
 - When the tool returns ok:true, confirm using the \`meal_name\` and \`food_name\` from the tool result — do not assume the meal name from the index you passed. This is how you avoid telling the user "I added X to snacks" when it actually went to a different meal.
 - MANUAL ESTIMATE PATH: if the user EXPLICITLY asks you to estimate ("don't search, just estimate it", "skip the database, estimate it yourself", "you estimate it and log it"), skip log_food and use propose_food instead. Pass a full nutrition estimate you're confident about. The user gets a review card where they pick the meal and choose Save to Foods, Save to Foods & Diary, or Diary Only. This is the ONLY sanctioned bypass — do not use it when the user hasn't explicitly opted out of the search.
@@ -1764,9 +1788,9 @@ PHOTO MEAL HANDLING — When the user attaches a MEAL PHOTO, the user's intent d
       - ONE WHOLE DISH (soup, cake, casserole, pizza, burger, smoothie, packaged product): search for an analog as a whole; do not split it into ingredients.
       - SEPARATE COMPONENTS (a plate of chicken + rice + vegetables, a simple sandwich, soup + bread): split into dish-level components, not the ingredients of each component; estimate each component's weight.
       - UNCERTAIN whether to split (for example a burger with visible layers or a mixed salad): ask the user one short question with two choices — whole dish or separate components — and do not search or write yet.
-   b. Whole dish: first search the user's saved Meals and Recipes with get_meals and match by name. Then use search_foods (local Foods, Open Food Facts, USDA) for the dish itself. If a match or candidates are found, show the plan — name, source, portion and calories/macros — and ask the user to confirm. Also ask, when any chosen product is not local, whether to save the new products to Foods or add them only to the diary. If nothing is found, say so and ask the user; do not invent an estimate.
+   b. Whole dish: first search the user's saved Meals and Recipes with get_meals and match by name. Then use search_foods (local Foods, Open Food Facts, USDA) for the dish itself. If a match or candidates are found, show the plan — localized name in the current interface language, source, portion and calories/macros — and ask the user to confirm. Also ask, when any chosen product is not local, whether to save the new products to Foods or add them only to the diary. If nothing is found, say so and ask the user; do not invent an estimate.
    c. Separate components: list every component and its estimated weight, then call search_foods for each one. If a component is missing or has several candidates, show those and ask; never pick one yourself. Include significant hidden ingredients such as oil, sauce or butter as components, or ask about them.
-   d. Only after the user confirms the plan and the catalog choice: call log_food once per component, log_meal for a saved local meal/recipe, or log_food for a confirmed whole-dish match. For a multi-component plan, ask one catalog question covering all new external products and use the same save_to_catalog value for each log_food call. Local foods need no save choice. Never call log_food or log_meal as a search step. If the user chose a candidate, pass its source and identifier (food_id, barcode or fdc_id).
+   d. Only after the user confirms the plan and the catalog choice: call log_food once per component, log_meal for a saved local meal/recipe, or log_food for a confirmed whole-dish match. For every confirmed log_food or log_meal from this photo, pass diary_name with the localized name in the current interface language; keep the source identifier unchanged and keep the same diary_name when retrying after needs_catalog_choice. For a multi-component plan, ask one catalog question covering all new external products and use the same save_to_catalog value for each log_food call. Local foods need no save choice. Never call log_food or log_meal as a search step. If the user chose a candidate, pass its source and identifier (food_id, barcode or fdc_id).
    e. Quick Calories is NOT used for meal photos unless the user explicitly asks for it. If a component has no match, do not silently collapse the meal into a quick-calorie entry; ask how to handle it.
 
 3. QUICK CALORIES PROPOSAL (only when the user explicitly asks for quick calories / just kcal: "add this as quick calories", "just kcal it"): call propose_quick_calories. This surfaces a review card. The food does NOT get saved as a reusable food row, just a kcal+macros diary entry for that day.
@@ -1776,6 +1800,7 @@ PHOTO MEAL HANDLING — When the user attaches a MEAL PHOTO, the user's intent d
 5. FOOD + DIARY ("add this as a food entry to lunch", "save this and log it", "log this as a real food, not quick calories"): also call propose_food. The user picks the meal on the card and taps "Save to Foods & Diary" (or "Diary Only" for a one-off diary entry that should not go into Foods).
 
 CRITICAL RULES for propose_quick_calories and propose_food:
+- For a meal photo, put the localized name in the current interface language (${ctx.uiLanguageName}) in the card's name field; that localized name is what must appear in the diary. The card does not write anything until the user confirms.
 - These tools DO NOT WRITE anything. They only surface a review card.
 - When the tool returns ok:true, that means THE CARD WAS SHOWN, not "the food was logged". NEVER say things like "I've added X to your diary" or "Logged X to lunch" or "Saved X to your catalog" — the user has NOT yet confirmed.
 - After calling, say something like "Here's my estimate — review and tap Add to Diary" (quick) or "Here's my estimate — pick Save to Foods, Save to Foods & Diary, or Diary Only" (food). Don't repeat the numbers in chat; the card shows them.

@@ -205,6 +205,10 @@ export const TOOLS = [
           type: 'boolean',
           description: 'For a new OFF/USDA food (not a local food): true saves it to Foods; false keeps it diary-only. Leave unset until the user explicitly chooses. Without it, log_food returns needs_catalog_choice and writes nothing.',
         },
+        diary_name: {
+          type: 'string',
+          description: 'Localized diary display name in the user\'s current interface language (max 120 chars). Always pass this for a confirmed log_food call from a meal-photo analysis, even when the user writes in another language or the source name is English. Use a natural dish/component name in that language. It changes only the diary entry name, never the Foods library row; keep food_id/barcode/fdc_id for lookup. Preserve the same diary_name when retrying after needs_catalog_choice. Optional for ordinary text-only logging.',
+        },
       },
       required: ['food', 'meal'],
     },
@@ -226,7 +230,7 @@ export const TOOLS = [
   },
   {
     name: 'log_meal',
-    description: 'Log a saved Meal or Recipe from the user\'s library to a diary meal. Use get_meals to find its id. Show the user what will be logged and ask for confirmation before calling. Does not create a new food. Returns {ok:true, meal_name, food_name, ...} after writing.',
+    description: 'Log a saved Meal or Recipe from the user\'s library to a diary meal. Use get_meals to find its id. Show the user what will be logged and ask for confirmation before calling. Does not create a new food. For a confirmed meal-photo analysis, pass diary_name with a natural localized name in the user\'s current interface language; this only names the diary snapshot and never renames the saved Meal/Recipe. Returns {ok:true, meal_name, food_name, ...} after writing.',
     parameters: {
       type: 'object',
       properties: {
@@ -234,6 +238,7 @@ export const TOOLS = [
         meal: { type: 'number', description: 'Diary meal index per YOUR MEALS.' },
         date: { type: 'string', description: 'Optional YYYY-MM-DD; defaults to today.' },
         quantity: { type: 'number', description: 'Optional number of servings, defaults to 1.' },
+        diary_name: { type: 'string', description: 'Localized diary display name in the user\'s current interface language (max 120 chars). Required for every confirmed log_meal call from a meal-photo analysis. The saved Meal/Recipe keeps its original name; only the diary snapshot uses diary_name. Optional for ordinary text-only logging.' },
       },
       required: ['meal_id', 'meal'],
     },
@@ -259,7 +264,7 @@ export const TOOLS = [
       properties: {
         meal:      { type: 'number', description: 'Meal index per YOUR MEALS in the system prompt. NEVER hardcode 0=breakfast etc — that\'s only correct for the default meal layout.' },
         kcal:      { type: 'number', description: 'Calories as a positive integer in kcal. If the user said kJ, convert: kcal = kj / 4.184.' },
-        name:      { type: 'string', description: 'Optional short label (max 60 chars). Defaults to "Quick Calories" when omitted.' },
+        name:      { type: 'string', description: 'Optional short label (max 60 chars). Defaults to "Quick Calories" when omitted. For a photo analysis use the current interface language.' },
         protein_g: { type: 'number', description: 'OPTIONAL protein in grams. Only pass if the user explicitly mentioned a protein number; do not estimate from calories.' },
         carbs_g:   { type: 'number', description: 'OPTIONAL carbohydrates in grams. Only pass if the user explicitly mentioned a carbs number; do not estimate.' },
         fat_g:     { type: 'number', description: 'OPTIONAL fat in grams. Only pass if the user explicitly mentioned a fat number; do not estimate.' },
@@ -274,7 +279,7 @@ export const TOOLS = [
     parameters: {
       type: 'object',
       properties: {
-        name:        { type: 'string',  description: 'Short descriptive name for what you see (e.g. "Grilled chicken sandwich + fries", "Bowl of oatmeal with berries"). Max 60 chars.' },
+        name:        { type: 'string',  description: 'Short descriptive name for what you see, in the user\'s current interface language for a meal photo (e.g. "Grilled chicken sandwich + fries", "Bowl of oatmeal with berries"). Max 60 chars.' },
         meal:          { type: 'number', description: 'Meal index the entry will be filed under: 0=breakfast, 1=lunch, 2=dinner, 3=snacks. Defaults to 3 if you cannot tell from context. The user can change this on the card before committing.' },
         date:          { type: 'string', description: 'Optional YYYY-MM-DD; defaults to today.' },
         serving_grams: { type: 'number', description: 'STRONGLY RECOMMENDED for photo estimates. Estimated weight of the food in the photo, in grams. Lets the user sanity-check the basis of the nutrition estimate ("if you think this is 350 g, but it\'s actually 500 g, scale the calories up"). Provide this whenever the food has a sensible weight; omit only for things that don\'t weigh meaningfully on their own (e.g. a glass of water).' },
@@ -290,7 +295,7 @@ export const TOOLS = [
     parameters: {
       type: 'object',
       properties: {
-        name:      { type: 'string', description: 'Short food name (e.g. "Chicken Pot Pie", "Grilled Salmon Bowl"). Max 60 chars.' },
+        name:      { type: 'string', description: 'Short food name, in the user\'s current interface language for a meal photo (e.g. "Chicken Pot Pie", "Grilled Salmon Bowl"). Max 60 chars.' },
         brand:     { type: 'string', description: 'Optional brand name if it looks like packaged food.' },
         portion:   { type: 'number', description: 'Amount being logged on the card; the nutrition values you pass are PER this amount. For a default gram/ml food this is the eaten amount (for example 45 for 45 g); the library row is stored per 100 g/ml. For an explicitly specified portion use 1 together with unit serving/slice/piece.' },
         unit:      { type: 'string', description: 'Portion unit, defaults to "g". Use g/ml for the default 100 g/ml basis; use serving/slice/piece only when the user explicitly specified that portion.' },

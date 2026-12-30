@@ -44,13 +44,18 @@ function scaledItem(food, ctx) {
   const portion = ctx.portionOverride ?? origPortion;
   const unit = ctx.unitOverride ?? origUnit;
   const factor = scaleFactor(origPortion, origUnit, portion, unit, food);
-  return {
+  const item = {
     ...food,
+    name: ctx.diaryName || food.name,
     portion,
     unit,
     quantity: ctx.quantity,
     nutrition: scaleNutrition(food.nutrition, factor),
   };
+  // Keep the library name available for live image resolution when the diary
+  // snapshot uses a localized display name.
+  if (ctx.diaryName && food.name && ctx.diaryName !== food.name) item.source_name = food.name;
+  return item;
 }
 
 function kcalOfItem(item) {
@@ -67,7 +72,7 @@ function catalogChoice(food, source, ctx) {
   return {
     needs_catalog_choice: true,
     ...candidateOf(source, food),
-    message: `"${food.name || 'This food'}" is not in the Foods library yet. Ask the user: save it to Foods or log it to the diary only? Ask together with any portion or candidate confirmation. Nothing has been logged. Do not choose for the user. After the answer, call log_food again with save_to_catalog: true (Foods) or false (diary only), keeping the same food/source identifier and portion/meal.`,
+    message: `"${food.name || 'This food'}" is not in the Foods library yet. Ask the user: save it to Foods or log it to the diary only? Ask together with any portion or candidate confirmation. Nothing has been logged. Do not choose for the user. After the answer, call log_food again with save_to_catalog: true (Foods) or false (diary only), keeping the same food/source identifier, portion, meal and diary_name.`,
   };
 }
 
@@ -82,7 +87,7 @@ async function logLocal(food, ctx) {
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
   return {
     ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
-    food_name: food.name, portion: item.portion, unit: item.unit,
+    food_name: item.name || food.name, portion: item.portion, unit: item.unit,
     quantity: ctx.quantity, kcal: kcalOfItem(item), source: 'local',
     in_foods_library: true,
   };
@@ -125,7 +130,7 @@ async function logOff(hit, ctx) {
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
   return {
     ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
-    food_name: saved.name, portion: item.portion, unit: item.unit,
+    food_name: item.name || saved.name, portion: item.portion, unit: item.unit,
     quantity: ctx.quantity, kcal: kcalOfItem(item),
     source: 'off', in_foods_library: !!existing || ctx.saveToCatalog === true,
   };
@@ -156,19 +161,21 @@ async function logUsda(hit, ctx) {
   await addDiaryItem(item, ctx.mealIdx, ctx.date);
   return {
     ok: true, date: ctx.date, meal: ctx.mealIdx, meal_name: ctx.mealName,
-    food_name: saved.name, portion: item.portion, unit: item.unit,
+    food_name: item.name || saved.name, portion: item.portion, unit: item.unit,
     quantity: ctx.quantity, kcal: kcalOfItem(item),
     source: 'usda', fdc_id: id || null, data_type: food.dataType || null,
     in_foods_library: !!existing || ctx.saveToCatalog === true,
   };
 }
 
-export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId, foodId, barcode, searchOnly = false, saveToCatalog = null }) {
+export async function logFoodTool({ query, mealIdx, mealName, quantity, portionOverride, unitOverride, date, source, fdcId, foodId, barcode, searchOnly = false, saveToCatalog = null, diaryName = '' }) {
   const foodQuery = String(query || '').trim();
   if (!foodQuery) return { error: 'food name is required.' };
+  const cleanDiaryName = String(diaryName || '').replace(/\s+/g, ' ').trim().slice(0, 120);
   const ctx = {
     mealIdx, mealName, quantity, portionOverride, unitOverride, date,
     saveToCatalog: typeof saveToCatalog === 'boolean' ? saveToCatalog : null,
+    diaryName: cleanDiaryName,
   };
   const usdaKey = usdaKeyForUser();
   ctx.usdaKey = usdaKey;
@@ -247,7 +254,7 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
   if (candidates.length) {
     return {
       candidates,
-      hint: 'Found candidates across the searched sources. Local candidates carry food_id, OFF candidates carry barcode, and USDA candidates carry fdc_id. Ask the user which one fits (show name, brand, calories and source; USDA entries carry the most complete vitamins/minerals and their data_type). If the chosen candidate is not local, also ask whether to save it to Foods or log it to the diary only. Then call log_food again with the chosen name, source, identifier (food_id, barcode or fdc_id), and save_to_catalog (true for Foods, false for diary only). Local foods are already in Foods and need no save choice.',
+      hint: 'Found candidates across the searched sources. Local candidates carry food_id, OFF candidates carry barcode, and USDA candidates carry fdc_id. Ask the user which one fits (show name, brand, calories and source; USDA entries carry the most complete vitamins/minerals and their data_type). If the chosen candidate is not local, also ask whether to save it to Foods or log it to the diary only. Then call log_food again with the chosen name, source, identifier (food_id, barcode or fdc_id), and save_to_catalog (true for Foods, false for diary only). For a photo analysis, also pass diary_name in the user\'s current interface language. Local foods are already in Foods and need no save choice.',
     };
   }
   const sourceNames = [

@@ -146,3 +146,13 @@ serverTest('a recipe photo supplied inline on edit is stored as a file and visib
   assert.deepEqual(readFileSync(join(temp, image)), bytes);
   assert.equal(freshenItemImages([{ id: f.id, name: 'Bread test', is_recipe: true }])[0].imgUrl, image);
 });
+
+serverTest('a localized diary name still resolves the source recipe image', async () => {
+  const f = fixture();
+  const image = f.row().img_url;
+  const [item] = freshenItemImages([{
+    id: f.id, name: 'Хлеб тестовый', source_name: 'Bread test', is_recipe: true,
+  }]);
+  assert.equal(item.name, 'Хлеб тестовый');
+  assert.equal(item.imgUrl, image);
+});

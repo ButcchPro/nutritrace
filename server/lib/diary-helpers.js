@@ -201,17 +201,17 @@ export function freshenItemImages(items, userId = null) {
 
     return items.map(it => {
       const name = _norm(it.name);
+      const sourceName = _norm(it.source_name);
       const brand = _norm(it.brand);
-      const idKey = `${it.id}|${name}`;
-      let live;
-      if (it.is_recipe) {
-        live = mealByIdName.get(idKey) || mealByName.get(name) || '';
-      } else {
-        live = foodByIdName.get(idKey)
-          || foodByNameBrand.get(`${name}|${brand}`)
-          || foodByName.get(name)
-          || '';
-      }
+      const mealLive = n => mealByIdName.get(`${it.id}|${n}`) || mealByName.get(n) || '';
+      const foodLive = n => foodByIdName.get(`${it.id}|${n}`)
+        || foodByNameBrand.get(`${n}|${brand}`)
+        || foodByName.get(n)
+        || '';
+      const lookup = n => it.is_recipe ? mealLive(n) : foodLive(n);
+      // A localized diary name must not break live image lookup: fall back to
+      // the original source name saved alongside it.
+      const live = lookup(name) || (sourceName && sourceName !== name ? lookup(sourceName) : '');
       return { ...it, imgUrl: live };
     });
   } catch {
