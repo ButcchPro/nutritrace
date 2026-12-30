@@ -2985,12 +2985,13 @@
       ? $_('ui_diary.meal.sheet_title_with_items', { values: { meal: meals[actionMealIdx], count: _mealItems.length } })
       : $_('ui_diary.meal.sheet_title_empty', { values: { meal: meals[actionMealIdx] } })}
     actions={_hasItems ? [
+      { label: $_('ui_diary.actions.add_from_foods'), icon: 'restaurant', value: 'add' },
       { label: $_('ui_diary.actions.add_by_barcode'), icon: 'barcode_scanner', value: 'scan' },
       { label: $_('ui_diary.actions.move_items_to'), icon: 'swap_horiz',   value: 'move'      },
       { label: $_('ui_diary.actions.copy'),          icon: 'content_copy', value: 'copy_to'   },
       { label: $_('ui_diary.actions.clear_all_items'), icon: 'delete_sweep', value: 'clear', danger: true },
     ] : [
-      { label: $_('diary.add_food'), icon: 'add', value: 'add' },
+      { label: $_('ui_diary.actions.add_from_foods'), icon: 'restaurant', value: 'add' },
       { label: $_('ui_diary.actions.add_by_barcode'), icon: 'barcode_scanner', value: 'scan' },
     ]}
     on:select={(e) => {
