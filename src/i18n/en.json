@@ -1197,7 +1197,8 @@
   "nutrition_facts": {
     "title": "Nutrition Facts",
     "serving_size": "Serving Size",
-    "amount_per": "Amount Per Serving"
+    "amount_per": "Amount Per Serving",
+    "per_100": "Per 100 {basis}"
   },
   "fasting_insights": {
     "title": "Fasting",
@@ -1249,6 +1250,11 @@
     "cant_reach_retry_msg": "Could not reach server, ",
     "retry": "Retry",
     "serving_size": "Serving Size",
+    "quantity": "Quantity",
+    "quantity_g": "Quantity, g",
+    "quantity_ml": "Quantity, ml",
+    "quantity_piece": "Quantity, pcs",
+    "quantity_serving": "Quantity, servings",
     "servings": "Servings",
     "num_servings": "Number of Servings",
     "total_amount": "Total Amount",

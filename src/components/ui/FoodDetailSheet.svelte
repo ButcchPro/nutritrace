@@ -105,6 +105,15 @@
     ? _formatServing(_displayFood)
     : $_('foods.detail.per_serving');
 
+  // Legacy rows may have nutrition_basis unset even though g/ml foods are
+  // stored per 100 g/ml. Derive the basis from the unit so the label stays
+  // consistent for every weight/volume card.
+  $: _basis = _displayFood
+    ? ((_displayFood.nutrition_basis === 'g' || _displayFood.nutrition_basis === 'ml')
+      ? _displayFood.nutrition_basis
+      : ((_displayFood.unit === 'g' || _displayFood.unit === 'ml') ? _displayFood.unit : null))
+    : null;
+
   function _formatServing(f) {
     const p = Number(f.portion);
     const u = f.unit || 'g';
@@ -245,7 +254,8 @@
           <div class="nutrition-wrap">
             <NutritionFactsBox
               nutrition={_displayFood.nutrition || {}}
-              servingDescription={servingDescription} />
+              servingDescription={servingDescription}
+              nutritionBasis={_basis || ''} />
           </div>
         {:else}
           <div class="off-missing" role="status">
@@ -324,7 +334,8 @@
           <div class="nutrition-wrap">
             <NutritionFactsBox
               nutrition={_displayFood.nutrition || {}}
-              servingDescription={servingDescription} />
+              servingDescription={servingDescription}
+              nutritionBasis={_basis || ''} />
           </div>
         {:else}
           <div class="off-missing" role="status">

@@ -7,7 +7,9 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 test('the unit warning keeps translated markup separate from food-supplied values', () => {
   const foods = read('src/routes/Foods.svelte');
   assert.doesNotMatch(foods, /\{@html[^\n]*ui_foods\.unit_warning/);
-  assert.match(foods, /\(promptFood\?\.nutrition_basis === 'g' \|\| promptFood\?\.nutrition_basis === 'ml'\)/);
+  assert.match(foods, /_promptBasis = promptFood/);
+  assert.match(foods, /promptFood\.nutrition_basis === 'g' \|\| promptFood\.nutrition_basis === 'ml'/);
+  assert.match(foods, /\$warnUnitMismatch && \(_promptBasis === 'g' \|\| _promptBasis === 'ml'\)/);
   assert.match(foods, /ui_foods\.unit_warning_before/);
   assert.match(foods, /<strong>\{\$_\(['"]ui_foods\.unit_warning_strong['"]\)\}<\/strong>/);
   assert.match(foods, /ui_foods\.unit_warning_after/);

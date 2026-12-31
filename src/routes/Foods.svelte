@@ -575,6 +575,23 @@
   let _searchInputEl = null;
   let promptUnit = 'g';
 
+  // Legacy rows may lack nutrition_basis even though g/ml foods are stored
+  // per 100 g/ml. Fall back to the unit so the basis label and the
+  // cross-system warning stay consistent for every weight/volume product.
+  $: _promptBasis = promptFood
+    ? ((promptFood.nutrition_basis === 'g' || promptFood.nutrition_basis === 'ml')
+      ? promptFood.nutrition_basis
+      : ((promptFood.unit === 'g' || promptFood.unit === 'ml') ? promptFood.unit : ''))
+    : '';
+
+  // The quantity field changes meaning with the picked unit; do not call it
+  // "Serving Size" when it is really the number of grams/pieces to log.
+  $: _qtyLabelKey = promptUnit === 'g' ? 'foods_deep.quantity_g'
+    : promptUnit === 'ml' ? 'foods_deep.quantity_ml'
+    : promptUnit === 'piece' ? 'foods_deep.quantity_piece'
+    : promptUnit === 'serving' ? 'foods_deep.quantity_serving'
+    : 'foods_deep.quantity';
+
   // Reactive nutrition preview for the qty prompt — recomputes whenever
   // portion/unit/servings change so the macro pills above the "Add to
   // Diary" button always reflect what the user is about to commit. Mirrors
@@ -2556,7 +2573,14 @@
                   </span>
                   {#if activeTab === 0}
                     {#if food.brand}<span class="food-brand text-3 text-sm">{food.brand}</span>{/if}
-                    <span class="food-kcal text-sm">{amountAndUnit(food.portion || 100, food.unit)}{#if food.nutrition_basis && ($showUnitMetadata || $warnUnitMismatch)} · <span class="food-basis text-3">{$_('ui_foods.list.per_100', { values: { basis: food.nutrition_basis } })}</span>{/if}{#if food._shared_by} · <span style="color:var(--accent)">{$_('ui_foods.shared.by', { values: { name: food._shared_by } })}</span>{/if}</span>
+                    <span class="food-kcal text-sm">
+                      {#if food.unit === 'g' || food.unit === 'ml'}
+                        {$_('ui_foods.list.per_100', { values: { basis: food.unit } })}
+                      {:else}
+                        {amountAndUnit(food.portion || 100, food.unit)}{#if food.nutrition_basis && ($showUnitMetadata || $warnUnitMismatch)} · <span class="food-basis text-3">{$_('ui_foods.list.per_100', { values: { basis: food.nutrition_basis } })}</span>{/if}
+                      {/if}
+                      {#if food._shared_by} · <span style="color:var(--accent)">{$_('ui_foods.shared.by', { values: { name: food._shared_by } })}</span>{/if}
+                    </span>
                   {:else}
                     {@const _kcal = Math.round(Nutrition.sum((food.items||[]).map(i => Nutrition.calculate(i))).calories || food.nutrition?.calories || 0)}
                     {@const _mealEnergy = Nutrition.displayEnergy(_kcal, $energyUnit)}
@@ -2897,9 +2921,9 @@
          whether values are per-100-g or per-100-ml at a glance. Gated on
          the showUnitMetadata opt-in (or the warn-about-conversions toggle
          that implies it). -->
-    {#if promptFood?.nutrition_basis && ($showUnitMetadata || $warnUnitMismatch)}
+    {#if _promptBasis && ($showUnitMetadata || $warnUnitMismatch)}
       <div class="qty-basis-label">
-        {$_('ui_foods.nutrition.per_100', { values: { basis: promptFood.nutrition_basis } })}
+        {$_('ui_foods.nutrition.per_100', { values: { basis: _promptBasis } })}
       </div>
     {/if}
     {#if promptFood && (promptFood.notes || '').trim()}
@@ -2925,7 +2949,7 @@
     {/if}
     <div style="display:flex;gap:12px">
       <div style="flex:1">
-        <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:6px">{$_('foods_deep.serving_size')}</label>
+        <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:6px">{$_(_qtyLabelKey)}</label>
         <input class="input" type="text" inputmode="decimal" use:decimalInput
           bind:value={promptPortion} bind:this={_qtyPromptPortionEl} data-field="portion"
           style="font-size:16px;width:100%" />
@@ -2940,12 +2964,12 @@
          nutrition_basis AND no density is set, so the scaler is using the
          1 ml = 1 g approximation that's rough for oils, honey, etc.
          Issues #69 + #70. -->
-    {#if $warnUnitMismatch && (promptFood?.nutrition_basis === 'g' || promptFood?.nutrition_basis === 'ml') && !promptFood?.density_g_ml
-         && _unitSystem(promptUnit) && _unitSystem(promptUnit) !== promptFood.nutrition_basis}
+    {#if $warnUnitMismatch && (_promptBasis === 'g' || _promptBasis === 'ml') && !promptFood?.density_g_ml
+         && _unitSystem(promptUnit) && _unitSystem(promptUnit) !== _promptBasis}
       <div class="qty-mismatch-warn">
         <span class="material-symbols-rounded">warning</span>
         <span>
-          {$_('ui_foods.unit_warning_before', { values: { basis: promptFood.nutrition_basis, from: _unitSystem(promptUnit) === 'g' ? $_('ui_foods.units.grams') : $_('ui_foods.units.milliliters') } })}<strong>{$_('ui_foods.unit_warning_strong')}</strong>{$_('ui_foods.unit_warning_after')}
+          {$_('ui_foods.unit_warning_before', { values: { basis: _promptBasis, from: _unitSystem(promptUnit) === 'g' ? $_('ui_foods.units.grams') : $_('ui_foods.units.milliliters') } })}<strong>{$_('ui_foods.unit_warning_strong')}</strong>{$_('ui_foods.unit_warning_after')}
         </span>
       </div>
     {/if}

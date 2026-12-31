@@ -19,6 +19,9 @@
    *   servings            — recipe servings count (legacy)
    *   yieldText           — recipe yield text
    *   servingDescription  — pantry override: "100 g" / "1 cup, sifted"
+   *   nutritionBasis      — 'g' | 'ml' for foods stored per 100 g/ml; the
+   *                         label then shows one "Per 100 g/ml" line instead
+   *                         of Serving Size + Amount Per Serving
    *   servingsPerContainer — optional packaged-food line
    *   forceShowAll        — when true, render every nutriment that has a
    *                         non-trivial value, IGNORING the user's
@@ -39,6 +42,7 @@
   export let servings = null;
   export let yieldText = '';
   export let servingDescription = '';
+  export let nutritionBasis = '';
   export let servingsPerContainer = null;
   export let forceShowAll = false;
 
@@ -51,6 +55,11 @@
       ? $visibleNutriments
       : DEFAULT_VISIBLE_NUTRIMENT_IDS
   );
+
+  // Weight/volume foods are stored per 100 g/ml. Show that basis once in
+  // the header instead of the generic Serving Size + Amount Per Serving
+  // pair, which used to print "100 g" twice for these foods.
+  $: isPer100 = nutritionBasis === 'g' || nutritionBasis === 'ml';
 
   // Filter to nutriments that have a value present AND (are user-visible
   // OR forceShowAll is on).
@@ -111,25 +120,33 @@
   {#if servingsPerContainer}
     <div class="serving-line">{$_('ui_food_editor.facts.servings_per_container', { values: { count: servingsPerContainer } })}</div>
   {/if}
-  <div class="serving-line">
-    <strong>{$_('nutrition_facts.serving_size')}</strong>
-    <span class="serving-detail">
-      {#if servingDescription}
-        {servingDescription}
-      {:else if yieldText}
-        {$_('ui_food_editor.facts.one_of_yield', { values: { count: servings || '?', yield: yieldText } })}
-      {:else if servings}
-        {$_('ui_food_editor.facts.one_of', { values: { count: servings } })}
-      {:else}
-        {$_('foods.detail.per_serving')}
-      {/if}
-    </span>
-  </div>
+  {#if isPer100}
+    <div class="serving-line">
+      <strong>{$_('nutrition_facts.per_100', { values: { basis: nutritionBasis } })}</strong>
+    </div>
+  {:else}
+    <div class="serving-line">
+      <strong>{$_('nutrition_facts.serving_size')}</strong>
+      <span class="serving-detail">
+        {#if servingDescription}
+          {servingDescription}
+        {:else if yieldText}
+          {$_('ui_food_editor.facts.one_of_yield', { values: { count: servings || '?', yield: yieldText } })}
+        {:else if servings}
+          {$_('ui_food_editor.facts.one_of', { values: { count: servings } })}
+        {:else}
+          {$_('foods.detail.per_serving')}
+        {/if}
+      </span>
+    </div>
+  {/if}
 
   <div class="rule thick"></div>
 
   {#if caloriesNut}
-    <div class="amount-label">{$_('nutrition_facts.amount_per')}</div>
+    {#if !isPer100}
+      <div class="amount-label">{$_('nutrition_facts.amount_per')}</div>
+    {/if}
     <div class="cal-row">
       <span class="cal-name">{caloriesRowLabel}</span>
       <span class="cal-value">
