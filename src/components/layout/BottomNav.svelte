@@ -3,7 +3,6 @@
   import { _ } from 'svelte-i18n';
   import { wellnessEnabled, fitbitEnabled, withingsEnabled, garminEnabled, googleHealthEnabled, healthConnectEnabled } from '../../stores/settings.js';
   import WellnessIcon from '../icons/WellnessIcon.svelte';
-  import { updateAvailable } from '../../lib/updates.js';
   import { pwaUpdateReady } from '../../lib/pwa-update.js';
 
   $: BASE_TABS = [
@@ -55,8 +54,8 @@
       {:else}
         <span class="material-symbols-rounded nav-icon">
           {tab.icon}
-          {#if tab.path === '/settings' && ($updateAvailable.available || $pwaUpdateReady)}
-            <span class="nav-update-dot" aria-label={$_('updates.server.available_chip')}></span>
+          {#if tab.path === '/settings' && $pwaUpdateReady}
+            <span class="nav-update-dot" aria-label={$_('updates.ready_headline')}></span>
           {/if}
         </span>
       {/if}

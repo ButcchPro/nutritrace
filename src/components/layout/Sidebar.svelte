@@ -10,7 +10,6 @@
   import WellnessIcon from '../icons/WellnessIcon.svelte';
   import { APP_VERSION } from '../../lib/version.js';
   import { syncState } from '../../lib/sync.js';
-  import { updateAvailable } from '../../lib/updates.js';
   import { pwaUpdateReady } from '../../lib/pwa-update.js';
   import { openTrace } from '../../stores/traceUi.js';
 
@@ -144,8 +143,8 @@
           {:else}
             <span class="material-symbols-rounded sidebar-icon">
               {item.icon}
-              {#if item.path === '/settings' && ($updateAvailable.available || $pwaUpdateReady)}
-                <span class="nav-update-dot" aria-label={$_('updates.server.available_chip')}></span>
+              {#if item.path === '/settings' && $pwaUpdateReady}
+                <span class="nav-update-dot" aria-label={$_('updates.ready_headline')}></span>
               {/if}
             </span>
           {/if}

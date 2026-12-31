@@ -49,7 +49,6 @@
   import Backup            from './settings/Backup.svelte';
   import ImportExport      from './settings/ImportExport.svelte';
   import Sharing           from './settings/Sharing.svelte';
-  import Updates           from './settings/Updates.svelte';
   import HelpImprove       from './settings/HelpImprove.svelte';
   import Users             from './settings/Users.svelte';
   import Authentication    from './settings/Authentication.svelte';
@@ -67,6 +66,8 @@
   // `/settings` (no param) → currentSection = null → index view.
   export let params = {};
   $: currentSection = params?.section || null;
+  // Web/PWA only: the old release-check page is gone; send bookmarks to Settings.
+  $: if (currentSection === 'updates') push('/settings');
 
   // ── Scroll position between the index and a section (#227) ────────────
   // /settings and /settings/<slug> share the page's one scroller
@@ -248,7 +249,6 @@
     backup:            { titleKey: 'settings.backup.section',            icon: 'archive' },
     importExport:      { titleKey: 'settings.importExport.section',      icon: 'import_export' },
     sharing:           { titleKey: 'settings.sharing.section',           icon: 'group' },
-    updates:           { titleKey: 'settings.updates.section',           icon: 'system_update' },
     helpImprove:       { titleKey: 'settings.diagnostics.section',       icon: 'troubleshoot' },
     users:             { titleKey: 'settings.users.section',             icon: 'group' },
     authentication:    { titleKey: 'settings.authentication.section',    icon: 'shield_person' },
@@ -282,7 +282,6 @@
     backup:            Backup,
     importExport:      ImportExport,
     sharing:           Sharing,
-    updates:           Updates,
     helpImprove:       HelpImprove,
     users:             Users,
     authentication:    Authentication,
@@ -325,7 +324,6 @@
     apiTokens:         ['api','api tokens','token','federation','cooktrace','lifttrace','bearer','integration','integrations','external','third-party','third party'],
     webhooks:          ['webhooks','webhook','automation','n8n','home assistant','ifttt','push','event','integration','integrations','http post','callback url','signature','hmac','secret'],
     helpImprove:       ['diagnostics','logs','verbose','calibration','export','bug','report','troubleshoot'],
-    updates:           ['updates','update','upgrade','version','new version','changelog','release','releases','apk','install','download','check for updates','auto-check','check frequency','check interval','how often','hourly','daily','manual','manual only','cadence','banner','notification','channel','stable','dev','dev-latest','beta','github','server update','docker','compose','docker-compose'],
     support:           ['support','donate','donation','sponsor','github sponsors','ko-fi','kofi','tip','star','report a bug','bug','translate','weblate','help'],
     about:             ['about','version','nutritrace','license'],
   };
@@ -361,7 +359,6 @@
     apiTokens:         ['api','api-токены','api-токен','токены api','токен api','токены','токен','федерация','cooktrace','lifttrace','bearer','интеграция','интеграции','внешний','внешние','сторонний','сторонние','сторонние сервисы','сторонние приложения','внешние приложения','доступ по api','доступ к api','область доступа','области доступа','срок действия','срок действия токена','отозвать токен','создать токен','новый токен','scopes','права доступа'],
     webhooks:          ['вебхуки','вебхук','webhooks','webhook','автоматизация','n8n','home assistant','умный дом','ifttt','push','пуш','событие','события','интеграция','интеграции','http post','http-запрос','обратный вызов','callback url','url обратного вызова','адрес обратного вызова','подпись','подпись запроса','hmac','секрет','секретный ключ','секрет вебхука','уведомление','уведомления','доставка','доставка событий','тестовое событие','отправить тестовое событие'],
     helpImprove:       ['диагностика','диагностические данные','журналы','журнал','логи','лог','подробный','подробные логи','подробный журнал','детализация','калибровка','экспорт','ошибка','ошибки','баг','баги','сообщить об ошибке','сообщить о проблеме','отчет','отчеты','устранение неполадок','решение проблем','поиск проблем','отладка','исправление ошибок','проверка','тестирование','телеметрия','аналитика использования'],
-    updates:           ['обновления','обновление','обновить','обновляться','апгрейд','версия','версии','новая версия','список изменений','журнал изменений','changelog','релиз','релизы','выпуск','выпуски','apk','установить','установка','скачать','загрузка','проверить обновления','проверка обновлений','автопроверка','автоматическая проверка','частота проверки','интервал проверки','как часто','ежечасно','каждый час','ежедневно','вручную','только вручную','периодичность','интервал','баннер','уведомление','уведомления','канал','стабильный','стабильная версия','бета','бета-версия','разработка','обновление сервера','серверное обновление','docker','compose','docker-compose','github','установить обновление','проверить наличие обновлений'],
     support:           ['поддержка','помощь','поддержать','поддержка проекта','пожертвование','пожертвования','донат','донаты','спонсор','спонсорство','github sponsors','ko-fi','kofi','чаевые','звезда','звезды','поставить звезду','сообщить об ошибке','сообщить о проблеме','ошибка','баг','перевод','перевести','локализация','weblate','помощь проекту','поддержка разработки'],
     about:             ['о приложении','о программе','о сервисе','информация','сведения','версия','nutritrace','лицензия','лицензии','лицензионное соглашение','авторские права','правообладатели','открытый код','исходный код'],
     }).map(([key, words]) => [key, words.map(foldText)]),
@@ -686,11 +683,6 @@
       <span class="material-symbols-rounded chevron">expand_more</span>
     </button>
   {/if}
-  <button class="section-toggle" class:hidden={!sectionVisible(settingsQuery, 'updates')} class:active={currentSection === 'updates'} aria-current={currentSection === 'updates' ? 'page' : undefined} on:click={() => toggleSection('updates')}>
-    <span class="material-symbols-rounded si">system_update</span>
-    <span>{$_('settings.updates.section')}</span>
-    <span class="material-symbols-rounded chevron">expand_more</span>
-  </button>
   <button class="section-toggle" class:hidden={!sectionVisible(settingsQuery, 'helpImprove')} class:active={currentSection === 'helpImprove'} aria-current={currentSection === 'helpImprove' ? 'page' : undefined} on:click={() => toggleSection('helpImprove')}>
     <span class="material-symbols-rounded si">troubleshoot</span>
     <span>{$_('settings.diagnostics.section')}</span>

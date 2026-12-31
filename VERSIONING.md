@@ -53,6 +53,7 @@ history with TraceApps/nutritrace. Fork tags use `vX.Y.Z` on fork release
 commits. Do not assume an upstream release is newer than the fork just because
 its tag sorts higher.
 
-The built-in update checker still points at TraceApps/nutritrace releases. For
-this independent line it should be disabled or repointed at
-ButcchPro/nutritrace before its upstream update notices are relied on.
+The current web/PWA client has no release-check or install UI. It only uses the
+service worker bundle update banner. The legacy server API `/api/updates` is
+kept for older clients and still points at TraceApps/nutritrace releases; do
+not rely on it in fork clients.

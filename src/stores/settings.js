@@ -39,7 +39,7 @@ export const USER_PREFS = new Set([
   'foodsShowCategories','foodsShowLabels','foodsShowNotes','foodsShowThumbnails',
   'foodsShowYesterdayMeals','foodsYesterdayCollapsed','foodsSavedCollapsed','foodsSort','mealsSort','recipesSort',
   'foodsDefaultSource',
-  'updateCheckInterval', // hours between checks: 1, 4, 12, 24, or 0 for manual only
+  'updateCheckInterval', // legacy release-check cadence; kept for stored settings compatibility
   'barcodeBeep','cropPhotos',
   'offEnabled','offSearchLanguage','offSearchCountry','offUploadCountry','offImportPortion',
   'weightUnit','heightUnit','lengthUnit','distUnit','tempUnit',
@@ -650,9 +650,9 @@ export const recipesSort            = createSettingStore('recipesSort',         
 // searchSource from it.
 export const foodsDefaultSource     = createSettingStore('foodsDefaultSource',     'local');
 
-// Hours between automatic update checks. 0 = manual only (Settings →
-// Updates → Check now is the only way). Also gates the visibility-change
-// re-check trigger in App.svelte. #updates-cadence-settable.
+// Legacy release-check cadence. The web/PWA client polls the service worker
+// on a fixed four-hour cadence and no longer exposes an Updates panel; keep
+// the key and store so existing saved settings stay readable.
 export const updateCheckInterval    = createSettingStore('updateCheckInterval',    4);
 
 export const barcodeBeep            = createSettingStore('barcodeBeep',            false);

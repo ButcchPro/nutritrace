@@ -38,10 +38,14 @@ test('the registration is kept, because nothing else can ask for a check', () =>
   assert.match(pwa, /onRegisteredSW\(_swUrl, registration\)/);
 });
 
-test('the banner does not tell a web user to install anything', () => {
+test('the web banner only offers to reload a waiting PWA bundle', () => {
   // A page cannot install a release; it can reload a bundle it already has.
-  assert.match(banner, /\{#if \$pwaUpdateReady\}\s*\n\s*\{\$_\('updates\.ready_headline'/);
-  assert.match(banner, /\$pwaUpdateReady\s*\n?\s*\? \$_\('updates\.ready_cta'/);
+  const markup = banner.slice(banner.indexOf('</script>'));
+  assert.match(markup, /\{#if \$pwaUpdateReady && !_pwaSessionDismissed\}/);
+  assert.match(markup, /updates\.ready_headline/);
+  assert.match(markup, /updates\.ready_cta/);
+  assert.match(markup, /on:click=\{applyPwaUpdate\}/);
+  assert.doesNotMatch(markup, /install|lib\/updates\.js|settings\/updates|available_headline|banner_view/i);
 });
 
 test('both strings exist in English', () => {
