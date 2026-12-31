@@ -71,6 +71,22 @@ test('SettingsTrace reads saved AI settings without a provider key', () => {
   assert.match(read('../src/stores/settings.js'), /'aiEnabled','aiProvider','aiApiKey','aiModel','aiBaseUrl'/);
 });
 
+test('AI settings show only endpoint, model and a masked API key', () => {
+  const settings = read('../src/components/settings/SettingsTrace.svelte');
+  assert.match(settings, /id="ai-base-url"/);
+  assert.match(settings, /id="ai-model"/);
+  assert.match(settings, /id="ai-api-key"/);
+  assert.match(settings, /<input id="ai-api-key" class="input" type="password"/);
+  assert.doesNotMatch(settings, /aiShowKey|aiAssistantName|quickLogEnabled|smartLogVoiceLang|aiGoalInsights|activityAutoEstimate|diaryShowActivity/);
+  for (const key of [
+    'assistant_name', 'smart_log', 'voice_lang', 'trigger_words',
+    'activity_estimate', 'goal_insights', 'reliability_title', 'reliability_body',
+    'hide', 'show', 'key_stored_server', 'key_stored_device',
+  ]) {
+    assert.doesNotMatch(settings, new RegExp(`labels\\.${key}`), key);
+  }
+});
+
 test('callAI uses Chat Completions and only requires a key for public OpenAI', async () => {
   const oldFetch = globalThis.fetch;
   const calls = [];

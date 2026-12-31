@@ -5,61 +5,25 @@
   import ConnectionStatus from './ConnectionStatus.svelte';
   import { showSuccess, showError } from '../../stores/toast.js';
   import {
-    aiEnabled, aiApiKey, aiModel, aiBaseUrl, aiAssistantName,
-    aiKeyVerified, quickLogEnabled, aiGoalInsights, smartLogVoiceLang,
-    activityAutoEstimate, diaryShowActivity,
+    aiEnabled, aiApiKey, aiModel, aiBaseUrl, aiKeyVerified,
   } from '../../stores/settings.js';
-
-  // Smart Log voice-input language options. 'auto' uses navigator.language
-  // (device locale). Labels resolve reactively via $_ so translations
-  // update when the app language changes.
-  $: VOICE_LANGS = [
-    { value: 'auto',  label: $_('settings_trace.voice_langs.auto')  },
-    { value: 'en-US', label: $_('settings_trace.voice_langs.en_US') },
-    { value: 'en-GB', label: $_('settings_trace.voice_langs.en_GB') },
-    { value: 'it-IT', label: $_('settings_trace.voice_langs.it_IT') },
-    { value: 'es-ES', label: $_('settings_trace.voice_langs.es_ES') },
-    { value: 'es-MX', label: $_('settings_trace.voice_langs.es_MX') },
-    { value: 'fr-FR', label: $_('settings_trace.voice_langs.fr_FR') },
-    { value: 'de-DE', label: $_('settings_trace.voice_langs.de_DE') },
-    { value: 'pt-BR', label: $_('settings_trace.voice_langs.pt_BR') },
-    { value: 'pt-PT', label: $_('settings_trace.voice_langs.pt_PT') },
-    { value: 'nl-NL', label: $_('settings_trace.voice_langs.nl_NL') },
-    { value: 'pl-PL', label: $_('settings_trace.voice_langs.pl_PL') },
-    { value: 'ru-RU', label: $_('settings_trace.voice_langs.ru_RU') },
-    { value: 'sv-SE', label: $_('settings_trace.voice_langs.sv_SE') },
-    { value: 'da-DK', label: $_('settings_trace.voice_langs.da_DK') },
-    { value: 'nb-NO', label: $_('settings_trace.voice_langs.nb_NO') },
-    { value: 'fi-FI', label: $_('settings_trace.voice_langs.fi_FI') },
-    { value: 'cs-CZ', label: $_('settings_trace.voice_langs.cs_CZ') },
-    { value: 'tr-TR', label: $_('settings_trace.voice_langs.tr_TR') },
-    { value: 'ja-JP', label: $_('settings_trace.voice_langs.ja_JP') },
-    { value: 'ko-KR', label: $_('settings_trace.voice_langs.ko_KR') },
-    { value: 'zh-CN', label: $_('settings_trace.voice_langs.zh_CN') },
-    { value: 'zh-TW', label: $_('settings_trace.voice_langs.zh_TW') },
-    { value: 'hi-IN', label: $_('settings_trace.voice_langs.hi_IN') },
-    { value: 'ar-SA', label: $_('settings_trace.voice_langs.ar_SA') },
-  ];
   import { callAI, callAIProxy } from '../../lib/aiChat.js';
   import { AI_DEFAULT_MODEL, aiRequiresApiKey } from '../../lib/ai-endpoint.js';
   import { DB } from '../../lib/db.js';
   import { scheduleSave } from '../../stores/settings.js';
-  import { isNative, getServerUrl } from '../../lib/platform.js';
 
   export let envLocks = { ai: false, ai_enabled: false };
 
   function set(key, value) { DB.setSetting(key, value); scheduleSave(key, value); }
 
-  // ── AI Assistant state ───────────────────────────────────────────────────────
-  let aiEnabledVal       = DB.getSetting('aiEnabled',       false);
-  let aiApiKeyVal        = DB.getSetting('aiApiKey',        '');
-  let aiModelVal         = DB.getSetting('aiModel',         '');
-  let aiBaseUrlVal       = DB.getSetting('aiBaseUrl',       '');
-  let aiAssistantNameVal = DB.getSetting('aiAssistantName', 'Trace');
-  let quickLogEnabledVal = DB.getSetting('quickLogEnabled', false);
-  let aiShowKey          = false;
-  let testing            = false;
-  let testError          = '';
+  // ── AI connection state ────────────────────────────────────────────────────
+  let aiEnabledVal = DB.getSetting('aiEnabled', false);
+  let aiApiKeyVal  = DB.getSetting('aiApiKey', '');
+  let aiModelVal   = DB.getSetting('aiModel', '');
+  let aiBaseUrlVal = DB.getSetting('aiBaseUrl', '');
+  let testing      = false;
+  let testError    = '';
+
   // When env-locked, the displayed state comes from the env-set value
   // (server's AI_ENABLED env var resolved on startup), not the per-user
   // setting. Without this, setting AI_ENABLED=true in compose left the
@@ -67,17 +31,6 @@
   // Issue #36.
   $: _displayedAiEnabled = envLocks.ai ? !!envLocks.ai_enabled : aiEnabledVal;
   $: _needsApiKey = aiRequiresApiKey(aiBaseUrlVal);
-  // "Effectively connected" — green banner when the user has all the
-  // required pieces in place, even if they haven't gone through Save
-  // (covers users upgrading from a release before the verified flag
-  // existed, whose AI was working fine and shouldn't suddenly look
-  // disconnected). An explicit $aiKeyVerified=true overrides too.
-  // The most recent test error trumps either path.
-  // When env-locked, the operator has supplied the endpoint on the server
-  // side (AI_API_KEY, AI_MODEL, and AI_BASE_URL for a custom endpoint). The
-  // client's local model/key/baseUrl are stale or empty in that scenario, so
-  // trust the env state. Without this short-circuit the connection-status
-  // banner stays blank under env-lock.
   $: _hasAll = envLocks.ai
     ? !!envLocks.ai_enabled
     : (aiEnabledVal
@@ -92,20 +45,14 @@
   // Reactive saves
   $: { aiEnabled.set(aiEnabledVal); }
   $: { set('aiModel', aiModelVal); _invalidate(); }
-  $: set('aiAssistantName', aiAssistantNameVal);
-  $: { quickLogEnabled.set(quickLogEnabledVal); }
 
-  // A model change clears the prior verification. Base URL and API-key edits
-  // re-test on blur through saveAiBaseUrl/saveAiKey.
   function _invalidate() {
     if ($aiKeyVerified) aiKeyVerified.set(false);
     testError = '';
   }
 
-  // Auto-save-on-blur for the API key + Base URL. The test only fires
-  // when the value actually changed since the last save — blurring
-  // without an edit shouldn't burn the user's API quota. Re-tests are
-  // still available via the Test button on the ConnectionStatus banner.
+  // Auto-save-on-blur for the API key + Base URL. The test only fires when
+  // the value actually changed since the last save.
   let _lastSavedApiKey = aiApiKeyVal;
   let _lastSavedBaseUrl = aiBaseUrlVal;
   async function saveAiKey() {
@@ -123,7 +70,6 @@
     await testConnection();
   }
 
-  // Required fields the user must fill in for a meaningful test.
   $: canTest = envLocks.ai
     || (!!aiModelVal?.trim() && (!_needsApiKey || !!aiApiKeyVal?.trim()));
 
@@ -161,14 +107,9 @@
     }
   }
 
-  // Connection badge label. Resolve through $_ so it follows the live locale.
   $: _providerLabel = envLocks.ai
     ? $_('settings_trace.provider_env_locked')
     : $_('ui_js.ai_chat.providers.oai_compat');
-
-  // (No shim needed — the reactive `_hasAll` derivation above gives
-  // legacy users an immediate green banner whenever the required
-  // fields are populated, without writing to aiKeyVerified.)
 </script>
 
 <div class="section-body" transition:slide={{ duration: 180 }}>
@@ -211,17 +152,10 @@
       </div>
       <div class="setting-divider"></div>
       <div class="setting-row">
-        <span class="setting-label">{$_('settings_trace.labels.model')}</span>
-        <input class="input" style="width:220px;text-align:right"
+        <label class="setting-label" for="ai-model">{$_('settings_trace.labels.model')}</label>
+        <input id="ai-model" class="input" style="width:220px;text-align:right"
           placeholder={AI_DEFAULT_MODEL}
           bind:value={aiModelVal} disabled={envLocks.ai} />
-      </div>
-      <div class="setting-divider"></div>
-      <div style="padding:10px 16px;display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,#f59e0b 8%, var(--surface-1));border:1px solid color-mix(in srgb,#f59e0b 24%, var(--border));border-radius:var(--radius-md)">
-        <span class="material-symbols-rounded" style="font-size:18px;color:var(--warning);flex-shrink:0">info</span>
-        <div class="setting-desc" style="margin:0;line-height:1.5">
-          <strong>{$_('settings_trace.labels.reliability_title')}</strong> {$_('settings_trace.labels.reliability_body')}
-        </div>
       </div>
 
       {#if !envLocks.ai}
@@ -230,104 +164,20 @@
           <label class="form-label" for="ai-api-key">
             {$_('settings_trace.labels.api_key')}{!_needsApiKey ? $_('settings_trace.labels.api_key_optional_suffix') : ''}
           </label>
-          <div style="display:flex;gap:8px;align-items:center">
-            {#if aiShowKey}
-              <input id="ai-api-key" class="input" type="text"
-                placeholder={_needsApiKey ? $_('settings_trace.labels.api_key_ph_cloud') : $_('settings_trace.labels.api_key_ph_local')}
-                bind:value={aiApiKeyVal}
-                on:blur={saveAiKey}
-                autocomplete="off" style="flex:1" />
-            {:else}
-              <input id="ai-api-key" class="input" type="password"
-                placeholder={_needsApiKey ? $_('settings_trace.labels.api_key_ph_cloud') : $_('settings_trace.labels.api_key_ph_local')}
-                bind:value={aiApiKeyVal}
-                on:blur={saveAiKey}
-                autocomplete="off" style="flex:1" />
-            {/if}
-            <button class="btn-icon" on:click={() => aiShowKey = !aiShowKey} title={aiShowKey ? $_('settings_trace.labels.hide') : $_('settings_trace.labels.show')}>
-              <span class="material-symbols-rounded">{aiShowKey ? 'visibility_off' : 'visibility'}</span>
-            </button>
-          </div>
+          <input id="ai-api-key" class="input" type="password"
+            placeholder={_needsApiKey ? $_('settings_trace.labels.api_key_ph_cloud') : $_('settings_trace.labels.api_key_ph_local')}
+            bind:value={aiApiKeyVal}
+            on:blur={saveAiKey}
+            autocomplete="new-password" style="width:100%" />
           <div class="setting-desc" style="margin-top:6px">
             {#if _needsApiKey}
               {$_('settings_trace.labels.key_hint_openai')} <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" class="about-link">platform.openai.com</a>
             {:else}
               {$_('settings_trace.labels.key_hint_oai_compat')}
             {/if}
-            {#if isNative && !getServerUrl()}
-              {$_('settings_trace.labels.key_stored_device')}
-            {:else}
-              {$_('settings_trace.labels.key_stored_server')}
-            {/if}
           </div>
         </div>
       {/if}
-
-      <div class="setting-divider"></div>
-      <div class="setting-row">
-        <span class="setting-label">{$_('settings_trace.labels.assistant_name')}</span>
-        <input class="input" style="width:130px;text-align:right"
-          placeholder={$_('settings_trace.labels.assistant_name_ph')}
-          bind:value={aiAssistantNameVal} />
-      </div>
-
-      <div class="setting-divider"></div>
-      <div class="setting-row">
-        <div>
-          <span class="setting-label">{$_('settings_trace.labels.smart_log')}</span>
-          <div class="setting-desc">{$_('settings_trace.labels.smart_log_desc')}</div>
-        </div>
-        <Toggle checked={quickLogEnabledVal} on:change={e => quickLogEnabledVal = e.detail} />
-      </div>
-      {#if quickLogEnabledVal}
-        <div class="setting-divider"></div>
-        <div class="setting-row">
-          <div>
-            <span class="setting-label">{$_('settings_trace.labels.voice_lang')}</span>
-            <div class="setting-desc">{$_('settings_trace.labels.voice_lang_desc')}</div>
-          </div>
-          <select class="select sel-sm" style="width:auto" value={$smartLogVoiceLang}
-                  on:change={e => smartLogVoiceLang.set(e.target.value)}>
-            {#each VOICE_LANGS as opt}
-              <option value={opt.value}>{opt.label}</option>
-            {/each}
-          </select>
-        </div>
-        <div class="setting-divider"></div>
-        <div class="setting-row" style="flex-direction:column;align-items:flex-start;gap:6px">
-          <div class="setting-desc" style="line-height:1.55">
-            <strong style="color:var(--text-2)">{$_('settings_trace.labels.trigger_words')}</strong>
-            <div style="margin-top:4px">
-              • <em>{$_('settings_trace.labels.trigger_meal')}</em><br/>
-              • <em>{$_('settings_trace.labels.trigger_recipe')}</em><br/>
-              • <em>{$_('settings_trace.labels.trigger_yesterday')}</em>
-            </div>
-            <div style="margin-top:8px">
-              <a href="https://github.com/traceapps/nutritrace#smart-log--voice--ai-food-logging" target="_blank" rel="noopener" class="about-link">{$_('settings_trace.labels.smart_log_readme')}</a>
-            </div>
-          </div>
-        </div>
-      {/if}
-
-      {#if $diaryShowActivity}
-        <div class="setting-divider"></div>
-        <div class="setting-row">
-          <div>
-            <span class="setting-label">{$_('settings_trace.labels.activity_estimate')}</span>
-            <div class="setting-desc">{$_('settings_trace.labels.activity_estimate_desc')}</div>
-          </div>
-          <Toggle checked={$activityAutoEstimate} on:change={e => activityAutoEstimate.set(e.detail)} />
-        </div>
-      {/if}
-
-      <div class="setting-divider"></div>
-      <div class="setting-row">
-        <div>
-          <span class="setting-label">{$_('settings_trace.labels.goal_insights')}</span>
-          <div class="setting-desc">{$_('settings_trace.labels.goal_insights_desc')}</div>
-        </div>
-        <Toggle checked={$aiGoalInsights} on:change={e => aiGoalInsights.set(e.detail)} />
-      </div>
     {/if}
   </div>
 </div>
@@ -352,7 +202,6 @@
   }
   .setting-label { font-size: 14px; font-weight: 500; flex: 1; }
   .setting-divider { height: 1px; background: var(--border); margin: 0 16px; }
-  .sel-sm { height: 36px; font-size: 13px; width: auto; max-width: 100%; }
 
   .form-group { display: flex; flex-direction: column; gap: 6px; }
   .form-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
