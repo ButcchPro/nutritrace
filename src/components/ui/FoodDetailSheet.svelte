@@ -99,16 +99,25 @@
            || _displayFood?.image_front_url
            || null;
 
+  // Meals and Recipes are composition snapshots: they carry items[] and are
+  // stored per serving (recipe) or as a whole set (meal), never per 100 g.
+  // Treating them as mass foods would wrongly show "per 100 g".
+  $: _recipeItems = Array.isArray(_displayFood?.items) ? _displayFood.items : [];
+  $: _isComposite = !!_displayFood
+    && (_recipeItems.length > 0 || _displayFood.is_recipe === true || _displayFood.is_recipe === 1);
+
   // Serving Size shown in the right-column stat card AND threaded into the
   // NutritionFactsBox so the FDA label reads consistently with the stat.
   $: servingDescription = _displayFood
-    ? _formatServing(_displayFood)
+    ? (_isComposite
+      ? (_displayFood.is_recipe ? $_('foods.detail.one_serving') : $_('foods.detail.one_meal'))
+      : _formatServing(_displayFood))
     : $_('foods.detail.per_serving');
 
   // Legacy rows may have nutrition_basis unset even though g/ml foods are
   // stored per 100 g/ml. Derive the basis from the unit so the label stays
   // consistent for every weight/volume card.
-  $: _basis = _displayFood
+  $: _basis = _displayFood && !_isComposite
     ? ((_displayFood.nutrition_basis === 'g' || _displayFood.nutrition_basis === 'ml')
       ? _displayFood.nutrition_basis
       : ((_displayFood.unit === 'g' || _displayFood.unit === 'ml') ? _displayFood.unit : null))
@@ -170,9 +179,14 @@
   async function onDeleteTap() {
     if (_transitioning) return;
     if (!_displayFood?.id) return;
+    const composite = _isComposite;
+    const recipe = !!_displayFood.is_recipe;
     const ok = await confirmDialog({
-      title: $_('foods.detail.delete_confirm_title'),
-      message: $_('foods.detail.delete_confirm_body', { values: { name: _displayFood.name } }),
+      title: composite
+        ? $_(recipe ? 'foods.detail.delete_recipe_confirm_title' : 'foods.detail.delete_meal_confirm_title')
+        : $_('foods.detail.delete_confirm_title'),
+      message: $_(composite ? 'foods.detail.delete_composite_confirm_body' : 'foods.detail.delete_confirm_body',
+        { values: { name: _displayFood.name } }),
       confirmLabel: $_('common.delete'),
       cancelLabel: $_('common.cancel'),
       dangerous: true,
@@ -180,10 +194,13 @@
     if (!ok) return;
     _transitioning = true;
     try {
-      await NtApi.deleteFood(_displayFood.id);
+      if (composite) await NtApi.deleteMeal(_displayFood.id);
+      else await NtApi.deleteFood(_displayFood.id);
       open = false;
       dispatch('deleted', { food: _displayFood });
-      showSuccess($_('foods.detail.deleted'));
+      showSuccess($_(composite
+        ? (recipe ? 'foods.detail.deleted_recipe' : 'foods.detail.deleted_meal')
+        : 'foods.detail.deleted'));
     } catch (e) {
       showError((e?.message) || $_('common.errors.delete_failed'));
     } finally {
@@ -244,6 +261,27 @@
             {/if}
           </div>
         </div>
+        {#if _isComposite}
+          <div class="composition">
+            <div class="composition-title">
+              {$_('foods.detail.ingredients_title')}
+              {#if _displayFood.is_recipe && _displayFood.servings}
+                · {$_('foods.detail.servings_count', { values: { count: _displayFood.servings } })}
+              {/if}
+            </div>
+            {#if _displayFood.is_recipe && _displayFood.portion}
+              <div class="composition-hint">{$_('foods.detail.serving_weight', { values: { portion: _displayFood.portion, unit: _displayFood.unit || 'g' } })}</div>
+            {/if}
+            {#each _recipeItems as it}
+              {@const _itCal = Nutrition.calculate(it).calories || 0}
+              {@const _itE = Nutrition.displayEnergy(_itCal, $energyUnit)}
+              <div class="composition-item">
+                <span class="composition-item-name">{it.name}</span>
+                <span class="composition-item-meta">{it.portion} {it.unit}{#if Number(it.quantity) > 1} × {it.quantity}{/if} · {_itE.value.toLocaleString()} {_itE.unit}</span>
+              </div>
+            {/each}
+          </div>
+        {/if}
       </div>
 
       <!-- RIGHT — data column: FDA-style Nutrition Facts label + Add to
@@ -255,7 +293,8 @@
             <NutritionFactsBox
               nutrition={_displayFood.nutrition || {}}
               servingDescription={servingDescription}
-              nutritionBasis={_basis || ''} />
+              nutritionBasis={_basis || ''}
+              forceShowAll={_isComposite} />
           </div>
         {:else}
           <div class="off-missing" role="status">
@@ -276,14 +315,14 @@
     <div class="actions">
       <button class="btn btn-secondary danger-btn"
               on:click={onDeleteTap}
-              aria-label={$_('foods.detail.delete_aria')}
+              aria-label={_isComposite ? $_('common.delete') : $_('foods.detail.delete_aria')}
               disabled={!_displayFood?.id || _transitioning}>
         <span class="material-symbols-rounded">delete</span>
         {$_('common.delete')}
       </button>
       <button class="btn btn-secondary"
               on:click={onEditTap}
-              aria-label={$_('foods.detail.edit_aria')}>
+              aria-label={_isComposite ? $_('foods.detail.edit') : $_('foods.detail.edit_aria')}>
         <span class="material-symbols-rounded">edit</span>
         {$_('foods.detail.edit')}
       </button>
@@ -328,6 +367,27 @@
             {/if}
           </div>
         </div>
+        {#if _isComposite}
+          <div class="composition">
+            <div class="composition-title">
+              {$_('foods.detail.ingredients_title')}
+              {#if _displayFood.is_recipe && _displayFood.servings}
+                · {$_('foods.detail.servings_count', { values: { count: _displayFood.servings } })}
+              {/if}
+            </div>
+            {#if _displayFood.is_recipe && _displayFood.portion}
+              <div class="composition-hint">{$_('foods.detail.serving_weight', { values: { portion: _displayFood.portion, unit: _displayFood.unit || 'g' } })}</div>
+            {/if}
+            {#each _recipeItems as it}
+              {@const _itCal = Nutrition.calculate(it).calories || 0}
+              {@const _itE = Nutrition.displayEnergy(_itCal, $energyUnit)}
+              <div class="composition-item">
+                <span class="composition-item-name">{it.name}</span>
+                <span class="composition-item-meta">{it.portion} {it.unit}{#if Number(it.quantity) > 1} × {it.quantity}{/if} · {_itE.value.toLocaleString()} {_itE.unit}</span>
+              </div>
+            {/each}
+          </div>
+        {/if}
       </div>
       <div class="col-data">
         {#if offStatus === 'ok'}
@@ -335,7 +395,8 @@
             <NutritionFactsBox
               nutrition={_displayFood.nutrition || {}}
               servingDescription={servingDescription}
-              nutritionBasis={_basis || ''} />
+              nutritionBasis={_basis || ''}
+              forceShowAll={_isComposite} />
           </div>
         {:else}
           <div class="off-missing" role="status">
@@ -355,14 +416,14 @@
     <div class="actions">
       <button class="btn btn-secondary danger-btn"
               on:click={onDeleteTap}
-              aria-label={$_('foods.detail.delete_aria')}
+              aria-label={_isComposite ? $_('common.delete') : $_('foods.detail.delete_aria')}
               disabled={!_displayFood?.id || _transitioning}>
         <span class="material-symbols-rounded">delete</span>
         {$_('common.delete')}
       </button>
       <button class="btn btn-secondary"
               on:click={onEditTap}
-              aria-label={$_('foods.detail.edit_aria')}>
+              aria-label={_isComposite ? $_('foods.detail.edit') : $_('foods.detail.edit_aria')}>
         <span class="material-symbols-rounded">edit</span>
         {$_('foods.detail.edit')}
       </button>
@@ -424,6 +485,32 @@
     flex-direction: column;
     gap: 10px;
   }
+  .composition {
+    border-top: 1px solid var(--border);
+    padding: 12px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .composition-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-3);
+  }
+  .composition-hint { font-size: 12px; color: var(--text-3); }
+  .composition-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .composition-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .composition-item-name { color: var(--text-1); min-width: 0; overflow-wrap: anywhere; }
+  .composition-item-meta { color: var(--text-3); text-align: right; flex-shrink: 0; }
   .brand { color: var(--text-3); font-size: 13px; font-weight: 500; }
   .meta-pills { display: flex; gap: 6px; flex-wrap: wrap; }
   .pill {

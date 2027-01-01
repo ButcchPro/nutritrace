@@ -1216,6 +1216,13 @@
     const chosenMeal = Number(e.detail.meal) || 0;
     pickMeal = String(chosenMeal);
     pickDate = localDateStr();
+    // A saved Meal is a reusable set of foods: expand its ingredients into
+    // separate diary entries, just like the picker flow. Do this before the
+    // optional quantity prompt so a meal is never logged as one opaque row.
+    if (activeTab === 1 && Array.isArray(food.items) && food.items.length > 0) {
+      await _expandMealToDiary(food);
+      return;
+    }
     if ($diaryPromptQuantity) {
       promptFood = food;
       promptServings = 1;
@@ -1295,24 +1302,9 @@
       return openEditor(food, 'foodList');
     }
     if (!pickMode) {
-      // Meals/Recipes open the meal editor; Foods open the read-only
-      // detail sheet (Phase 2 of the NutritionFactsBox rollout). The sheet
-      // handles its own Edit + Add to Diary actions, so we return here.
-      // Previous behavior was openEditor(food, 'foodList') — full-page
-      // navigation to /foods/edit; preserved as the Edit-button destination
-      // on the new sheet so no FoodEditor functionality is lost.
-      // Meals / Recipes: on desktop pane mode, populate the pane
-      // (preview reuses the food-shaped nutrition + name + brand);
-      // on mobile, drop straight into the MealEditor since there's
-      // no pane to preview into.
-      if (activeTab === 1) {
-        if (_foodsPaneMode) { _paneFood = food; return; }
-        return openMealEditor(food, false);
-      }
-      if (activeTab === 2) {
-        if (_foodsPaneMode) { _paneFood = food; return; }
-        return openMealEditor(food, true);
-      }
+      // Products, Meals and Recipes all open the same read-only preview
+      // (detail sheet on mobile, pane on wide screens). Meals/Recipes show
+      // their composition and full nutrition; Edit routes to MealEditor.
       detailSheetFood = food;
       if (_foodsPaneMode) {
         // Desktop wide: populate the right-pane preview instead of
