@@ -466,6 +466,20 @@
     }
   }
 
+  async function saveExternalFoodToFoods(food) {
+    if (!food) return null;
+    try {
+      const { id: _drop, ...rest } = food;
+      const saved = await NtApi.createFood({ ...rest, created_at: food.dateTime || new Date().toISOString() });
+      showSuccess($_('ui_foods.toast.saved_to_my_foods'));
+      await load();
+      return saved;
+    } catch(e) {
+      showError($_('ui_foods.toast.save_failed', { values: { error: e.message } }));
+      return null;
+    }
+  }
+
   let localFoods = [];
   let localMeals = [];
   let localRecipes = [];
@@ -1260,6 +1274,14 @@
     openEditor(food, 'foodList');
   }
 
+  async function onDetailSaveToFoods(food) {
+    const saved = await saveExternalFoodToFoods(food);
+    if (!saved) return null;
+    if (detailSheetFood) detailSheetFood = saved;
+    if (_paneFood) _paneFood = saved;
+    return saved;
+  }
+
   async function onDetailAddToDiary(e) {
     const food = e.detail.food;
     if (!food) return;
@@ -1703,8 +1725,7 @@
         copyAndUse(selectedItem).then(() => { showSuccess($_('ui_foods.toast.saved_to_catalog')); load(); });
       } else {
         // External item (OFF/USDA) — create a new local food from it
-        NtApi.createFood(selectedItem).then(() => { showSuccess($_('ui_foods.toast.saved_to_my_foods')); load(); })
-          .catch(e => showError($_('ui_foods.toast.save_failed', { values: { error: e.message } })));
+        saveExternalFoodToFoods(selectedItem);
       }
     } else if (detail.value === 'delete') {
       showDeleteDialog = true;
@@ -2927,6 +2948,7 @@
         food={_paneFood}
         offStatus={_paneOffStatus}
         onDismiss={() => _paneFood = null}
+        onSaveToFoods={activeTab === 0 ? onDetailSaveToFoods : null}
         on:edit={onDetailEdit}
         on:addToDiary={onDetailAddToDiary}
         on:deleted={() => { _paneFood = null; detailSheetFood = null; load(); }}
@@ -2986,6 +3008,7 @@
   bind:open={detailSheetOpen}
   food={detailSheetFood}
   offStatus={_detailOffStatus}
+  onSaveToFoods={activeTab === 0 ? onDetailSaveToFoods : null}
   on:edit={onDetailEdit}
   on:addToDiary={onDetailAddToDiary}
   on:deleted={() => { detailSheetFood = null; load(); }} />

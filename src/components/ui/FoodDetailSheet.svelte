@@ -63,6 +63,10 @@
   // Callback fired by the embedded × button to clear the pane.
   // Only rendered in embedded mode; ignored otherwise.
   export let onDismiss = null;
+  // External scan/search results are not in Foods yet. The parent supplies
+  // this async saver so the sheet can save the product without adding it to
+  // the diary first. Returns the saved library row (or null on failure).
+  export let onSaveToFoods = null;
 
   const dispatch = createEventDispatcher();
 
@@ -105,6 +109,8 @@
   $: _recipeItems = Array.isArray(_displayFood?.items) ? _displayFood.items : [];
   $: _isComposite = !!_displayFood
     && (_recipeItems.length > 0 || _displayFood.is_recipe === true || _displayFood.is_recipe === 1);
+  $: _canSaveToFoods = !!onSaveToFoods && !!_displayFood && !_isComposite
+    && (_displayFood.id == null || typeof _displayFood.id !== 'number');
 
   // Serving Size shown in the right-column stat card AND threaded into the
   // NutritionFactsBox so the FDA label reads consistently with the stat.
@@ -148,6 +154,7 @@
   // so it reads as one cohesive "opening the editor" beat rather than
   // dismiss-then-navigate.
   let _transitioning = false;
+  let _saving = false;
   async function onEditTap() {
     if (_transitioning) return;
     _transitioning = true;
@@ -165,6 +172,17 @@
     // Final commit (close detail sheet + dispatch addToDiary) happens in
     // onMealPicked once they tap a meal.
     _mealPickerOpen = true;
+  }
+
+  async function onSaveToFoodsTap() {
+    if (!_canSaveToFoods || _saving || _transitioning) return;
+    _saving = true;
+    try {
+      const saved = await onSaveToFoods(_displayFood);
+      if (saved) _displayFood = saved;
+    } finally {
+      _saving = false;
+    }
   }
 
   function onMealPicked(e) {
@@ -313,13 +331,23 @@
     </div>
 
     <div class="actions">
-      <button class="btn btn-secondary danger-btn"
-              on:click={onDeleteTap}
-              aria-label={_isComposite ? $_('common.delete') : $_('foods.detail.delete_aria')}
-              disabled={!_displayFood?.id || _transitioning}>
-        <span class="material-symbols-rounded">delete</span>
-        {$_('common.delete')}
-      </button>
+      {#if _canSaveToFoods}
+        <button class="btn btn-secondary save-foods-btn"
+                on:click={onSaveToFoodsTap}
+                aria-label={$_('ui_foods.actions.save_to_my_foods')}
+                disabled={_saving || _transitioning}>
+          <span class="material-symbols-rounded" class:spin={_saving}>{_saving ? 'progress_activity' : 'bookmark_add'}</span>
+          {$_('ui_foods.actions.save_to_my_foods')}
+        </button>
+      {:else}
+        <button class="btn btn-secondary danger-btn"
+                on:click={onDeleteTap}
+                aria-label={_isComposite ? $_('common.delete') : $_('foods.detail.delete_aria')}
+                disabled={!_displayFood?.id || _transitioning}>
+          <span class="material-symbols-rounded">delete</span>
+          {$_('common.delete')}
+        </button>
+      {/if}
       <button class="btn btn-secondary"
               on:click={onEditTap}
               aria-label={_isComposite ? $_('foods.detail.edit') : $_('foods.detail.edit_aria')}>
@@ -414,13 +442,23 @@
       </div>
     </div>
     <div class="actions">
-      <button class="btn btn-secondary danger-btn"
-              on:click={onDeleteTap}
-              aria-label={_isComposite ? $_('common.delete') : $_('foods.detail.delete_aria')}
-              disabled={!_displayFood?.id || _transitioning}>
-        <span class="material-symbols-rounded">delete</span>
-        {$_('common.delete')}
-      </button>
+      {#if _canSaveToFoods}
+        <button class="btn btn-secondary save-foods-btn"
+                on:click={onSaveToFoodsTap}
+                aria-label={$_('ui_foods.actions.save_to_my_foods')}
+                disabled={_saving || _transitioning}>
+          <span class="material-symbols-rounded" class:spin={_saving}>{_saving ? 'progress_activity' : 'bookmark_add'}</span>
+          {$_('ui_foods.actions.save_to_my_foods')}
+        </button>
+      {:else}
+        <button class="btn btn-secondary danger-btn"
+                on:click={onDeleteTap}
+                aria-label={_isComposite ? $_('common.delete') : $_('foods.detail.delete_aria')}
+                disabled={!_displayFood?.id || _transitioning}>
+          <span class="material-symbols-rounded">delete</span>
+          {$_('common.delete')}
+        </button>
+      {/if}
       <button class="btn btn-secondary"
               on:click={onEditTap}
               aria-label={_isComposite ? $_('foods.detail.edit') : $_('foods.detail.edit_aria')}>
@@ -567,6 +605,10 @@
   .danger-btn:hover:not(:disabled) {
     background: color-mix(in srgb, var(--danger) 12%, transparent);
   }
+  .save-foods-btn .material-symbols-rounded.spin {
+    animation: save-foods-spin 1s linear infinite;
+  }
+  @keyframes save-foods-spin { to { transform: rotate(360deg); } }
 
   /* Desktop (≥768px) — two-column split. Matches CT's breakpoint and
      column ratio so the layout is identical at desktop widths. */
