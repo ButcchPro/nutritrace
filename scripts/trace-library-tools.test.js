@@ -40,10 +40,16 @@ test('Trace wires both new tools and renders a review card for propose_meal', ()
   assert.match(trace, /_pendingMealProposal = built\.proposal/);
   assert.match(trace, /case 'delete_library_item'/);
   assert.match(trace, /deleteLibraryItemTool\(\{ item_type: args\?\.item_type, id: args\?\.id \}\)/);
-  assert.match(trace, /async function _commitMealProposal\(\)/);
   assert.match(trace, /saveMealProposal\(p\)/);
   assert.match(trace, /ui_trace\.meal_card\.save_recipe/);
   assert.match(trace, /ui_trace\.meal_card\.save_meal/);
+  assert.match(trace, /async function _commitMealProposal\(logToDiary = false\)/);
+  assert.match(trace, /_commitMealProposal\(true\)/);
+  assert.match(trace, /ui_trace\.meal_card\.save_and_log/);
+  assert.match(trace, /food_card\.log_to/);
+  assert.match(trace, /<NutritionFactsBox\s+nutrition=\{_pendingMealProposal\.nutrition\}/);
+  assert.match(trace, /A Meal\/Recipe review card is already awaiting the user/);
+  assert.doesNotMatch(trace, /&& !\(t\.name === 'propose_meal' && _cardAwaitingUser\)/);
   assert.match(trace, /CREATING A SAVED MEAL OR RECIPE/);
   assert.match(trace, /DELETING A LIBRARY ITEM/);
 });
@@ -66,8 +72,8 @@ test('recipe proposal divides ingredients and weight by servings', () => {
     category: 'Выпечка',
     servings: 8,
     ingredients: [
-      { name: 'Форель', portion: 400, unit: 'g', nutrition: { calories: 600, proteins: 80, fat: 24 } },
-      { name: 'Фило', portion: 200, unit: 'g', nutrition: { calories: 700, proteins: 20, fat: 20, carbohydrates: 120 } },
+      { name: 'Форель', portion: 400, unit: 'g', nutrition: { calories: 600, proteins: 80, fat: 24, carbohydrates: 0, 'saturated-fat': 10, sodium: 200, cholesterol: 100, calcium: 50, 'vitamin-d': 10 } },
+      { name: 'Фило', portion: 200, unit: 'g', nutrition: { calories: 700, proteins: 20, fat: 20, carbohydrates: 120, fiber: 5, sugars: 2, sodium: 400, iron: 3 } },
     ],
   };
   const { proposal } = prepareMealProposal(args, []);
@@ -88,8 +94,8 @@ test('recipe proposal divides ingredients and weight by servings', () => {
 
 test('local-food ingredients are scaled with units and piece weights', () => {
   const foods = [
-    { id: 1, name: 'Курица', portion: 100, unit: 'g', nutrition: { calories: 180, proteins: 24, fat: 9 } },
-    { id: 8, name: 'Яйцо', portion: 1, unit: 'piece', alt_units: [{ abbr: 'piece', grams: 46 }], nutrition: { calories: 90.16, proteins: 6.2606, fat: 6.8264 } },
+    { id: 1, name: 'Курица', portion: 100, unit: 'g', nutrition: { calories: 180, proteins: 24, fat: 9, carbohydrates: 1, fiber: 0.5, sugars: 0.5, 'saturated-fat': 2, sodium: 150, cholesterol: 80 } },
+    { id: 8, name: 'Яйцо', portion: 1, unit: 'piece', alt_units: [{ abbr: 'piece', grams: 46 }], nutrition: { calories: 90.16, proteins: 6.2606, fat: 6.8264, carbohydrates: 0.5, fiber: 0.2, sugars: 0.3, 'saturated-fat': 1.98, sodium: 95, cholesterol: 180 } },
   ];
   const chicken = prepareMealProposal({
     kind: 'meal', name: 'Обед', category: 'Основные блюда',
@@ -122,11 +128,12 @@ test('invalid meal/recipe proposals are rejected instead of written', () => {
   assert.match(prepareMealProposal({ ...base, ingredients: [] }, []).error, /ingredients must contain/);
   assert.match(prepareMealProposal({ ...base, ingredients: [{ food_id: 999, portion: 100 }] }, []).error, /not in the current Foods library/);
   assert.match(prepareMealProposal({ ...base, ingredients: [{ name: 'X', portion: 100, unit: 'g' }] }, []).error, /nutrition\.calories/);
+  assert.match(prepareMealProposal(base, []).error, /nutrition profile is incomplete/);
 });
 
 test('new Trace library i18n keys exist in both locales', () => {
   for (const [lang, dict] of [['en', en], ['ru', ru]]) {
-    for (const key of ['recipe', 'meal', 'servings', 'protein', 'fat', 'carbs', 'save_recipe', 'save_meal', 'saved']) {
+    for (const key of ['recipe', 'meal', 'servings', 'one_serving', 'one_meal', 'save_recipe', 'save_meal', 'save_and_log', 'saved', 'saved_and_logged']) {
       assert.equal(typeof dict.ui_trace.meal_card[key], 'string', `${lang} ui_trace.meal_card.${key}`);
     }
     for (const key of ['id_required', 'invalid_type', 'not_found', 'wrong_type', 'type_food', 'type_meal', 'type_recipe', 'delete_title', 'delete_message', 'delete_failed']) {

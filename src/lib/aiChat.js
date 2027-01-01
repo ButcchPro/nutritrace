@@ -68,7 +68,8 @@ const INGREDIENT_SCHEMA = {
   description:
     'One ingredient used in the Meal/Recipe. Reference an existing local food ' +
     'with food_id plus portion/unit/quantity, OR omit food_id and provide name, ' +
-    'portion, unit and estimated nutrition for that portion.',
+    'portion, unit and a full estimated nutrition profile for that portion. ' +
+    'A custom ingredient does not have to exist in Foods.',
   properties: {
     food_id: { type: 'number', description: 'Optional local Foods id to reuse. Prefer this when the ingredient already exists in Foods.' },
     name: { type: 'string', description: 'Ingredient name (required when food_id is omitted).' },
@@ -346,7 +347,7 @@ export const TOOLS = [
   },
   {
     name: 'propose_meal',
-    description: 'Propose a saved Meal or Recipe for the user to REVIEW before anything is created. This tool DOES NOT WRITE to the library; it only displays a card with the ingredients, totals and a Save button. Treat {ok:true} as "the card was shown", not "saved". Use kind="recipe" for a composed/cooked dish that yields servings (a pie, soup, casserole; nutrition stored per serving), and kind="meal" for a reusable combination of foods (a habitual breakfast or lunch plate; nutrition stored for the whole combination). For a finished dish the user calls a recipe, use this instead of propose_food. The card lets the user save it to Meals or Recipes, or discard it. Never say it was saved until the user taps Save. PASS exact category from the MEAL_CATEGORIES list. For each ingredient, either reuse a local food with food_id + portion/unit/quantity, or omit food_id and pass name, portion, unit and estimated nutrition for that amount. For a recipe, ask for and pass the number of servings (required); the tool divides total nutrition and weight by servings. The app can then log the saved item with log_meal.',
+    description: 'Propose a saved Meal or Recipe for the user to REVIEW before anything is created. This tool DOES NOT WRITE to the library; it only displays a card with every ingredient and the full nutrition, plus Save, Save & Log, and Discard actions. Treat {ok:true} as "the card was shown", not "saved". Use kind="recipe" for a composed/cooked dish that yields servings (a pie, soup, casserole; nutrition stored per serving), and kind="meal" for a reusable combination of foods (a habitual breakfast or lunch plate; nutrition stored for the whole combination). For a finished dish the user calls a recipe, use this instead of propose_food. Every ingredient MUST carry a full nutrient profile, not just calories and macros: prefer food_id to reuse a local Foods product and its stored profile; if an ingredient is not in Foods, you may still include it as a custom ingredient with name, portion, unit and full estimated nutrition — it does NOT need a Foods row. The final Meal/Recipe must have all four core values (calories, proteins, carbohydrates, fat) plus at least four of nine extended nutrients (fiber, sugars, saturated-fat, sodium, cholesterol, calcium, iron, potassium, vitamin-d); otherwise the tool returns an error, saves nothing, and asks for the missing estimates. The card lets the user save it to Meals or Recipes, optionally log it to a chosen diary meal, or discard it. Never say it was saved until the user taps a button. PASS exact category from the MEAL_CATEGORIES list. For a recipe, ask for and pass the number of servings (required); the tool divides total nutrition and weight by servings. The app can then log the saved item with log_meal. If a review card is already awaiting the user, do not call propose_meal again; ask them to tap Save, Save & Log, or Discard on the existing card.',
     parameters: {
       type: 'object',
       properties: {

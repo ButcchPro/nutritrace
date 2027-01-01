@@ -15,6 +15,23 @@ export const MEAL_CATEGORY_NAMES = MEAL_CATEGORIES.map(c => c.name);
 
 const NUTRIENT_IDS = new Set(NUTRIMENTS.map(n => n.id));
 const MAX_INGREDIENTS = 50;
+const CORE_NUTRIENTS = ['calories', 'proteins', 'carbohydrates', 'fat'];
+const EXTENDED_NUTRIENTS = [
+  'fiber', 'sugars', 'saturated-fat', 'sodium', 'cholesterol',
+  'calcium', 'iron', 'potassium', 'vitamin-d',
+];
+
+export function mealNutritionCoverage(nutrition) {
+  const positive = key => Number(nutrition?.[key]) > 0;
+  const missingCore = CORE_NUTRIENTS.filter(key => !positive(key));
+  const presentExtended = EXTENDED_NUTRIENTS.filter(positive);
+  return {
+    complete: missingCore.length === 0 && presentExtended.length >= 4,
+    missingCore,
+    missingExtended: EXTENDED_NUTRIENTS.filter(key => !presentExtended.includes(key)),
+    presentExtended,
+  };
+}
 
 function round4(value) {
   return Math.round(Number(value) * 10000) / 10000;
@@ -129,6 +146,17 @@ export function prepareMealProposal(args = {}, foods = []) {
   const totals = Nutrition.sum(items.map(item => Nutrition.calculate(item)));
   if (!(Number(totals.calories) > 0)) {
     return { error: 'The ingredients provide no positive calories. Check the ingredient amounts and nutrition.' };
+  }
+  const coverage = mealNutritionCoverage(totals);
+  if (!coverage.complete) {
+    return {
+      error: 'The Meal/Recipe nutrition profile is incomplete. '
+        + (coverage.missingCore.length ? `Missing core values: ${coverage.missingCore.join(', ')}. ` : '')
+        + `Only ${coverage.presentExtended.length} of 9 extended nutrients are positive (need at least 4). `
+        + `Missing extended nutrients: ${coverage.missingExtended.join(', ')}. `
+        + 'Add full nutrient estimates for every ingredient — not just calories and macros — '
+        + 'or reference local Foods with complete profiles. Recipes without a full profile are not saved.',
+    };
   }
 
   let totalWeight = positiveNumber(args?.total_weight_g) || 0;

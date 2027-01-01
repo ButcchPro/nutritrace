@@ -4297,13 +4297,14 @@
       "recipe": "Рецепт",
       "meal": "Блюдо",
       "servings": "Порций: {count}",
-      "protein": "Белки {value} г",
-      "fat": "Жиры {value} г",
-      "carbs": "Углеводы {value} г",
+      "one_serving": "1 порция",
+      "one_meal": "1 блюдо",
       "portion_hint": "На порцию: {portion} {unit}",
       "save_recipe": "Сохранить в «Рецепты»",
       "save_meal": "Сохранить в «Блюда»",
-      "saved": "Сохранено: {name} → {type}"
+      "save_and_log": "Сохранить и в дневник",
+      "saved": "Сохранено: {name} → {type}",
+      "saved_and_logged": "Сохранено: {name} → {type}. Добавлено в «{meal}»"
     },
     "quick_calories": {
       "logged": "Добавлено в «{meal}»: {kcal} ккал",

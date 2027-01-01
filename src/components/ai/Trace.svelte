@@ -95,6 +95,8 @@
   let _pendingMealProposal = null;
   let _mealProposalCommitted = false;
   let _mealProposalSaving = false;
+  let _mealProposalCommittedKind = ''; // 'catalog' | 'logged'
+  let _mealProposalCommittedMealIdx = null;
 
   // Whether AI config is locked via env vars (proxy mode). Derived from
   // the global envLocks store (populated by App.svelte's startup fetch
@@ -924,6 +926,8 @@
           _pendingFoodProposal = null;
           _pendingMealProposal = null;
           _mealProposalCommitted = false;
+          _mealProposalCommittedKind = '';
+          _mealProposalCommittedMealIdx = null;
           return { ok: true, kind: 'quick_calories_proposal', ...payload };
         }
         case 'propose_food': {
@@ -974,11 +978,19 @@
           _pendingProposal = null;
           _pendingMealProposal = null;
           _mealProposalCommitted = false;
+          _mealProposalCommittedKind = '';
+          _mealProposalCommittedMealIdx = null;
           return { ok: true, kind: 'food_proposal', ...payload };
         }
         case 'propose_meal': {
           // Does NOT create a Meal or Recipe. The review card below commits
           // via saveMealProposal() only after the user taps Save.
+          if (_pendingMealProposal && !_mealProposalCommitted) {
+            return {
+              error: 'A Meal/Recipe review card is already awaiting the user. '
+                + 'Ask them to tap Save, Save & Log, or Discard on that card; do not create another one.',
+            };
+          }
           let foods = [];
           try { foods = await NtApi.getFoods(); } catch { /* custom ingredients still work */ }
           const { prepareMealProposal } = await import('../../lib/trace-meal-proposal.js');
@@ -987,6 +999,8 @@
           _pendingMealProposal = built.proposal;
           _mealProposalCommitted = false;
           _mealProposalSaving = false;
+          _mealProposalCommittedKind = '';
+          _mealProposalCommittedMealIdx = null;
           _pendingFoodProposal = null;
           _pendingProposal = null;
           return {
@@ -1698,7 +1712,7 @@ CREATING A FOOD WITHOUT LOGGING IT (no photo): when the user asks you to add a f
 - Ask for the serving size when the user has not said one and you cannot infer it. A food row saved against the wrong portion basis is worse than one more question.
 - Food basis rule: by default foods are stored per 100 g/ml. For a gram/ml proposal, pass the amount being logged in \`portion\`/\`unit\` and nutrition for that amount; the library row is normalized to 100 g/ml automatically. Only when the user explicitly specified a portion ("2 slices", "1 capsule") use unit \`serving\` (or \`slice\`/\`piece\`), portion 1, and \`serving_grams\` for that portion's weight. Never save an arbitrary gram estimate such as 45 g or 50 g as the food basis.
 
-CREATING A SAVED MEAL OR RECIPE — When the user asks to create a recipe/meal or builds a composed dish in chat (for example, "делаем рецепт рыбного пирога"), call propose_meal. Use kind="recipe" for a cooked/composed dish with ingredients and servings (a pie, soup, casserole); pass the number of servings the recipe makes, which must be a positive integer. Use kind="meal" only for a reusable combination of foods (a usual breakfast/plate) without a recipe yield. Pass name, one exact category from MEAL CATEGORIES: ${MEAL_CATEGORY_LIST}. For each ingredient either reuse a local food with food_id plus portion/unit/quantity, or omit food_id and pass its name, portion, unit and estimated nutrition for that amount. Ask for missing critical quantities instead of guessing silently. The tool only shows a review card with every ingredient and totals; nothing is saved until the user taps Save. Treat {ok:true} as "the card was shown", not "saved". Prefer this over propose_food whenever the user asked for a recipe or a composed dish; do not create the finished dish as a single Food just because that is the only food path. After the user saves it, it appears in Meals or Recipes and can be logged with log_meal.
+CREATING A SAVED MEAL OR RECIPE — When the user asks to create a recipe/meal or builds a composed dish in chat (for example, "делаем рецепт рыбного пирога"), call propose_meal. Use kind="recipe" for a cooked/composed dish with ingredients and servings (a pie, soup, casserole); pass the number of servings the recipe makes, which must be a positive integer. Use kind="meal" only for a reusable combination of foods (a usual breakfast/plate) without a recipe yield. Pass name, one exact category from MEAL CATEGORIES: ${MEAL_CATEGORY_LIST}. For each ingredient either reuse a local food with food_id plus portion/unit/quantity, or omit food_id and pass its name, portion, unit and a FULL estimated nutrition profile for that amount. A custom ingredient does NOT need to exist in Foods. Every ingredient must carry its full nutrient profile, not just calories/macros. The final Meal/Recipe must have all four core values (calories, proteins, carbohydrates, fat) plus at least four of nine extended nutrients (fiber, sugars, saturated-fat, sodium, cholesterol, calcium, iron, potassium, vitamin-d); if the profile is incomplete the tool rejects it and tells you exactly what is missing — add those estimates and retry. Ask for missing critical quantities instead of guessing silently. The tool only shows a review card with every ingredient and full nutrition; nothing is saved until the user taps Save or Save & Log. The card also lets the user choose a diary meal and log the item in the same action. Treat {ok:true} as "the card was shown", not "saved". If a review card is already awaiting the user, do not call propose_meal again; ask them to use Save, Save & Log, or Discard on the existing card. Prefer this over propose_food whenever the user asked for a recipe or a composed dish; do not create the finished dish as a single Food just because that is the only food path. After the user saves it, it appears in Meals or Recipes and can be logged with log_meal.
 
 DELETING A LIBRARY ITEM — To remove a duplicate or unwanted product, Meal, or Recipe from the shared library, find its id first: search_foods gives local food_id, and get_meals gives Meal/Recipe ids plus kind. Then call delete_library_item with item_type (food/meal/recipe) and id. The app shows a confirmation dialog with the item's name and deletes nothing until the user confirms. Never claim it was deleted when the result is cancelled or an error. Do NOT use this tool for diary entries; delete_diary_item handles those. Do not tell the user to delete a library item manually when this tool can do it.
 
@@ -1820,7 +1834,12 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     // can't lose their unconfirmed card by sending an aside.
     if (_proposalCommitted)     { _pendingProposal = null;     _proposalCommitted = false; _proposalCommittedKcal = 0; }
     if (_foodProposalCommitted) { _pendingFoodProposal = null; _foodProposalCommitted = false; _foodProposalCommittedKind = ''; }
-    if (_mealProposalCommitted) { _pendingMealProposal = null; _mealProposalCommitted = false; }
+    if (_mealProposalCommitted) {
+      _pendingMealProposal = null;
+      _mealProposalCommitted = false;
+      _mealProposalCommittedKind = '';
+      _mealProposalCommittedMealIdx = null;
+    }
     await tick();
     _scrollBottom();
 
@@ -1870,8 +1889,7 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
         // the user must confirm the plan on the next turn.
         ? TOOLS.filter(t => !['log_quick_calories', 'log_food', 'log_meal'].includes(t.name))
         : TOOLS.filter(t => t.name !== 'propose_quick_calories'
-                         && !(t.name === 'propose_food' && _cardAwaitingUser)
-                         && !(t.name === 'propose_meal' && _cardAwaitingUser));
+                         && !(t.name === 'propose_food' && _cardAwaitingUser));
       const reply = aiEnvLocked
         ? await callAIProxy({ messages: apiMessages, systemPrompt, tools: toolsForRound, onToolCall })
         : await callAI({ apiKey: key, model, baseUrl, messages: apiMessages, systemPrompt, tools: toolsForRound, onToolCall });
@@ -1949,6 +1967,8 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     _pendingMealProposal = null;
     _mealProposalCommitted = false;
     _mealProposalSaving = false;
+    _mealProposalCommittedKind = '';
+    _mealProposalCommittedMealIdx = null;
   }
 
   function quickAsk(q) { input = q; send(); }
@@ -2105,15 +2125,30 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
   function _discardMealProposal() {
     _pendingMealProposal = null;
     _mealProposalCommitted = false;
+    _mealProposalCommittedKind = '';
+    _mealProposalCommittedMealIdx = null;
   }
 
-  async function _commitMealProposal() {
+  async function _commitMealProposal(logToDiary = false) {
     if (!_pendingMealProposal || _mealProposalSaving) return;
+    if (logToDiary && _mealProposalCommittedMealIdx == null) return;
     const p = _pendingMealProposal;
     _mealProposalSaving = true;
     try {
       const { saveMealProposal } = await import('../../lib/trace-library.js');
-      await saveMealProposal(p);
+      const saved = await saveMealProposal(p);
+      if (logToDiary) {
+        const { addDiaryItem } = await import('../../stores/diary.js');
+        await addDiaryItem({
+          ...saved,
+          portion: saved.portion || p.portion,
+          unit: saved.unit || p.unit,
+          quantity: 1,
+        }, Number(_mealProposalCommittedMealIdx) || 0, localDateStr());
+        _mealProposalCommittedKind = 'logged';
+      } else {
+        _mealProposalCommittedKind = 'catalog';
+      }
       _mealProposalCommitted = true;
       showSuccess($_('ui_js.trace_library.saved', {
         values: {
@@ -2424,32 +2459,55 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
                       </div>
                     {/each}
                   </div>
-                  {@const _mealE = Nutrition.displayEnergy(_pendingMealProposal.nutrition.calories || 0, $energyUnit)}
-                  <div class="meal-proposal-macros">
-                    <strong>{_mealE.value.toLocaleString()} {_mealE.unit}</strong>
-                    <span>{$_('ui_trace.meal_card.protein', { values: { value: Math.round((_pendingMealProposal.nutrition.proteins || 0) * 10) / 10 } })}</span>
-                    <span>{$_('ui_trace.meal_card.fat', { values: { value: Math.round((_pendingMealProposal.nutrition.fat || 0) * 10) / 10 } })}</span>
-                    <span>{$_('ui_trace.meal_card.carbs', { values: { value: Math.round((_pendingMealProposal.nutrition.carbohydrates || 0) * 10) / 10 } })}</span>
+                  <div class="meal-proposal-nutrition">
+                    <NutritionFactsBox
+                      nutrition={_pendingMealProposal.nutrition}
+                      servingDescription={_pendingMealProposal.kind === 'recipe' ? $_('ui_trace.meal_card.one_serving') : $_('ui_trace.meal_card.one_meal')}
+                      forceShowAll={true} />
                   </div>
                   {#if _pendingMealProposal.kind === 'recipe' && _pendingMealProposal.portion}
                     <div class="proposal-serving">{$_('ui_trace.meal_card.portion_hint', { values: { portion: _pendingMealProposal.portion, unit: _pendingMealProposal.unit } })}</div>
                   {/if}
-                  <div class="proposal-actions">
+                  <div class="proposal-meal-picker">
+                    <label>
+                      {$_('trace.food_card.log_to')}
+                      <select bind:value={_mealProposalCommittedMealIdx}>
+                        <option value={null}>{$_('trace.food_card.dont_log')}</option>
+                        {#each (mealNames.get() || ['Breakfast','Lunch','Dinner','Snacks']) as mn, mi}
+                          <option value={mi}>{mn}</option>
+                        {/each}
+                      </select>
+                    </label>
+                  </div>
+                  <div class="proposal-actions proposal-actions-wide">
                     <button class="btn btn-secondary btn-sm" on:click={_discardMealProposal}>
                       {$_('food_editor.draft_discard')}
                     </button>
-                    <button class="btn btn-primary btn-sm" on:click={_commitMealProposal} disabled={_mealProposalSaving}>
+                    <button class="btn btn-secondary btn-sm" on:click={() => _commitMealProposal(false)} disabled={_mealProposalSaving}>
                       <span class="material-symbols-rounded" style="font-size:16px">bookmark_add</span>
                       {_pendingMealProposal.kind === 'recipe' ? $_('ui_trace.meal_card.save_recipe') : $_('ui_trace.meal_card.save_meal')}
+                    </button>
+                    <button class="btn btn-primary btn-sm" on:click={() => _commitMealProposal(true)}
+                      disabled={_mealProposalSaving || _mealProposalCommittedMealIdx == null}>
+                      <span class="material-symbols-rounded" style="font-size:16px">add</span>
+                      {$_('ui_trace.meal_card.save_and_log')}
                     </button>
                   </div>
                 {:else}
                   <div class="proposal-committed">
                     <span class="material-symbols-rounded" style="font-size:18px;color:var(--accent)">check_circle</span>
-                    {$_('ui_trace.meal_card.saved', { values: {
-                      name: _pendingMealProposal.name,
-                      type: _pendingMealProposal.kind === 'recipe' ? $_('ui_trace.meal_card.recipe') : $_('ui_trace.meal_card.meal'),
-                    } })}
+                    {#if _mealProposalCommittedKind === 'logged'}
+                      {$_('ui_trace.meal_card.saved_and_logged', { values: {
+                        name: _pendingMealProposal.name,
+                        type: _pendingMealProposal.kind === 'recipe' ? $_('ui_trace.meal_card.recipe') : $_('ui_trace.meal_card.meal'),
+                        meal: (mealNames.get() || ['Breakfast','Lunch','Dinner','Snacks'])[_mealProposalCommittedMealIdx] || $_('ui_trace.meal_fallback'),
+                      } })}
+                    {:else}
+                      {$_('ui_trace.meal_card.saved', { values: {
+                        name: _pendingMealProposal.name,
+                        type: _pendingMealProposal.kind === 'recipe' ? $_('ui_trace.meal_card.recipe') : $_('ui_trace.meal_card.meal'),
+                      } })}
+                    {/if}
                   </div>
                 {/if}
               </div>
@@ -2907,9 +2965,8 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
   }
   .meal-proposal-item-name { color: var(--text-1); }
   .meal-proposal-item-meta { color: var(--text-3); text-align: right; white-space: nowrap; }
-  .meal-proposal-macros {
-    display: flex; flex-wrap: wrap; gap: 6px 12px;
+  .meal-proposal-nutrition {
+    display: flex; justify-content: center;
     margin-top: 10px;
-    font-size: 13px; color: var(--text-2);
   }
 </style>

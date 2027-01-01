@@ -4297,13 +4297,14 @@
       "recipe": "Recipe",
       "meal": "Meal",
       "servings": "Servings: {count}",
-      "protein": "Protein {value} g",
-      "fat": "Fat {value} g",
-      "carbs": "Carbs {value} g",
+      "one_serving": "1 serving",
+      "one_meal": "1 meal",
       "portion_hint": "Per serving: {portion} {unit}",
       "save_recipe": "Save to Recipes",
       "save_meal": "Save to Meals",
-      "saved": "Saved {name} to {type}"
+      "save_and_log": "Save & Log",
+      "saved": "Saved {name} to {type}",
+      "saved_and_logged": "Saved {name} to {type} and logged to {meal}"
     },
     "quick_calories": {
       "logged": "Logged {kcal} kcal to {meal}",
