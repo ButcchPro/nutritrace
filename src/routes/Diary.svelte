@@ -943,6 +943,17 @@
     pendingDeleteIdx = null;
   }
 
+  async function deleteFromEditSheet() {
+    if (!editItem || editItem._i == null) return;
+    const item = editItem;
+    actionItem = item;
+    showEditSheet = false;
+    editItem = null;
+    _editChildContext = null;
+    await tick();
+    confirmDelete(item._i);
+  }
+
   // Daily notes
   let notesExpanded = false;
   let _notesText = '';
@@ -2877,6 +2888,12 @@
           </div>
         {/if}
         <button class="btn btn-primary w-full" style="margin-top:16px" on:click={saveEditItem}>{$_('diary.edit_item.save')}</button>
+        {#if !_editChildContext && editItem._i != null}
+          <button class="btn btn-secondary w-full danger-btn" style="margin-top:8px" on:click={deleteFromEditSheet}>
+            <span class="material-symbols-rounded">delete</span>
+            {$_('ui_diary.actions.delete_item')}
+          </button>
+        {/if}
       {:else}
       <div style="display:flex;gap:12px;margin-bottom:16px">
         <div style="flex:1">
@@ -2923,6 +2940,12 @@
         </div>
       </div>
       <button class="btn btn-primary w-full" style="margin-top:16px" on:click={saveEditItem}>{$_('diary.edit_item.save')}</button>
+      {#if !_editChildContext && editItem._i != null}
+        <button class="btn btn-secondary w-full danger-btn" style="margin-top:8px" on:click={deleteFromEditSheet}>
+          <span class="material-symbols-rounded">delete</span>
+          {$_('ui_diary.actions.delete_item')}
+        </button>
+      {/if}
       {/if}
     </div>
   {/if}
@@ -4320,6 +4343,13 @@
   .split-child-del:hover { color: var(--danger, #ef4444); }
 
   .edit-sheet-body { padding: 16px; }
+  .danger-btn {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+  }
+  .danger-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+  }
   .edit-macros { display: flex; gap: 8px; flex-wrap: wrap; }
   .edit-macro-pill {
     flex: 1;

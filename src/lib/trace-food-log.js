@@ -8,6 +8,7 @@ import { assessNutrition, nutritionSummary } from './nutrition-coverage.js';
 import { findSingleExactMatch, isConfidentNameMatch, mergeCandidates, normalizeName, scaleNutrition } from './usda-match.js';
 import { scaleFactor } from './units.js';
 import { FOOD_CATEGORIES } from './library-categories.js';
+import { mergeLocalCandidates, searchSavedMeals } from './trace-local-library.js';
 
 const FOOD_CATEGORY_NAMES = FOOD_CATEGORIES.map(c => c.name);
 const FOOD_CATEGORY_LIST = FOOD_CATEGORY_NAMES.join('; ');
@@ -63,6 +64,21 @@ function candidateOf(source, food) {
     c.data_type = food.dataType || 'unknown';
   }
   return c;
+}
+
+function localLibraryResult(localHits, savedMatches, query, searchOnly) {
+  return {
+    candidates: mergeLocalCandidates(
+      localHits.map(f => candidateOf('local', f)),
+      savedMatches,
+      query,
+    ),
+    local_first: true,
+    searched_local: ['foods', 'meals', 'recipes'],
+    hint: searchOnly
+      ? 'Local library matches came first from Foods, Meals and Recipes; external sources were not searched while local matches exist. Foods carry source "local" and food_id. Saved Meals/Recipes carry source "meal" or "recipe", kind and meal_id. Inspect nutrition_coverage before presenting or logging; do not treat an incomplete profile as final. For the user\'s chosen saved Meal/Recipe, call log_meal with meal_id and the diary meal; for a local Food, call log_food with source "local" and food_id. Only if the user rejects these local matches or explicitly asks for external data, call search_foods again with source "off" or "usda".'
+      : 'Local library matches were found first in Foods, Meals and Recipes; nothing was logged yet and external sources were not searched. Inspect nutrition_coverage and ask the user to choose when there are several matches. For a chosen local Food, call log_food again with source "local" and its food_id. For a chosen saved Meal or Recipe, call log_meal with its meal_id and the chosen diary meal; never pass a meal_id to log_food. Local matches are not replaced automatically by external foods.',
+  };
 }
 
 function scaledItem(food, ctx) {
@@ -355,9 +371,35 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
 
   const qNorm = normalizeName(foodQuery);
   const searchLocal = !wanted || wanted === 'local';
-  const searchOff = !wanted || wanted === 'off';
-  const searchUsda = (!wanted || wanted === 'usda') && !!usdaKey;
+  let searchOff = !wanted || wanted === 'off';
+  let searchUsda = (!wanted || wanted === 'usda') && !!usdaKey;
   const localHits = searchLocal ? localFoods.filter(f => normalizeName(f.name).includes(qNorm)) : [];
+  let localMeals = [];
+  let localRecipes = [];
+  if (searchLocal) {
+    try {
+      const [meals, recipes] = await Promise.all([
+        typeof NtApi.getMeals === 'function' ? NtApi.getMeals().catch(() => []) : [],
+        typeof NtApi.getRecipes === 'function' ? NtApi.getRecipes().catch(() => []) : [],
+      ]);
+      localMeals = Array.isArray(meals) ? meals : [];
+      localRecipes = Array.isArray(recipes) ? recipes : [];
+    } catch {}
+  }
+  const savedMatches = searchLocal ? searchSavedMeals(foodQuery, localMeals, localRecipes) : [];
+  if (searchLocal && (savedMatches.length > 0 || localHits.length > 0)) {
+    // A single exact local Food can be auto-logged / returned as {match} below
+    // without touching external sources. Any ambiguity, or any saved
+    // Meal/Recipe match, returns local candidates first and stops here.
+    const onlyExactLocalFood = savedMatches.length === 0
+      && localHits.length === 1
+      && normalizeName(localHits[0].name) === qNorm;
+    if (!onlyExactLocalFood) {
+      return localLibraryResult(localHits, savedMatches, foodQuery, searchOnly);
+    }
+    searchOff = false;
+    searchUsda = false;
+  }
   let offHits = [];
   let usdaHits = [];
   const jobs = [];
@@ -436,7 +478,7 @@ export async function logFoodTool({ query, mealIdx, mealName, quantity, portionO
     };
   }
   const sourceNames = [
-    searchLocal ? 'the local food catalog' : null,
+    searchLocal ? 'the local library (Foods, Meals, Recipes)' : null,
     searchOff ? 'Open Food Facts' : null,
     searchUsda ? 'USDA FoodData Central' : null,
   ].filter(Boolean).join(', ');

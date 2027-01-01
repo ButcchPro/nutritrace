@@ -2589,6 +2589,7 @@
       "add_by_barcode": "Добавить по штрихкоду",
       "add_from_foods": "Добавить из Еды",
       "clear_all_items": "Удалить все записи",
+      "delete_item": "Удалить запись",
       "toggle_selection": "Переключить выбор",
       "collapse_ingredients": "Свернуть ингредиенты",
       "expand_ingredients": "Развернуть ингредиенты"

@@ -2589,6 +2589,7 @@
       "add_by_barcode": "Add by Barcode",
       "add_from_foods": "Add from Foods",
       "clear_all_items": "Clear All Items",
+      "delete_item": "Delete entry",
       "toggle_selection": "Toggle selection",
       "collapse_ingredients": "Collapse ingredients",
       "expand_ingredients": "Expand ingredients"
