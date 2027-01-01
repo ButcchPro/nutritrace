@@ -58,7 +58,7 @@
            diaryRailShowSummary, diaryRailShowWater, diaryRailShowBodyStats,
            diaryRailShowActivity as diaryRailShowActivityWidget,
            diaryRailShowNotes,
-           forceMobileLayout,
+           forceMobileLayout, customNutriments,
            aiEffectivelyEnabled } from '../stores/settings.js';
   import { dayActivity, activitySummary, loadActivity, deleteActivity } from '../stores/activity.js';
   import { activityDisplayName } from '../lib/activity-picker.js';
@@ -72,6 +72,11 @@
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
   import { pageScrollTop } from '../lib/scroll-anchor.js';
   import { focusDefaultField } from '../lib/default-field.js';
+
+  $: _allNutriments = [...NUTRIMENTS, ...(Array.isArray($customNutriments) ? $customNutriments : [])];
+  function _nutrientLabel(n) {
+    return n && n.label && String(n.id).startsWith('custom_') ? n.label : $_(`nutriments.${n?.id}`);
+  }
 
   let addMealIdx = 0;
   let showAddAction = false;
@@ -3214,9 +3219,9 @@
       </div>
     </div>
     <div class="ns-rows">
-      {#each NUTRIMENTS.filter(n => ($diaryShowAllNutrients ? true : n.default) && (_mealTotals[n.id] || 0) > 0) as n}
+      {#each _allNutriments.filter(n => ($diaryShowAllNutrients ? true : (n.default || String(n.id).startsWith('custom_'))) && (_mealTotals[n.id] || 0) > 0) as n}
         <div class="ns-row">
-          <span>{$_(`nutriments.${n.id}`)}</span>
+          <span>{_nutrientLabel(n)}</span>
           <span class="font-medium">{(Math.round((_mealTotals[n.id]||0)*10)/10).toLocaleString()} {_nutrientUnit(n.unit)}</span>
         </div>
       {/each}

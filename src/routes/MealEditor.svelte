@@ -1144,13 +1144,11 @@
     {/if}
 
     <!-- Notes -->
-    {#if $foodsShowNotes}
       <div class="card editor-card">
         <div class="editor-card-title">{$_('meal_editor.card_notes')}</div>
         <textarea class="input" rows="2" placeholder={$_('meal_editor_deep.notes_ph')} bind:value={meal.notes}
           style="resize:vertical;min-height:60px"></textarea>
       </div>
-    {/if}
 
     </div><!-- /.editor-left-col -->
 
@@ -1210,6 +1208,16 @@
                 <span class="text-3" style="font-size:12px">{item.portion} {item.unit}</span>
               </div>
               <span class="text-3 text-sm">{_ingEnergy.value.toLocaleString()} {_ingEnergy.unit}</span>
+              <button class="btn-icon btn-sm" on:click={() => moveIngredient(i, -1)} disabled={i === 0}
+                style="color:var(--text-3)" aria-label={$_('ui_food_editor.ingredients.move_up')}
+                title={$_('ui_food_editor.ingredients.move_up')}>
+                <span class="material-symbols-rounded" style="font-size:18px">keyboard_arrow_up</span>
+              </button>
+              <button class="btn-icon btn-sm" on:click={() => moveIngredient(i, 1)} disabled={i === meal.items.length - 1}
+                style="color:var(--text-3)" aria-label={$_('ui_food_editor.ingredients.move_down')}
+                title={$_('ui_food_editor.ingredients.move_down')}>
+                <span class="material-symbols-rounded" style="font-size:18px">keyboard_arrow_down</span>
+              </button>
               <button class="btn-icon btn-sm" on:click={() => openEditIngredient(i)}
                 style="color:var(--text-3)" title={$_('ui_food_editor.ingredients.edit')}>
                 <span class="material-symbols-rounded" style="font-size:18px">edit</span>
@@ -1271,7 +1279,7 @@
         </button>
       {:else}
         <input class="input picker-search-input" placeholder={$_('meal_editor.search_placeholder')} bind:value={pickerSearch} autofocus />
-        {#if pickerTab === 0 && ($offEnabled || pickerFoods.some(f => f.barcode))}
+        {#if pickerTab === 0 && ($offEnabled || ($usdaEnabled && $usdaApiKey) || pickerFoods.some(f => f.barcode))}
           <button class="btn-icon" on:click={() => _pickerScannerOpen = true} aria-label={$_('meal_editor.scan_barcode')} title={$_('meal_editor.scan_barcode')}>
             <span class="material-symbols-rounded">barcode_scanner</span>
           </button>

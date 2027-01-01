@@ -757,7 +757,8 @@
   // (or that an OFF import auto-populated). Without this last clause,
   // turning the master toggle off would leave their existing food rows
   // uneditable for those fields.
-  $: _showUnitMetadataUI = $showUnitMetadata || $warnUnitMismatch
+  let _showUnitMetadataExpanded = false;
+  $: _showUnitMetadataUI = $showUnitMetadata || $warnUnitMismatch || _showUnitMetadataExpanded
     || !!food.nutrition_basis
     || (Array.isArray(food.alt_units) && food.alt_units.length > 0)
     || (food.density_g_ml != null && food.density_g_ml !== '');
@@ -1036,11 +1037,19 @@
           <UnitPicker bind:value={food.unit} />
         </div>
         <button class="btn-icon link-btn" class:linked title={linked ? $_('ui_food_editor.scale.linked') : $_('ui_food_editor.scale.independent')}
+          aria-label={linked ? $_('ui_food_editor.scale.linked') : $_('ui_food_editor.scale.independent')}
+          aria-pressed={linked}
           on:click={() => { linked = !linked; if (linked) takeSnapshot(); }}>
           <span class="material-symbols-rounded" style="font-size:20px">{linked ? 'link' : 'link_off'}</span>
         </button>
       </div>
       <div class="form-hint">{$_('food_editor.basis_hint')}</div>
+      {#if !_showUnitMetadataUI}
+        <button type="button" class="btn-link extra-units-toggle" on:click={() => _showUnitMetadataExpanded = true}>
+          <span class="material-symbols-rounded" style="font-size:16px;vertical-align:middle">tune</span>
+          {$_('ui_food_editor.extra_units.show')}
+        </button>
+      {/if}
 
       <!-- Issues #69 + #70: nutrition_basis + alt_units + density editor.
            Gated on _showUnitMetadataUI: visible only when the user opted
@@ -1269,12 +1278,10 @@
     {/if}
 
     <!-- Notes -->
-    {#if $foodsShowNotes}
-      <div class="card editor-card">
-        <div class="editor-card-title">{$_('food_editor.card_notes')}</div>
-        <textarea class="input textarea" placeholder={$_('food_editor.notes_placeholder')} bind:value={food.notes}></textarea>
-      </div>
-    {/if}
+    <div class="card editor-card">
+      <div class="editor-card-title">{$_('food_editor.card_notes')}</div>
+      <textarea class="input textarea" placeholder={$_('food_editor.notes_placeholder')} bind:value={food.notes}></textarea>
+    </div>
 
     </div><!-- /.editor-left-col -->
 
@@ -1340,6 +1347,9 @@
       <button class="btn btn-ghost w-full" style="margin-top:8px"
         on:click={() => showAllNutrients = !showAllNutrients}>
         {showAllNutrients ? $_('ui_food_editor.nutrient.show_less') : $_('settings_diary.show_all_nutrients')}
+      </button>
+      <button class="btn btn-link w-full" style="margin-top:4px" on:click={() => push('/settings/nutrients')}>
+        {$_('ui_food_editor.nutrient.manage_custom')}
       </button>
     </div>
 

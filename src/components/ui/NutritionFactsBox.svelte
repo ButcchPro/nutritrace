@@ -36,7 +36,7 @@
     energyUnitSuffix,
     Nutrition,
   } from '../../lib/nutrition.js';
-  import { visibleNutriments, energyUnit } from '../../stores/settings.js';
+  import { visibleNutriments, energyUnit, customNutriments } from '../../stores/settings.js';
 
   export let nutrition = {};
   export let servings = null;
@@ -63,8 +63,9 @@
 
   // Filter to nutriments that have a value present AND (are user-visible
   // OR forceShowAll is on).
-  $: rows = NUTRIMENTS.filter(n => {
-    if (!forceShowAll && !visibleSet.has(n.id)) return false;
+  $: allNutriments = [...NUTRIMENTS, ...(Array.isArray($customNutriments) ? $customNutriments : [])];
+  $: rows = allNutriments.filter(n => {
+    if (!forceShowAll && !visibleSet.has(n.id) && !String(n.id).startsWith('custom_')) return false;
     const v = nutrition?.[n.id];
     return v != null && v !== '' && Number(v) >= 0 &&
       // Only include zero-valued rows for the canonical FDA-required
@@ -72,6 +73,9 @@
       // would render every nutrient as "0g".
       (Number(v) > 0 || n.fdaRequired);
   });
+  function _nutrientLabel(n) {
+    return n && n.label && String(n.id).startsWith('custom_') ? n.label : $_(`nutriments.${n?.id}`);
+  }
 
   // Calories gets the prominent display.
   $: caloriesNut = rows.find(r => r.id === 'calories');
@@ -171,7 +175,7 @@
                embedded between "Includes" and the label. -->
           <span class="row-name">{$_('ui_food_editor.facts.includes', { values: { amount: fmt(v, nut.unit), label: $_(`nutriments.${nut.id}`) } })}</span>
         {:else}
-          <span class="row-name">{$_(`nutriments.${nut.id}`)}</span>
+          <span class="row-name">{_nutrientLabel(nut)}</span>
           <span class="row-value">{fmt(v, nut.unit)}</span>
         {/if}
         {#if derived}
@@ -190,7 +194,7 @@
       {@const dv = dvPercent(nut, v)}
       <div class="row vmin" class:no-bottom={i === vitMinRows.length - 1}>
         <span class="row-label">
-          <span class="row-name">{$_(`nutriments.${nut.id}`)}</span>
+          <span class="row-name">{_nutrientLabel(nut)}</span>
           <span class="row-value">{fmt(v, nut.unit)}</span>
         </span>
         <span class="row-dv">{dv != null ? `${dv}%` : ''}</span>

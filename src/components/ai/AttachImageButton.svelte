@@ -35,6 +35,9 @@
     if (!touch) { fileInput?.click(); return; }
     menuOpen = !menuOpen;
   }
+  export function openPicker() {
+    if (!disabled) onButton();
+  }
 
   function emit(files) {
     const images = files.filter(f => f && /^image\//.test(f.type));

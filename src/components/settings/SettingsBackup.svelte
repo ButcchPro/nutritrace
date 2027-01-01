@@ -806,6 +806,21 @@
   </div>
   {/if}
   <!-- Danger zone -->
+  {#if !isNativeLocal && $currentUser?.role !== 'admin'}
+    <p class="settings-group-heading">{$_('ui_settings_general.backup.portable_heading')}</p>
+    <p class="settings-group-sub">{$_('ui_settings_general.backup.portable_desc')}</p>
+    <div class="card settings-card">
+      <a class="setting-row setting-action" href="#/settings/importExport">
+        <span class="material-symbols-rounded si" style="color:var(--accent)">download</span>
+        <div>
+          <span class="setting-label">{$_('ui_settings_general.backup.portable_action')}</span>
+          <div class="setting-desc">{$_('ui_settings_general.backup.portable_desc')}</div>
+        </div>
+        <span class="material-symbols-rounded text-3" style="font-size:18px;flex-shrink:0">chevron_right</span>
+      </a>
+    </div>
+  {/if}
+
   <p class="settings-group-heading danger-zone-label">{$_('settings_backup.sections.danger_zone')}</p>
   <p class="settings-group-sub">{$_('ui_settings_general.backup.danger_zone_desc')}</p>
   <div class="card settings-card danger-zone-card">

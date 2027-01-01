@@ -31,6 +31,6 @@ test('Trace delegates Enter handling to the desktop/mobile policy', () => {
 
 test('the paper-plane button remains the explicit send action', () => {
   assert.match(trace, /<textarea[\s\S]*?on:keydown=\{onKey\}[\s\S]*?<\/textarea>/);
-  assert.match(trace, /<button class="ai-send-btn" on:click=\{send\} disabled=\{loading \|\| \(!input\.trim\(\) && !attachedImage\)\}>/);
+  assert.match(trace, /<button class="ai-send-btn"[^>]*on:click=\{send\}[^>]*disabled=\{loading \|\| \(!input\.trim\(\) && !attachedImage\)\}[^>]*>/);
   assert.match(trace, /<span class="material-symbols-rounded">send<\/span>/);
 });

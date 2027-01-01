@@ -200,6 +200,9 @@
         {/each}
       {/each}
     {/if}
+    <a class="manage-link" href="#/settings/customUnits" on:click={() => { open = false; _query = ''; }}>
+      {$_('ui_misc.unit_picker.manage')}
+    </a>
   </div>
 {/if}
 
@@ -225,6 +228,15 @@
     box-shadow: 0 8px 24px rgba(0,0,0,0.25);
     z-index: 200;
     padding: 6px 0;
+  }
+  .manage-link {
+    display: block;
+    margin-top: 4px;
+    padding: 9px 12px 6px;
+    border-top: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 13px;
+    text-align: center;
   }
   .group-label {
     margin: 6px 12px 4px;

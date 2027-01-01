@@ -7,7 +7,7 @@
   import { DB, localDateStr } from '../lib/db.js';
   import { NtApi } from '../lib/api.js';
   import { portal } from '../lib/portal.js';
-  import { goals, goalTemplates, energyUnit, weightUnit, heightUnit, lengthUnit, visibleNutriments, hiddenBodyStats, waterGoalMl, waterUnit, wellnessEnabled, fitbitEnabled, garminEnabled, googleHealthEnabled, healthConnectEnabled, fitbitFamilyEnabled, calorieGoalMode, calorieGoalFactor } from '../stores/settings.js';
+  import { goals, goalTemplates, energyUnit, weightUnit, heightUnit, lengthUnit, visibleNutriments, hiddenBodyStats, waterGoalMl, waterUnit, wellnessEnabled, fitbitEnabled, garminEnabled, googleHealthEnabled, healthConnectEnabled, fitbitFamilyEnabled, calorieGoalMode, calorieGoalFactor, customNutriments } from '../stores/settings.js';
   import { NUTRIMENTS, Nutrition } from '../lib/nutrition.js';
   import { readBodyStat } from '../lib/body-stats-unit.js';
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
@@ -48,11 +48,11 @@
 
   // All nutrients filtered only by energy unit — used in Goals so you can set
   // goals for any nutrient regardless of diary visibility settings
-  $: allNutrients = NUTRIMENTS.filter(n => {
+  $: allNutrients = [...NUTRIMENTS, ...(Array.isArray($customNutriments) ? $customNutriments : [])].filter(n => {
     if (n.id === 'kilojoules' && ($energyUnit||'kcal') === 'kcal') return false;
     if (n.id === 'calories'   && ($energyUnit||'kcal') === 'kJ') return false;
     return true;
-  }).map(n => ({ ...n, label: $_(`nutriments.${n.id}`) }));
+  }).map(n => ({ ...n, label: String(n.id).startsWith('custom_') && n.label ? n.label : $_(`nutriments.${n.id}`) }));
 
   // Wellness goal fields (shown when wellness is enabled)
   $: WELLNESS_GOALS = [
@@ -896,6 +896,10 @@
           <div>
             <div class="font-medium">{$_('ui_goals_stats.goals.macros')}</div>
           </div>
+          <button class="btn-icon goals-mobile-reset" on:click={_resetAllGoals}
+            aria-label={$_('ui_goals_stats.goals.reset_all')} title={$_('ui_goals_stats.goals.reset_all')}>
+            <span class="material-symbols-rounded">restart_alt</span>
+          </button>
         </div>
         <div class="goals-macro-grid">
           <button class="goals-macro-cell" on:click={() => openEdit({ id: 'proteins',      label: $_('nutriments.proteins'), unit: 'g' })}>
@@ -1850,7 +1854,7 @@
     padding: 14px 16px;
     margin-bottom: 12px;
   }
-  .goals-macro-head { margin-bottom: 10px; }
+  .goals-macro-head { margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .goals-macro-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1936,7 +1940,7 @@
 
   /* ─── All-Fields filter input (desktop only; hidden on mobile) ─────── */
   .goals-all-filter {
-    display: none; align-items: center; gap: 8px;
+    display: flex; align-items: center; gap: 8px;
     padding: 8px 12px;
     margin: 0 var(--page-px) 12px;
     background: var(--surface-2);

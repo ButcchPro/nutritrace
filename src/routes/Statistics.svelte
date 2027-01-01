@@ -1086,6 +1086,28 @@
             <span class="summary-lbl">{$_('statistics_page.summary.logged')}</span>
           </div>
         </div>
+        {#if _goalDelta != null || _trendDelta != null}
+          <div class="summary-insights">
+            {#if _goalDelta != null}
+              {@const good = _goalIsMin ? _goalDelta >= 0 : _goalDelta <= 0}
+              <div class="summary-insight">
+                <span class="summary-insight-lbl">{$_('statistics_page.summary.vs_goal')}</span>
+                <span class="summary-insight-val" class:good class:bad={!good}>
+                  {_goalDelta > 0 ? '+' : ''}{_goalDelta}%
+                </span>
+              </div>
+            {/if}
+            {#if _trendDelta != null}
+              {@const _tGood = _goalValReactive == null ? null : (_goalIsMin ? _trendDelta >= 0 : _trendDelta <= 0)}
+              <div class="summary-insight">
+                <span class="summary-insight-lbl">{$_('ui_goals_stats.stats.weekly_trend')}</span>
+                <span class="summary-insight-val" class:good={_tGood === true} class:bad={_tGood === false}>
+                  {_trendDelta > 0 ? '↑' : _trendDelta < 0 ? '↓' : '·'} {Math.abs(_trendDelta)}%
+                </span>
+              </div>
+            {/if}
+          </div>
+        {/if}
       </div>
       </div>
     {/if}
@@ -1533,6 +1555,11 @@
   /* Summary */
   .summary-card { padding: 16px 12px; }
   .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .summary-insights { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .summary-insight { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: var(--radius-full); background: var(--surface-2); font-size: 11px; color: var(--text-3); }
+  .summary-insight-val { font-weight: 700; color: var(--text-2); }
+  .summary-insight-val.good { color: var(--success, #16a34a); }
+  .summary-insight-val.bad { color: var(--danger, #dc2626); }
   .summary-item { display: flex; flex-direction: column; align-items: center; gap: 1px; }
   .summary-val  { font-size: 18px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
   .summary-unit { font-size: 10px; font-weight: 600; color: var(--accent); opacity: 0.6; }

@@ -533,7 +533,7 @@
           const showActivity   = DB.getSetting('diaryShowActivity', false);
           const autoEstimate   = DB.getSetting('activityAutoEstimate', false);
           if (!showActivity) {
-            return { error: 'Activity logging is disabled. The user must turn on Settings → Diary → Show activity section before you can log activity.' };
+            return { error: 'Activity logging is disabled. Ask the user to enable Settings → Diary → Show activity section, then retry.' };
           }
           const name = String(args?.name || '').trim();
           if (!name) return { error: 'Activity name required.' };
@@ -548,7 +548,7 @@
           // If AI is trying to estimate without a number, gate on autoEstimate + profile
           if (!kcal && source === 'ai_estimated') {
             if (!autoEstimate) {
-              return { error: 'Auto-estimation is off. Ask the user for a calorie number, or have them enable Settings → AI Assistant → Estimate activity calories.' };
+              return { error: 'No calorie estimate is enabled. Ask the user for a calorie number, or estimate it from their weight, the activity MET and duration and pass kcal explicitly.' };
             }
             const w = Number(DB.getSetting('weight_kg', 0));
             const h = Number(DB.getSetting('height_cm', 0));
@@ -1156,6 +1156,8 @@
   let smartLogPreParsed = null;     // [{ item, candidates, best, source }, ...]
   let smartLogMeal = null;
   let smartLogText = '';
+  let chatInputEl = null;
+  let attachImageButton = null;
 
   async function _hapticBuzz(style = 'medium') {
     if (!isNative) return;
@@ -1356,6 +1358,11 @@
     showSmartLog = false;
     smartLogPreParsed = null;
     smartLogOpenMode = 'preParsed';
+  }
+
+  function prefillQuick(prefix) {
+    input = prefix;
+    tick().then(() => chatInputEl?.focus());
   }
 
   // ── Chat ───────────────────────────────────────────────────────────────────
@@ -2236,10 +2243,12 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
           </div>
         </div>
         <div class="ai-header-actions">
-          <button class="btn-icon" on:click={clearChat} title={$_('trace.clear_conversation')}>
+          <button class="btn-icon" on:click={clearChat} title={$_('trace.clear_conversation')}
+            aria-label={$_('trace.clear_conversation')}>
             <span class="material-symbols-rounded">delete_sweep</span>
           </button>
-          <button class="btn-icon" on:click={() => panelOpen = false} title={$_('common.close')}>
+          <button class="btn-icon" on:click={() => panelOpen = false} title={$_('common.close')}
+            aria-label={$_('common.close')}>
             <span class="material-symbols-rounded">close</span>
           </button>
         </div>
@@ -2564,32 +2573,57 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
 
       <!-- Input bar -->
       <div class="ai-smart-bar">
-        <button type="button" class="ai-smart-btn" on:click={() => openSmartLog('text')}
-          aria-label={$_('smart_log.title')}>
-          <span class="material-symbols-rounded">mic</span>
-          {$_('smart_log.title')}
-        </button>
+        <div class="ai-quick-actions">
+          <button type="button" class="ai-smart-btn" on:click={() => openSmartLog('text')}
+            aria-label={$_('smart_log.title')}>
+            <span class="material-symbols-rounded">mic</span>
+            {$_('smart_log.title')}
+          </button>
+          <button type="button" class="ai-quick-chip" on:click={() => attachImageButton?.openPicker()}>
+            {$_('ui_trace.quick.photo')}
+          </button>
+          <button type="button" class="ai-quick-chip" on:click={() => prefillQuick($_('ui_trace.quick.prefill_log_food'))}>
+            {$_('ui_trace.quick.log_food')}
+          </button>
+          <button type="button" class="ai-quick-chip" on:click={() => prefillQuick($_('ui_trace.quick.prefill_edit_entry'))}>
+            {$_('ui_trace.quick.edit_entry')}
+          </button>
+          <button type="button" class="ai-quick-chip" on:click={() => prefillQuick($_('ui_trace.quick.prefill_create_recipe'))}>
+            {$_('ui_trace.quick.create_recipe')}
+          </button>
+          <button type="button" class="ai-quick-chip" on:click={() => prefillQuick($_('ui_trace.quick.prefill_activity'))}>
+            {$_('ui_trace.quick.activity')}
+          </button>
+          {#if $usdaEnabled}
+            <button type="button" class="ai-quick-chip" on:click={() => prefillQuick($_('ui_trace.quick.prefill_usda'))}>
+              {$_('ui_trace.quick.usda')}
+            </button>
+          {/if}
+        </div>
       </div>
       {#if attachedImage}
         <div class="ai-image-preview">
           <img src={attachedImage.preview} alt={$_('ui_trace.chat.attached_alt')} />
-          <button class="ai-image-remove" on:click={_removeImage}>
+          <button class="ai-image-remove" on:click={_removeImage}
+            aria-label={$_('ui_trace.chat.remove_image')} title={$_('ui_trace.chat.remove_image')}>
             <span class="material-symbols-rounded" style="font-size:16px">close</span>
           </button>
         </div>
       {/if}
       <div class="ai-input-bar">
-        <AttachImageButton disabled={loading} title={$_('trace.attach_image')}
+        <AttachImageButton bind:this={attachImageButton} disabled={loading} title={$_('ui_trace.quick.photo')}
           on:files={e => _useImageFiles(e.detail)} />
         <textarea
           class="ai-textarea"
+          bind:this={chatInputEl}
           bind:value={input}
           placeholder={$_('trace.ask_placeholder')}
           on:keydown={onKey}
           rows="1"
           disabled={loading}
         ></textarea>
-        <button class="ai-send-btn" on:click={send} disabled={loading || (!input.trim() && !attachedImage)}>
+        <button class="ai-send-btn" on:click={send} disabled={loading || (!input.trim() && !attachedImage)}
+          aria-label={$_('ui_trace.chat.send')} title={$_('ui_trace.chat.send')}>
           <span class="material-symbols-rounded">send</span>
         </button>
       </div>
@@ -2868,6 +2902,13 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     background: var(--surface-1);
     flex-shrink: 0;
   }
+  .ai-quick-actions {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ai-quick-actions::-webkit-scrollbar { display: none; }
   .ai-smart-btn {
     display: inline-flex;
     align-items: center;
@@ -2879,9 +2920,22 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     color: var(--text-1);
     font-size: 13px;
     cursor: pointer;
+    flex-shrink: 0;
   }
   .ai-smart-btn:hover { background: var(--surface-3); }
   .ai-smart-btn .material-symbols-rounded { font-size: 18px; color: var(--accent); }
+  .ai-quick-chip {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--surface-1);
+    color: var(--text-2);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ai-quick-chip:hover { background: var(--surface-2); color: var(--text-1); }
   .ai-textarea {
     flex: 1;
     resize: none;

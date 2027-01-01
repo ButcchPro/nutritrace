@@ -578,7 +578,11 @@
     opacity: 0;
     transition: opacity 0.15s;
   }
-  .avatar-btn:hover .avatar-overlay { opacity: 1; }
+  .avatar-btn:hover .avatar-overlay,
+  .avatar-btn:focus-visible .avatar-overlay { opacity: 1; }
+  @media (hover: none), (pointer: coarse) {
+    .avatar-overlay { opacity: 0.78; }
+  }
   .avatar-meta { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   /* Override the base .card { overflow: hidden } — was clipping icon
      descenders + button content on the bottom rows. Also drop the

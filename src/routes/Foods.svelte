@@ -212,6 +212,7 @@
   // exits multi mode. Reduces to single-source cleanly when the pinned
   // set drops to 1.
   let pinnedSources = new Set();
+  let sourceMultiMode = false;
   let _lpChipTimer = null;
   let _lpChipStartX = 0;
   let _lpChipStartY = 0;
@@ -304,6 +305,11 @@
     // long-press — otherwise the long-press-to-add flow would immediately
     // reset to single-select mode.
     if (_lpChipJustFired) return;
+    if (sourceMultiMode && sourceValue !== 'all') {
+      _toggleChipInMulti(sourceValue);
+      return;
+    }
+    sourceMultiMode = false;
     pinnedSources = new Set();
     searchSource = sourceValue;
   }
@@ -2220,6 +2226,10 @@
     {#each _primarySourceChips as src}
       {@render sourceChip(src)}
     {/each}
+    <button class="source-chip source-chip-multi" class:active={sourceMultiMode} type="button"
+      on:click={() => { sourceMultiMode = !sourceMultiMode; pinnedSources = new Set(); }}>
+      {$_('foods.sources.multi_select')}
+    </button>
     {#if _advancedSourceChips.length > 0}
       <button class="source-chip source-chip-more" type="button"
         aria-expanded={advancedSourcesOpen || _advancedSourceValues.has(searchSource)}
@@ -3074,7 +3084,7 @@
         {$_('ui_foods.nutrition.per_100', { values: { basis: _promptBasis } })}
       </div>
     {/if}
-    {#if promptFood && (promptFood.notes || '').trim()}
+    {#if $foodsShowNotes && promptFood && (promptFood.notes || '').trim()}
       <div class="qty-notes">
         <span class="material-symbols-rounded qty-notes-icon">sticky_note_2</span>
         <span class="qty-notes-text">{promptFood.notes}</span>

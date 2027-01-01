@@ -626,6 +626,13 @@
     }
   }
 
+  async function syncAllProviders() {
+    if ($healthConnectEnabled && isNative && !hcSyncing) await syncHealthConnectManual();
+    if (status?.connected && !syncing) await sync();
+    if (garminStatus?.connected && !garminSyncing) await syncGarmin();
+    if (withingsStatus?.connected && !withingsSyncing) await syncWithings();
+  }
+
   function _openWorkout(w) {
     _selectedWorkout = w;
     _workoutGps = w.gps_data || null;
@@ -1512,6 +1519,7 @@
     {#if $healthConnectEnabled && isNative && isToday}
       <button class="wl-sync-icon-btn" class:wl-syncing={hcSyncing}
         on:click={syncHealthConnectManual} disabled={hcSyncing}
+        aria-label={$_('wellness_page.sync.health_connect')}
         title={$_('wellness_page.sync.health_connect')}>
         {#if hcSyncing}
           <span class="material-symbols-rounded wl-spin-icon">autorenew</span>
@@ -1523,6 +1531,7 @@
     {#if status?.connected}
       <button class="wl-sync-icon-btn" class:wl-syncing={syncing}
         on:click={() => sync()} disabled={syncing}
+        aria-label={status.fitbitUserId ? $_('wellness_page.sync.fitbit_with_user', { values: { user: status.fitbitUserId } }) : $_('wellness_page.sync.fitbit')}
         title={status.fitbitUserId ? $_('wellness_page.sync.fitbit_with_user', { values: { user: status.fitbitUserId } }) : $_('wellness_page.sync.fitbit')}>
         {#if syncing}
           <span class="material-symbols-rounded wl-spin-icon">autorenew</span>
@@ -1534,6 +1543,7 @@
     {#if garminStatus?.connected}
       <button class="wl-sync-icon-btn" class:wl-syncing={garminSyncing}
         on:click={() => syncGarmin()} disabled={garminSyncing}
+        aria-label={garminStatus.garminUserId ? $_('wellness_page.sync.garmin_with_user', { values: { user: garminStatus.garminUserId } }) : $_('wellness_page.sync.garmin')}
         title={garminStatus.garminUserId ? $_('wellness_page.sync.garmin_with_user', { values: { user: garminStatus.garminUserId } }) : $_('wellness_page.sync.garmin')}>
         {#if garminSyncing}
           <span class="material-symbols-rounded wl-spin-icon">autorenew</span>
@@ -1545,12 +1555,21 @@
     {#if withingsStatus?.connected}
       <button class="wl-sync-icon-btn" class:wl-syncing={withingsSyncing}
         on:click={() => syncWithings()} disabled={withingsSyncing}
+        aria-label={withingsStatus.withingsUserId ? $_('wellness_page.sync.withings_with_user', { values: { user: withingsStatus.withingsUserId } }) : $_('wellness_page.sync.withings')}
         title={withingsStatus.withingsUserId ? $_('wellness_page.sync.withings_with_user', { values: { user: withingsStatus.withingsUserId } }) : $_('wellness_page.sync.withings')}>
         {#if withingsSyncing}
           <span class="material-symbols-rounded wl-spin-icon">autorenew</span>
         {:else}
           <span class="wl-brand-icon"><WithingsIcon /></span>
         {/if}
+      </button>
+    {/if}
+    {#if ($healthConnectEnabled && isNative) || status?.connected || garminStatus?.connected || withingsStatus?.connected}
+      <button class="wl-sync-icon-btn wl-sync-all-icon-btn"
+        on:click={syncAllProviders}
+        disabled={syncing || garminSyncing || withingsSyncing || hcSyncing}
+        aria-label={$_('ui_wellness.page.sync_all')} title={$_('ui_wellness.page.sync_all')}>
+        <span class="material-symbols-rounded" class:wl-spin-icon={syncing || garminSyncing || withingsSyncing || hcSyncing}>sync</span>
       </button>
     {/if}
   </div>
@@ -1664,12 +1683,7 @@
           <!-- Sync All: fire every connected provider's sync in sequence. -->
           {#if ($healthConnectEnabled && isNative) || status?.connected || garminStatus?.connected || withingsStatus?.connected}
             <button class="btn btn-primary wl-sync-all-btn"
-              on:click={async () => {
-                if ($healthConnectEnabled && isNative && !hcSyncing) await syncHealthConnectManual();
-                if (status?.connected && !syncing) await sync();
-                if (garminStatus?.connected && !garminSyncing) await syncGarmin();
-                if (withingsStatus?.connected && !withingsSyncing) await syncWithings();
-              }}
+              on:click={syncAllProviders}
               disabled={syncing || garminSyncing || withingsSyncing || hcSyncing}>
               <span class="material-symbols-rounded" class:wl-spin-icon={syncing || garminSyncing || withingsSyncing || hcSyncing}>autorenew</span>
               {$_('ui_wellness.page.sync_all')}

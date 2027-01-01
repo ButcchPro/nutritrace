@@ -239,6 +239,12 @@
     {/if}
   </div>
 
+  {#if _anyNotifEnabled && _notifPushService === 'none'}
+    <div class="card settings-card" style="padding:12px 16px;margin-top:12px">
+      <p class="setting-desc" style="margin:0">{$_('settings_notifications.reminders.requires_push')}</p>
+    </div>
+  {/if}
+
   {#if _anyNotifEnabled}
     <p class="settings-group-heading">{$_('settings_notifications.sections.scheduled_reminders')}</p>
     <p class="settings-group-sub">{$_('ui_settings_general.notifications.reminders_desc')}</p>

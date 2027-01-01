@@ -862,6 +862,7 @@
       "from_others": "From Others",
       "all": "All",
       "more_sources": "More sources",
+      "multi_select": "Select multiple",
       "shared": "Shared",
       "mealie": "Mealie"
     },
@@ -913,8 +914,8 @@
     },
     "setup": {
       "api_key_required": "API key required",
-      "api_key_desc": "Add your AI provider key in <strong>Settings → AI Assistant</strong> to start chatting.",
-      "supported_providers": "Supports Anthropic Claude, OpenAI, and Google Gemini.",
+      "api_key_desc": "Add an OpenAI-compatible API key in <strong>Settings → AI Assistant</strong> to start chatting.",
+      "supported_providers": "Uses the OpenAI-compatible Chat Completions endpoint from Settings.",
       "open_settings": "Open Settings"
     }
   },
@@ -1976,10 +1977,10 @@
     "actions": {
       "bulk_import": "Bulk Import Foods",
       "bulk_import_desc": "Paste JSON or upload a CSV to add multiple foods at once. Useful for foods that aren't on Open Food Facts. A template is provided so an LLM can extract label data into the right shape.",
-      "import_json": "Import JSON Backup",
-      "import_json_desc": "Restores from a previously exported JSON file. Merges with existing data, does not erase what's already here.",
-      "export_json": "Export JSON Backup",
-      "export_json_desc": "Lighter portable format, JSON only, no images. Useful for sharing data between accounts or quick text-based exports.",
+      "import_json": "Import Portable JSON",
+      "import_json_desc": "Restores the data present in a portable JSON export and merges with existing data. Images, wellness, workouts, chat and tokens are not restored.",
+      "export_json": "Export Portable JSON (partial)",
+      "export_json_desc": "Portable JSON without images, wellness metrics, workouts, AI chat, sharing grants, API/Federation tokens or OAuth tokens. Use a full backup for those.",
       "export_diary_csv": "Export Diary As CSV",
       "export_diary_csv_desc": "Downloads your full diary history as a spreadsheet. Useful for analysis in Excel or Google Sheets.",
       "export_full_nutrition_csv": "Export Full Nutrition As CSV",
@@ -2229,7 +2230,8 @@
       "min_60": "60 min",
       "min_90": "90 min",
       "smart_message": "Smart Message",
-      "smart_message_desc": "Adjust the reminder based on last night's sleep (if tracked)"
+      "smart_message_desc": "Adjust the reminder based on last night's sleep (if tracked)",
+      "requires_push": "Scheduled reminders in the web app need a push service (Gotify, ntfy or Apprise). Without it they will not fire."
     },
     "alerts": {
       "goals": "Goal Celebrations",
@@ -2326,7 +2328,8 @@
       "min": "Min",
       "max": "Max",
       "logged": "Logged",
-      "days_unit": "days"
+      "days_unit": "days",
+      "vs_goal": "vs goal"
     },
     "empty": {
       "no_data": "No data for this period",
@@ -2924,6 +2927,9 @@
       "add": "Add serving unit",
       "hint": "Lets you log \"1 slice\", \"1 cookie\", \"1 bottle\" etc. with the right gram conversion."
     },
+    "extra_units": {
+      "show": "More units and density"
+    },
     "density": {
       "hint": "Only used when the picked unit's system (mass vs volume) doesn't match the nutrition basis. Common values: water 1.00, milk 1.03, olive oil 0.91, honey 1.42."
     },
@@ -2963,7 +2969,8 @@
     "nutrient": {
       "auto_from_salt": "Auto-calculated from salt (× 400 mg/g)",
       "auto_from_sodium": "Auto-calculated from sodium (÷ 400)",
-      "show_less": "Show less"
+      "show_less": "Show less",
+      "manage_custom": "Manage custom nutrients"
     },
     "toast": {
       "camera_unavailable": "Camera not available",
@@ -3011,6 +3018,8 @@
       "add": "+ Add",
       "empty": "No ingredients yet. Tap + to add.",
       "edit": "Edit ingredient",
+      "move_up": "Move ingredient up",
+      "move_down": "Move ingredient down",
       "footer": "{energy} {unit} · {count, plural, one {# item} other {# items}}"
     },
     "portion": {
@@ -3727,7 +3736,8 @@
     },
     "unit_picker": {
       "placeholder": "unit",
-      "no_matches": "No matches. Add custom units in Settings → Foods → Custom Units."
+      "no_matches": "No matches. Add custom units in Settings → Foods → Custom Units.",
+      "manage": "Manage custom units"
     },
     "units": {
       "groups": {
@@ -4016,6 +4026,9 @@
     "backup": {
       "full_backup_group_desc": "Full server backup (SQLite + uploads) with optional scheduled runs. Admin only.",
       "local_full_backup_desc": "On-device backup zip saved to Documents/nutritrace-backups. Manual or scheduled.",
+      "portable_heading": "Portable export (not full backup)",
+      "portable_desc": "Administrators can download a full server backup. For your account, use the portable export: it excludes images, wellness metrics, workouts, AI chat, sharing grants, API/Federation tokens and OAuth tokens.",
+      "portable_action": "Open portable export",
       "danger_zone_desc": "Irreversible actions. Wipe logged data or reset every setting to defaults.",
       "saved_to_download": "Saved to Download/{filename}",
       "starting": "Starting…"
@@ -4284,7 +4297,22 @@
       "attached_alt": "Attached",
       "tool_status": "Fetching {tool}…",
       "api_key_missing": "Add your API key in Settings → AI Assistant",
-      "ai_request_failed": "AI request failed"
+      "ai_request_failed": "AI request failed",
+      "send": "Send message",
+      "remove_image": "Remove attached image"
+    },
+    "quick": {
+      "log_food": "Log food",
+      "photo": "Meal photo",
+      "edit_entry": "Edit entry",
+      "create_recipe": "Create recipe",
+      "activity": "Add activity",
+      "usda": "Replace meal with USDA",
+      "prefill_log_food": "Log to diary: ",
+      "prefill_edit_entry": "Edit yesterday's diary entry: ",
+      "prefill_create_recipe": "Create a recipe: ",
+      "prefill_activity": "Add an activity: ",
+      "prefill_usda": "Replace this diary meal with USDA data: "
     },
     "fab": {
       "listening_release": "Listening… release to log"

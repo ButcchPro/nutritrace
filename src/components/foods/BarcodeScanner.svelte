@@ -631,7 +631,8 @@
     max-height: min(calc(100dvh - 32px), calc(100dvh - 2 * var(--safe-top) - 16px));
     background: var(--surface-1);
     border-radius: var(--radius-xl);
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     box-shadow: 0 24px 64px rgba(0,0,0,0.6);
@@ -674,7 +675,8 @@
   .scanner-viewport {
     position: relative;
     width: 100%;
-    height: 260px;
+    height: min(260px, 35dvh);
+    min-height: 120px;
     background: #000;
     flex-shrink: 0;
     overflow: hidden;
