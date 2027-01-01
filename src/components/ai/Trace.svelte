@@ -5,6 +5,7 @@
   import { missingOmegaFields } from '../../lib/omega-card.js';
   import { findExistingFood } from '../../lib/trace-existing-food.js';
   import { normalizeFoodBasis, MASS_VOLUME_UNITS } from '../../lib/food-basis.js';
+  import { isMobileChatDevice, shouldSendOnEnter } from '../../lib/trace-enter-key.js';
   import { FOOD_CATEGORIES, MEAL_CATEGORIES } from '../../lib/library-categories.js';
   import { onMount, onDestroy, tick } from 'svelte';
   import { fly, fade } from 'svelte/transition';
@@ -1916,7 +1917,11 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
   }
 
   function onKey(e) {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    // Mobile: Return inserts a newline; the paper-plane button sends.
+    // Desktop web keeps the original Enter-to-send shortcut.
+    if (!shouldSendOnEnter(e, isMobileChatDevice({ native: isNative }))) return;
+    e.preventDefault();
+    send();
   }
 
   async function clearChat() {
