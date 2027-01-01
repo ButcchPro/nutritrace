@@ -3455,6 +3455,22 @@
       "change_amount": "amount: {from} → {to}",
       "change_quantity": "quantity: {from} → {to}"
     },
+    "trace_library": {
+      "id_required": "id must be a positive number.",
+      "invalid_type": "item_type must be food, meal, or recipe.",
+      "read_failed": "Could not read the {type} from the library: {error}",
+      "not_found": "No {type} with id {id} was found in the library. Use search_foods or get_meals to get the current id.",
+      "wrong_type": "Item {id} is a {actual}, not a {expected}.",
+      "type_food": "food",
+      "type_meal": "meal",
+      "type_recipe": "recipe",
+      "delete_title": "Delete {type} from library?",
+      "delete_message": "Delete {type} \"{name}\" from the library?{details}",
+      "delete_details_food": "\n- {calories} kcal",
+      "delete_details_items": "\n- {items} ingredients",
+      "delete_failed": "Failed to delete the {type}: {error}",
+      "saved": "Saved {name} to {type}"
+    },
     "bulk_import": {
       "missing_name": "Missing required field: name",
       "missing_calories": "Missing or invalid calories",
@@ -4276,6 +4292,18 @@
       "saved_and_logged": "Saved {name} to your foods + logged to {meal}",
       "logged_diary_only": "Added {name} to {meal} (not saved to Foods)",
       "saved_catalog": "Saved {name} to your food catalog"
+    },
+    "meal_card": {
+      "recipe": "Recipe",
+      "meal": "Meal",
+      "servings": "Servings: {count}",
+      "protein": "Protein {value} g",
+      "fat": "Fat {value} g",
+      "carbs": "Carbs {value} g",
+      "portion_hint": "Per serving: {portion} {unit}",
+      "save_recipe": "Save to Recipes",
+      "save_meal": "Save to Meals",
+      "saved": "Saved {name} to {type}"
     },
     "quick_calories": {
       "logged": "Logged {kcal} kcal to {meal}",

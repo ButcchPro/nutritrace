@@ -1899,6 +1899,7 @@
   // inside an async onMount (after any await) throws "Function called
   // outside component initialization" in Svelte 4.
   let _onVis = null;
+  let _onLibraryChanged = null;
   let _paneMq = null;
   let _paneMqHandler = null;
   let _railMq = null;
@@ -1943,6 +1944,7 @@
   }
   onDestroy(() => {
     if (_onVis) document.removeEventListener('visibilitychange', _onVis);
+    if (_onLibraryChanged && typeof window !== 'undefined') window.removeEventListener('nt:library-changed', _onLibraryChanged);
     if (_paneMq && _paneMqHandler) {
       _paneMq.removeEventListener
         ? _paneMq.removeEventListener('change', _paneMqHandler)
@@ -2029,6 +2031,8 @@
     // with me while the app was backgrounded") and on tab switch within Foods.
     _onVis = () => { if (document.visibilityState === 'visible') refreshSharingStatus(); };
     document.addEventListener('visibilitychange', _onVis);
+    _onLibraryChanged = () => load();
+    window.addEventListener('nt:library-changed', _onLibraryChanged);
     // Restore scroll position after Svelte has flushed the list to the DOM
     if (editorState.foodsScrollY != null) {
       const sy = editorState.foodsScrollY;

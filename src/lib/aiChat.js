@@ -11,9 +11,10 @@
 import { NUTRIMENTS } from './nutrition.js';
 import { getOpenAIChatParams } from './openai-chat-params.js';
 import { aiModelFor, aiRequiresApiKey, normalizeAiBaseUrl } from './ai-endpoint.js';
-import { FOOD_CATEGORIES } from './library-categories.js';
+import { FOOD_CATEGORIES, MEAL_CATEGORIES } from './library-categories.js';
 
 const FOOD_CATEGORY_NAMES = FOOD_CATEGORIES.map(c => c.name);
+const MEAL_CATEGORY_NAMES = MEAL_CATEGORIES.map(c => c.name);
 
 // Errors shown in the Trace chat are built at call time in the current
 // locale. Raw upstream/server error payloads are passed through untouched;
@@ -61,6 +62,25 @@ const NUTRITION_SCHEMA = (() => {
 // Human-readable list for the system prompt, so the AI knows at a glance
 // what nutriment IDs are valid without having to re-read the JSON schema.
 const NUTRIMENT_ID_LIST = NUTRIMENTS.map(n => n.id).join(', ');
+
+const INGREDIENT_SCHEMA = {
+  type: 'object',
+  description:
+    'One ingredient used in the Meal/Recipe. Reference an existing local food ' +
+    'with food_id plus portion/unit/quantity, OR omit food_id and provide name, ' +
+    'portion, unit and estimated nutrition for that portion.',
+  properties: {
+    food_id: { type: 'number', description: 'Optional local Foods id to reuse. Prefer this when the ingredient already exists in Foods.' },
+    name: { type: 'string', description: 'Ingredient name (required when food_id is omitted).' },
+    portion: { type: 'number', description: 'Amount used per one portion. Defaults to the local food portion, or 100 for a custom ingredient.' },
+    unit: { type: 'string', description: 'Unit of portion: g, ml, piece, serving, slice, etc. Defaults to the local food unit or g.' },
+    quantity: { type: 'number', description: 'Optional number of portions; defaults to 1. The total used is portion × quantity.' },
+    brand: { type: 'string', description: 'Optional brand for a custom ingredient.' },
+    notes: { type: 'string', description: 'Optional ingredient note.' },
+    nutrition: NUTRITION_SCHEMA,
+  },
+  required: [],
+};
 
 // ── Tool definitions (shared by every call) ───────────────────────────────────
 export const TOOLS = [
@@ -325,6 +345,27 @@ export const TOOLS = [
     },
   },
   {
+    name: 'propose_meal',
+    description: 'Propose a saved Meal or Recipe for the user to REVIEW before anything is created. This tool DOES NOT WRITE to the library; it only displays a card with the ingredients, totals and a Save button. Treat {ok:true} as "the card was shown", not "saved". Use kind="recipe" for a composed/cooked dish that yields servings (a pie, soup, casserole; nutrition stored per serving), and kind="meal" for a reusable combination of foods (a habitual breakfast or lunch plate; nutrition stored for the whole combination). For a finished dish the user calls a recipe, use this instead of propose_food. The card lets the user save it to Meals or Recipes, or discard it. Never say it was saved until the user taps Save. PASS exact category from the MEAL_CATEGORIES list. For each ingredient, either reuse a local food with food_id + portion/unit/quantity, or omit food_id and pass name, portion, unit and estimated nutrition for that amount. For a recipe, ask for and pass the number of servings (required); the tool divides total nutrition and weight by servings. The app can then log the saved item with log_meal.',
+    parameters: {
+      type: 'object',
+      properties: {
+        kind: {
+          type: 'string',
+          enum: ['meal', 'recipe'],
+          description: 'recipe = a composed/cooked dish with yield servings; meal = a reusable combination of foods.',
+        },
+        name: { type: 'string', description: 'Saved item name in the user\'s language. Max 100 chars.' },
+        category: { type: 'string', enum: MEAL_CATEGORY_NAMES, description: 'REQUIRED. One exact saved-Meal/Recipe category by the dish identity.' },
+        notes: { type: 'string', description: 'Optional note for the saved item.' },
+        servings: { type: 'number', description: 'Number of servings the recipe makes. REQUIRED for kind="recipe" and must be a positive integer; ignored for kind="meal".' },
+        total_weight_g: { type: 'number', description: 'Optional finished weight in grams for a recipe. Defaults to the sum of ingredient weights; use when the dish loses water during cooking.' },
+        ingredients: { type: 'array', items: INGREDIENT_SCHEMA, minItems: 1, maxItems: 50, description: 'Ingredients used for the whole Meal/Recipe. Each entry must either reference food_id or provide name + nutrition.' },
+      },
+      required: ['kind', 'name', 'category', 'ingredients'],
+    },
+  },
+  {
     name: 'get_activity_log',
     description: 'Get the user\'s manually-logged activity entries from the Diary\'s Activity section (separate from wearable-synced workouts — use get_workouts for those). Each entry has name, kcal burned, duration_min, distance, source, date. Use this when the user asks about manual workouts they logged, exercise they typed in, or activities not synced from a wearable.',
     parameters: {
@@ -365,6 +406,18 @@ export const TOOLS = [
         calories: { type: 'number', description: 'Quick Calories entries only: new kcal value (positive). For normal foods use portion/quantity or replace the entry.' },
       },
       required: ['uuid'],
+    },
+  },
+  {
+    name: 'delete_library_item',
+    description: "Delete one Foods, Meal, or Recipe from the shared library after the user confirms. Use search_foods to find a local food's id, or get_meals to find a saved Meal/Recipe id and its kind. The app shows a confirmation dialog with the item's name; nothing is deleted until the user confirms. Returns {ok:true, deleted}, {cancelled:true}, or {error}. Never claim deletion when the result is cancelled or an error. This is NOT for diary entries: use delete_diary_item for those.",
+    parameters: {
+      type: 'object',
+      properties: {
+        item_type: { type: 'string', enum: ['food', 'meal', 'recipe'], description: 'Which library section contains the item.' },
+        id: { type: 'number', description: 'The item id from search_foods (local food_id) or get_meals (Meal/Recipe id).' },
+      },
+      required: ['item_type', 'id'],
     },
   },
 

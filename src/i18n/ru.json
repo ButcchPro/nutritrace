@@ -3455,6 +3455,22 @@
       "change_amount": "порция: {from} → {to}",
       "change_quantity": "количество: {from} → {to}"
     },
+    "trace_library": {
+      "id_required": "Поле id должно быть положительным числом.",
+      "invalid_type": "item_type должен быть food, meal или recipe.",
+      "read_failed": "Не удалось прочитать {type} из библиотеки: {error}",
+      "not_found": "В библиотеке нет {type} с id {id}. Получите актуальный id через search_foods или get_meals.",
+      "wrong_type": "Запись {id} — это {actual}, а не {expected}.",
+      "type_food": "продукт",
+      "type_meal": "блюдо",
+      "type_recipe": "рецепт",
+      "delete_title": "Удалить {type} из библиотеки?",
+      "delete_message": "Удалить {type} «{name}» из библиотеки?{details}",
+      "delete_details_food": "\n• {calories} ккал",
+      "delete_details_items": "\n• Ингредиентов: {items}",
+      "delete_failed": "Не удалось удалить {type}: {error}",
+      "saved": "Сохранено: {name} → {type}"
+    },
     "bulk_import": {
       "missing_name": "Не указано обязательное поле: name",
       "missing_calories": "Не указано или некорректно значение калорий",
@@ -4276,6 +4292,18 @@
       "saved_and_logged": "Сохранено в «Еду»: {name}. Добавлено в «{meal}»",
       "logged_diary_only": "Добавлено в «{meal}»: {name} (в «Еду» не сохранялось)",
       "saved_catalog": "Сохранено в «Еду»: {name}"
+    },
+    "meal_card": {
+      "recipe": "Рецепт",
+      "meal": "Блюдо",
+      "servings": "Порций: {count}",
+      "protein": "Белки {value} г",
+      "fat": "Жиры {value} г",
+      "carbs": "Углеводы {value} г",
+      "portion_hint": "На порцию: {portion} {unit}",
+      "save_recipe": "Сохранить в «Рецепты»",
+      "save_meal": "Сохранить в «Блюда»",
+      "saved": "Сохранено: {name} → {type}"
     },
     "quick_calories": {
       "logged": "Добавлено в «{meal}»: {kcal} ккал",

@@ -35,7 +35,7 @@ test('a text-only turn keeps propose_food in the schema', () => {
 });
 
 test('propose_food is stripped only while a card is waiting on the user', () => {
-  assert.match(toolFilter, /const _cardAwaitingUser = !!_pendingProposal \|\| !!_pendingFoodProposal;/);
+  assert.match(toolFilter, /const _cardAwaitingUser = !!_pendingProposal \|\| !!_pendingFoodProposal \|\| !!_pendingMealProposal;/);
   assert.match(toolFilter, /!\(t\.name === 'propose_food' && _cardAwaitingUser\)/);
 });
 
