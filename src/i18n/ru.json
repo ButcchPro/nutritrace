@@ -1266,7 +1266,8 @@
     "quantity_g": "Количество, г",
     "quantity_ml": "Количество, мл",
     "quantity_piece": "Количество, шт.",
-    "quantity_serving": "Количество, порций",
+      "quantity_serving": "Количество, порций",
+      "switch_to_grams": "В граммах",
     "num_servings": "Количество порций",
     "total_amount": "Общее количество",
     "total": "Итого"

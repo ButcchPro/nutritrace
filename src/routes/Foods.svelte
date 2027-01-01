@@ -635,6 +635,12 @@
       ? promptFood.nutrition_basis
       : ((promptFood.unit === 'g' || promptFood.unit === 'ml') ? promptFood.unit : ''))
     : '';
+  $: _promptServingGrams = (() => {
+    const list = Array.isArray(promptFood?.alt_units) ? promptFood.alt_units : [];
+    const serving = list.find(au => au && String(au.abbr || '').toLowerCase() === 'serving');
+    const grams = Number(serving?.grams);
+    return Number.isFinite(grams) && grams > 0 ? grams : null;
+  })();
 
   // The quantity field changes meaning with the picked unit; do not call it
   // "Serving Size" when it is really the number of grams/pieces to log.
@@ -662,6 +668,28 @@
     return Nutrition.calculate({ ...promptFood, nutrition: scaledNutrition, quantity: parseDecimal(promptServings) || 1 });
   })();
   $: _qtyEnergy = Nutrition.displayEnergy(qtyCalc.calories || 0, $energyUnit);
+
+  // Keep the grams field directly reachable after a serving/portion quick-pick.
+  // Convert the currently entered amount (portion × servings) into the food's
+  // gram basis so the user can continue editing in grams without hunting for
+  // the unit dropdown.
+  function switchPromptToGrams() {
+    if (!promptFood || promptUnit === 'g') return;
+    const portion = parseDecimal(promptPortion) || 0;
+    const servings = parseDecimal(promptServings) || 1;
+    let gramsPerUnit = null;
+    if (promptUnit === 'serving') gramsPerUnit = _promptServingGrams;
+    else {
+      const list = Array.isArray(promptFood?.alt_units) ? promptFood.alt_units : [];
+      const row = list.find(au => au && String(au.abbr || '').toLowerCase() === String(promptUnit || '').toLowerCase());
+      const grams = Number(row?.grams);
+      if (Number.isFinite(grams) && grams > 0) gramsPerUnit = grams;
+    }
+    if (!(gramsPerUnit > 0) || !(portion > 0)) return;
+    promptPortion = Math.round(portion * servings * gramsPerUnit * 100) / 100;
+    promptUnit = 'g';
+    promptServings = 1;
+  }
   let activeCategoryFilter = ''; // '' = all
   let yesterdayMeals = []; // { mealIdx, mealName, items, totalKcal } — only in pick mode
   let yesterdayInfoGroup = null; // group whose detail sheet is currently open
@@ -3035,15 +3063,23 @@
          Tapping fills portion=1 + unit=abbr so the user gets the right
          gram math via scaleFactor's tier-1 lookup. Issues #69 + #70.
          Gated on the showUnitMetadata opt-in (or warn-about-conversions). -->
-    {#if promptFood?.alt_units && promptFood.alt_units.length > 0 && ($showUnitMetadata || $warnUnitMismatch)}
+    {#if (promptFood?.alt_units && promptFood.alt_units.length > 0 && ($showUnitMetadata || $warnUnitMismatch)) || (_promptServingGrams && promptUnit !== 'g')}
       <div class="qty-quickpicks">
-        {#each promptFood.alt_units as au}
-          <button type="button" class="qty-quickpick"
-            class:active={promptUnit === au.abbr && parseDecimal(promptPortion) === 1}
-            on:click={() => { promptPortion = 1; promptUnit = au.abbr; }}>
-            1 {au.abbr} <span class="qty-quickpick-g">({au.grams} g)</span>
+        {#if promptFood?.alt_units && promptFood.alt_units.length > 0 && ($showUnitMetadata || $warnUnitMismatch)}
+          {#each promptFood.alt_units as au}
+            <button type="button" class="qty-quickpick"
+              class:active={promptUnit === au.abbr && parseDecimal(promptPortion) === 1}
+              on:click={() => { promptPortion = 1; promptUnit = au.abbr; }}>
+              1 {au.abbr} <span class="qty-quickpick-g">({au.grams} g)</span>
+            </button>
+          {/each}
+        {/if}
+        {#if _promptServingGrams && promptUnit !== 'g'}
+          <button type="button" class="qty-quickpick qty-quickpick-grams"
+            on:click={switchPromptToGrams}>
+            {$_('foods_deep.switch_to_grams')}
           </button>
-        {/each}
+        {/if}
       </div>
     {/if}
     <div style="display:flex;gap:12px">
