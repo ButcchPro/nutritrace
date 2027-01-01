@@ -962,7 +962,7 @@
 
   <div class="page-content editor-content" class:readonly-content={_readOnly} inert={_readOnly || null}>
     <!-- Left column (desktop ≥1024px): identity + metadata.
-         Photo, Name, Servings, Categories, Notes stack here.
+         Name, Photo, Servings, Categories, Notes stack here.
          display:contents on mobile so cards fall through to the
          normal single-column flow. -->
     <div class="editor-left-col">
@@ -979,7 +979,13 @@
       </div>
     {/if}
 
-    <!-- Photo -->
+    <!-- Name -->
+    <div class="card editor-card">
+      <div class="editor-card-title">{$_('ui_food_editor.field.name_required')}</div>
+      <input class="input" placeholder={isRecipe ? $_('meal_editor.recipe_name_placeholder') : $_('meal_editor.meal_name_placeholder')} bind:value={meal.name} />
+    </div>
+
+    <!-- Photo (below the main card so the name fields come first) -->
     <div class="card editor-card">
       <div class="editor-card-title">{$_('meal_editor.card_photo')}</div>
       <div class="photo-preview-wrap">
@@ -1022,12 +1028,6 @@
           <button class="btn btn-primary" on:click={applyPhotoUrl}>{$_('ui_food_editor.photo.get')}</button>
         </div>
       {/if}
-    </div>
-
-    <!-- Name -->
-    <div class="card editor-card">
-      <div class="editor-card-title">{$_('ui_food_editor.field.name_required')}</div>
-      <input class="input" placeholder={isRecipe ? $_('meal_editor.recipe_name_placeholder') : $_('meal_editor.meal_name_placeholder')} bind:value={meal.name} />
     </div>
 
     <!-- Federation-source badge + import-warnings banner (CT push, and

@@ -956,50 +956,11 @@
 
   <div class="page-content editor-content" class:readonly-content={_readOnly} inert={_readOnly || null}>
     <!-- Left column (desktop ≥1024px): identity + metadata.
-         Photo, Basic Info, Categories, Notes all stack here.
+         Basic Info, Photo, Categories, Notes all stack here.
          Below 1024px this wrapper is display:contents so cards
          fall back to the single-column flex flow that used to
          live on .editor-content directly. -->
     <div class="editor-left-col">
-
-    <!-- Photo -->
-    <div class="card editor-card photo-card">
-      <div class="editor-card-title">{$_('food_editor.card_photo')}</div>
-      <div class="photo-preview-wrap">
-        {#if food.imgUrl}
-          <img class="photo-preview-img" src={food.imgUrl} alt={$_('ui_food_editor.photo.alt_food')} />
-          <button class="photo-remove-btn btn-icon" on:click={removePhoto} aria-label={$_('food_editor.photo_remove')} title={$_('food_editor.photo_remove')}>
-            <span class="material-symbols-rounded" style="font-size:18px">close</span>
-          </button>
-        {:else}
-          <div class="photo-placeholder">
-            <span class="material-symbols-rounded" style="font-size:48px;opacity:0.25">photo_camera</span>
-          </div>
-        {/if}
-      </div>
-      <div class="photo-btn-row">
-        <button class="btn btn-ghost photo-action-btn" on:click={openCamera}>
-          <span class="material-symbols-rounded">camera_alt</span>
-          {$_('attach_image.camera')}
-        </button>
-        <button class="btn btn-ghost photo-action-btn" on:click={openGallery}>
-          <span class="material-symbols-rounded">photo_library</span>
-          {$_('ui_food_editor.photo.upload')}
-        </button>
-        <button class="btn btn-ghost photo-action-btn" on:click={() => { showUrlInput = !showUrlInput; photoUrl = ''; }}>
-          <span class="material-symbols-rounded">link</span>
-          {$_('ui_food_editor.photo.url')}
-        </button>
-      </div>
-      {#if showUrlInput}
-        <div class="photo-url-row">
-          <input class="input photo-url-input" placeholder="https://..." bind:value={photoUrl}
-            on:keydown={e => e.key === 'Enter' && applyPhotoUrl()} />
-          <button class="btn btn-primary" on:click={applyPhotoUrl}>{$_('ui_food_editor.photo.get')}</button>
-        </div>
-      {/if}
-      <input bind:this={fileInput} type="file" accept="image/*" style="display:none" on:change={onFileChange} />
-    </div>
 
     <!-- Camera popup -->
     {#if showCamera}
@@ -1250,6 +1211,45 @@
       </div>
     </div>
 
+    <!-- Photo (below the main card so the product fields come first) -->
+    <div class="card editor-card photo-card">
+      <div class="editor-card-title">{$_('food_editor.card_photo')}</div>
+      <div class="photo-preview-wrap">
+        {#if food.imgUrl}
+          <img class="photo-preview-img" src={food.imgUrl} alt={$_('ui_food_editor.photo.alt_food')} />
+          <button class="photo-remove-btn btn-icon" on:click={removePhoto} aria-label={$_('food_editor.photo_remove')} title={$_('food_editor.photo_remove')}>
+            <span class="material-symbols-rounded" style="font-size:18px">close</span>
+          </button>
+        {:else}
+          <div class="photo-placeholder">
+            <span class="material-symbols-rounded" style="font-size:48px;opacity:0.25">photo_camera</span>
+          </div>
+        {/if}
+      </div>
+      <div class="photo-btn-row">
+        <button class="btn btn-ghost photo-action-btn" on:click={openCamera}>
+          <span class="material-symbols-rounded">camera_alt</span>
+          {$_('attach_image.camera')}
+        </button>
+        <button class="btn btn-ghost photo-action-btn" on:click={openGallery}>
+          <span class="material-symbols-rounded">photo_library</span>
+          {$_('ui_food_editor.photo.upload')}
+        </button>
+        <button class="btn btn-ghost photo-action-btn" on:click={() => { showUrlInput = !showUrlInput; photoUrl = ''; }}>
+          <span class="material-symbols-rounded">link</span>
+          {$_('ui_food_editor.photo.url')}
+        </button>
+      </div>
+      {#if showUrlInput}
+        <div class="photo-url-row">
+          <input class="input photo-url-input" placeholder="https://..." bind:value={photoUrl}
+            on:keydown={e => e.key === 'Enter' && applyPhotoUrl()} />
+          <button class="btn btn-primary" on:click={applyPhotoUrl}>{$_('ui_food_editor.photo.get')}</button>
+        </div>
+      {/if}
+      <input bind:this={fileInput} type="file" accept="image/*" style="display:none" on:change={onFileChange} />
+    </div>
+
     <!-- Categories -->
     {#if $foodsShowCategories && availableCategories.length > 0}
       <div class="card editor-card">
@@ -1435,7 +1435,7 @@
   .editor-right-col { display: contents; }
 
   /* Desktop ≥1024px: two-column form layout.
-     Left column (340px) — identity / metadata: Photo, Basic Info,
+     Left column (340px) — identity / metadata: Basic Info, Photo,
      Categories, Notes. Compact fields that don't need width.
      Right column (fills) — Nutrition. The primary work area; needs
      the wider column so each field row (label + value + unit) sits
@@ -1461,7 +1461,7 @@
       gap: 12px;
       min-width: 0;
     }
-    /* Sticky left column — keeps photo + basic info visible while
+    /* Sticky left column — keeps basic info + photo visible while
        scrolling the tall Nutrition card on the right. No max-height
        or internal scroll: if the left stack ever exceeds viewport
        height, sticky just unsticks against .editor-content's bottom
