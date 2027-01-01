@@ -48,8 +48,9 @@ test('the library list groups by category, puts favorites first and hides favori
   assert.match(foods, /if \(f\.favorite\) continue;/);
   assert.match(foods, /const key = category \|\| UNCATEGORIZED_GROUP;/);
   assert.match(foods, /if \(a === UNCATEGORIZED_GROUP\) return 1;/);
-  assert.match(foods, /if \(!collapsedGroups\.has\(group\.key\)\)/);
-  assert.match(foods, /aria-expanded=\{!collapsedGroups\.has\(_group\.key\)\}/);
+  assert.match(foods, /let expandedGroups = new Set\(\);/);
+  assert.match(foods, /if \(expandedGroups\.has\(group\.key\)\)/);
+  assert.match(foods, /aria-expanded=\{expandedGroups\.has\(_group\.key\)\}/);
 });
 
 test('search and category filters stay flat; browsing uses groups', () => {

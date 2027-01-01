@@ -85,13 +85,15 @@
     { label: $_('ui_foods.tabs.recipes'), value: 'recipes' },
   ];
   let activeTab = 0;
-  let collapsedGroups = new Set();
+  // Categories start collapsed for navigation; only user-opened groups are
+  // kept here. Clearing on tab switch returns the next tab to that default.
+  let expandedGroups = new Set();
   // Reset source + category filter when switching tabs (not when searchSource itself changes)
   let _prevTab = activeTab;
   $: if (activeTab !== _prevTab) {
     _prevTab = activeTab;
     activeCategoryFilter = '';
-    collapsedGroups = new Set();
+    expandedGroups = new Set();
     // Re-poll sharing counts so the From Others filter appears for the new
     // tab's category if a peer just shared something.
     refreshSharingStatus();
@@ -915,9 +917,9 @@
   }
 
   function toggleGroup(key) {
-    const next = new Set(collapsedGroups);
+    const next = new Set(expandedGroups);
     if (next.has(key)) next.delete(key); else next.add(key);
-    collapsedGroups = next;
+    expandedGroups = next;
   }
 
   // The main library list is grouped only while browsing (no search query and
@@ -934,7 +936,7 @@
     const out = [];
     for (const group of _groupSections) {
       out.push({ kind: 'group', key: `group:${group.key}`, group });
-      if (!collapsedGroups.has(group.key)) {
+      if (expandedGroups.has(group.key)) {
         for (const food of group.items) {
           out.push({ kind: 'food', key: `food:${food.id ?? food.name}`, food });
         }
@@ -2514,7 +2516,7 @@
               {@const _group = entry.group}
               <li class="food-group-row">
                 <button class="food-group-head" type="button"
-                  aria-expanded={!collapsedGroups.has(_group.key)}
+                  aria-expanded={expandedGroups.has(_group.key)}
                   on:click={() => toggleGroup(_group.key)}>
                   <span class="material-symbols-rounded food-group-icon">{_group.icon}</span>
                   <span class="food-group-label">
@@ -2525,7 +2527,7 @@
                         : _categoryLabel(_group.key, $foodCategories, $foodsShowLabels)}
                   </span>
                   <span class="food-group-count">{_group.items.length}</span>
-                  <span class="material-symbols-rounded food-group-chevron" class:collapsed={collapsedGroups.has(_group.key)}>expand_more</span>
+                  <span class="material-symbols-rounded food-group-chevron" class:collapsed={!expandedGroups.has(_group.key)}>expand_more</span>
                 </button>
               </li>
             {:else}
