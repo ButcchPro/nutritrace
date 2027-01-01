@@ -1427,7 +1427,7 @@
         {/if}
       </div>
       <div class="sheet-footer">
-        {#if $goals[editStat?.id]}
+        {#if $goals[_goalStorageId(editStat?.id)]}
           <button class="btn btn-danger w-full" style="margin-bottom:8px" on:click={deleteGoal}>
             {$_('goals_page.editor.remove_goal')}
           </button>

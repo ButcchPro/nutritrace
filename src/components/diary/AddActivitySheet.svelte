@@ -388,6 +388,12 @@
       <button class="btn btn-primary btn-block" on:click={save} disabled={saving}>
         {saving ? $_('diary.activity.saving') : (entry ? $_('diary.activity.save_changes') : $_('diary.activity.add_to_diary'))}
       </button>
+      {#if entry}
+        <button class="btn btn-danger btn-block" style="margin-top:8px" on:click={() => dispatch('delete', { activity: entry })}>
+          <span class="material-symbols-rounded" style="font-size:16px;vertical-align:middle">delete</span>
+          {$_('common.delete')}
+        </button>
+      {/if}
     </div>
   </div>
 </Sheet>

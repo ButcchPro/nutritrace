@@ -2555,6 +2555,13 @@
                   {:else}OFF{/if}
                 </span>
               </button>
+              {#if source !== 'mealie' && source !== 'cooktrace' && source !== 'ctpantry'}
+                <button type="button" class="btn-icon item-more-btn"
+                  on:click|stopPropagation={() => longPress(item)}
+                  aria-label={$_('common.more_actions')} title={$_('common.more_actions')}>
+                  <span class="material-symbols-rounded">more_vert</span>
+                </button>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -2723,6 +2730,13 @@
                   <span class="material-symbols-rounded">info</span>
                 </button>
               {/if}
+              {#if !manageMode && !pickMode}
+                <button type="button" class="btn-icon item-more-btn"
+                  on:click|stopPropagation={() => longPress(food)}
+                  aria-label={$_('common.more_actions')} title={$_('common.more_actions')}>
+                  <span class="material-symbols-rounded">more_vert</span>
+                </button>
+              {/if}
             </li>
             {/if}
           {/each}
@@ -2847,6 +2861,13 @@
                     </span>
                   </div>
                 </button>
+                {#if !pickMode}
+                  <button type="button" class="btn-icon item-more-btn"
+                    on:click|stopPropagation={() => longPress(food)}
+                    aria-label={$_('common.more_actions')} title={$_('common.more_actions')}>
+                    <span class="material-symbols-rounded">more_vert</span>
+                  </button>
+                {/if}
               </li>
             {/each}
           </ul>
@@ -3560,6 +3581,7 @@
   .food-group-chevron.collapsed { transform: rotate(-90deg); }
   .food-item { overflow: hidden; }
   .meal-info-btn { flex-shrink: 0; margin-right: 8px; align-self: center; }
+  .item-more-btn { flex-shrink: 0; margin-right: 4px; align-self: center; color: var(--text-3); }
   .food-item-btn {
     display: flex;
     align-items: center;

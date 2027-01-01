@@ -198,6 +198,16 @@
     const next = ($fastingCustomPresets || []).filter((_, i) => i !== idx);
     fastingCustomPresets.set(next);
   }
+  async function _confirmRemoveCustomPreset(p, idx) {
+    if (await confirmDialog({
+      title: $_('ui_diary_widgets.fasting.preset_remove_title', { values: { name: p.name } }),
+      confirmText: $_('ui_diary_widgets.common.remove'),
+      cancelText: $_('common.cancel'),
+      dangerous: true,
+    })) {
+      _removeCustomPreset(idx);
+    }
+  }
 
   function _openEditStart() {
     if (!_active) return;
@@ -253,22 +263,20 @@
           </button>
         {/each}
         {#each ($fastingCustomPresets || []) as p, i}
-          <button class="fast-preset custom-preset"
-            class:active={!_showCustom && _selectedHours === p.hours}
-            on:click={() => { _showCustom = false; _selectedHours = p.hours; }}
-            on:contextmenu|preventDefault={async () => {
-              if (await confirmDialog({
-                title: $_('ui_diary_widgets.fasting.preset_remove_title', { values: { name: p.name } }),
-                confirmText: $_('ui_diary_widgets.common.remove'),
-                cancelText: $_('common.cancel'),
-                dangerous: true,
-              })) {
-                _removeCustomPreset(i);
-              }
-            }}
-            title={$_('ui_diary_widgets.fasting.long_press_remove')}>
-            {p.name}
-          </button>
+          <span class="fast-preset-item">
+            <button class="fast-preset custom-preset"
+              class:active={!_showCustom && _selectedHours === p.hours}
+              on:click={() => { _showCustom = false; _selectedHours = p.hours; }}
+              on:contextmenu|preventDefault={() => _confirmRemoveCustomPreset(p, i)}>
+              {p.name}
+            </button>
+            <button type="button" class="fast-preset-remove"
+              on:click={(e) => { e.stopPropagation(); _confirmRemoveCustomPreset(p, i); }}
+              aria-label={$_('common.delete')}
+              title={$_('common.delete')}>
+              <span class="material-symbols-rounded" style="font-size:16px">close</span>
+            </button>
+          </span>
         {/each}
         <button class="fast-preset" class:active={_showCustom}
           on:click={() => { _showCustom = true; if (!_customHours) _customHours = String(_selectedHours); }}>
@@ -377,6 +385,26 @@
   }
   .custom-preset { font-style: italic; }
   .custom-preset.active { font-style: normal; }
+  .fast-preset-item { display: inline-flex; align-items: stretch; }
+  .fast-preset-item .custom-preset {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-right: 0;
+  }
+  .fast-preset-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    padding: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 0;
+    border-radius: 0 99px 99px 0;
+    color: var(--text-3);
+    cursor: pointer;
+  }
+  .fast-preset-remove:hover { color: var(--danger); }
 
   .fast-custom { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .fast-custom .input { width: 90px; height: 32px; font-size: 13px; }

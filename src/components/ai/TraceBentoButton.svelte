@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import { _ } from 'svelte-i18n';
   import TraceFace from './TraceFace.svelte';
-  import { aiEffectivelyEnabled, quickLogEnabled } from '../../stores/settings.js';
+  import { aiEffectivelyEnabled } from '../../stores/settings.js';
   import { openTrace, requestTraceHold, traceUnread } from '../../stores/traceUi.js';
 
   export let variant = 'cell'; // 'cell' (legacy Bento cell) | 'header' (page header)
@@ -33,7 +33,7 @@
     centerX = rect.left + rect.width / 2;
     centerY = rect.top + rect.height / 2;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-    if ($quickLogEnabled && $aiEffectivelyEnabled) {
+    if ($aiEffectivelyEnabled) {
       holdTimer = setTimeout(() => {
         holdTimer = null;
         holdStarted = true;
@@ -102,7 +102,7 @@
     aria-label={holdStarted
       ? (cancelPreview ? $_('trace.fab.release_to_cancel') : $_('trace.fab.recording_release'))
       : $_('trace.fab.open_with_voice_hint')}
-    title={$quickLogEnabled ? $_('trace.fab.tap_chat_hold_voice') : $_('trace.fab.open_short')}
+    title={$_('trace.fab.tap_chat_hold_voice')}
   >
     <span class="trace-bento-icon">
       {#if holdStarted}

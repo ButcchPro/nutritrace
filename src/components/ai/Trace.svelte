@@ -31,7 +31,7 @@
   import { callAI, callAIProxy, TOOLS, setToolHandler } from '../../lib/aiChat.js';
   import { aiRequiresApiKey } from '../../lib/ai-endpoint.js';
   import { tracePanelRequest, traceHoldRequest, traceUnread } from '../../stores/traceUi.js';
-  import { aiEnabled, aiEffectivelyEnabled, envLocks, aiKeyVerified, aiAssistantName, aiApiKey, aiModel, aiBaseUrl, goals, mealNames, energyUnit, dateFormat, timeFormat, tempUnit, quickLogEnabled, aiGoalInsights, healthConnectEnabled, smartLogVoiceLang, usdaEnabled, usdaApiKey } from '../../stores/settings.js';
+  import { aiEnabled, aiEffectivelyEnabled, envLocks, aiKeyVerified, aiAssistantName, aiApiKey, aiModel, aiBaseUrl, goals, mealNames, energyUnit, dateFormat, timeFormat, tempUnit, aiGoalInsights, healthConnectEnabled, smartLogVoiceLang, usdaEnabled, usdaApiKey } from '../../stores/settings.js';
 
   // Resolve the configured voice-input language. Shared with SmartLogModal:
   // 'auto' (default) means use device locale; explicit BCP-47 tags override.
@@ -1152,6 +1152,7 @@
   // recording produces parsed items. Lives here so the gesture works on every
   // page (not just Diary).
   let showSmartLog = false;
+  let smartLogOpenMode = 'preParsed';
   let smartLogPreParsed = null;     // [{ item, candidates, best, source }, ...]
   let smartLogMeal = null;
   let smartLogText = '';
@@ -1201,7 +1202,7 @@
   let _commitNextTranscript = false;
 
   async function _startRecording() {
-    if (!$quickLogEnabled) return;
+    if (recordingMode) return;
     recordingMode = true;
     cancelPreview = false;
     _commitNextTranscript = true;
@@ -1335,11 +1336,26 @@
       const matches = await matchItems(parsed.items);
       smartLogPreParsed = matches;
       smartLogMeal = parsed.meal;
+      smartLogOpenMode = 'preParsed';
       showSmartLog = true;
     } catch (e) {
       console.error('[trace-hold] parse failed:', e);
       showError($_('ui_trace.voice.smart_log_parse_failed', { values: { error: e.message || $_('ui_trace.unknown_error') } }));
     }
+  }
+
+  function openSmartLog(mode = 'text') {
+    smartLogPreParsed = null;
+    smartLogMeal = null;
+    smartLogText = '';
+    smartLogOpenMode = mode;
+    showSmartLog = true;
+  }
+
+  function closeSmartLog() {
+    showSmartLog = false;
+    smartLogPreParsed = null;
+    smartLogOpenMode = 'preParsed';
   }
 
   // ── Chat ───────────────────────────────────────────────────────────────────
@@ -2547,6 +2563,13 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
       </div>
 
       <!-- Input bar -->
+      <div class="ai-smart-bar">
+        <button type="button" class="ai-smart-btn" on:click={() => openSmartLog('text')}
+          aria-label={$_('smart_log.title')}>
+          <span class="material-symbols-rounded">mic</span>
+          {$_('smart_log.title')}
+        </button>
+      </div>
       {#if attachedImage}
         <div class="ai-image-preview">
           <img src={attachedImage.preview} alt={$_('ui_trace.chat.attached_alt')} />
@@ -2573,17 +2596,17 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     </aside>
   {/if}
 
-  <!-- ── Smart Log modal — global mount, opens after a hold-to-record gesture ── -->
-  {#if showSmartLog && smartLogPreParsed}
+  <!-- ── Smart Log modal — global mount; visible button or hold-to-record ── -->
+  {#if showSmartLog && (smartLogOpenMode === 'preParsed' ? smartLogPreParsed : true)}
     <SmartLogModal
       date={localDateStr()}
       defaultMealSlot={0}
-      openMode="preParsed"
+      openMode={smartLogOpenMode}
       preParsedMatches={smartLogPreParsed}
       preParsedMeal={smartLogMeal}
       preParsedSourceText={smartLogText}
-      on:close={() => { showSmartLog = false; smartLogPreParsed = null; }}
-      on:saved={() => { showSmartLog = false; smartLogPreParsed = null; }}
+      on:close={closeSmartLog}
+      on:saved={closeSmartLog}
     />
   {/if}
 {/if}
@@ -2839,6 +2862,26 @@ Diary logging streak: ${ctx.streakText || '(unknown)'}`
     background: var(--surface-1);
     flex-shrink: 0;
   }
+  .ai-smart-bar {
+    display: flex;
+    padding: 0 16px 8px;
+    background: var(--surface-1);
+    flex-shrink: 0;
+  }
+  .ai-smart-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--surface-2);
+    color: var(--text-1);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .ai-smart-btn:hover { background: var(--surface-3); }
+  .ai-smart-btn .material-symbols-rounded { font-size: 18px; color: var(--accent); }
   .ai-textarea {
     flex: 1;
     resize: none;

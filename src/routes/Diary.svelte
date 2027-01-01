@@ -88,6 +88,13 @@
       showError(e?.message || $_('diary.errors.activity_delete_failed'));
     }
   }
+  function onActivityDeleteFromSheet(e) {
+    const activity = e.detail?.activity;
+    if (!activity) return;
+    showActivitySheet = false;
+    editingActivity = null;
+    onActivityDelete(activity);
+  }
   function openActivityActionSheet(a) {
     activityActionItem = a;
     _lockAndOpen(() => showActivityAction = true);
@@ -2235,6 +2242,13 @@
                     <span class="material-symbols-rounded split-chevron" class:split-chevron-open={_splitExpanded.has(item._i)}>expand_more</span>
                   </button>
                 {/if}
+                {#if !selectMode}
+                  <button type="button" class="btn-icon item-more-btn"
+                    on:click|stopPropagation={() => { actionItem = item; _lockAndOpen(() => showItemAction = true); }}
+                    aria-label={$_('common.more_actions')} title={$_('common.more_actions')}>
+                    <span class="material-symbols-rounded">more_vert</span>
+                  </button>
+                {/if}
               </div>
               {#if Array.isArray(item._splitItems) && item._splitItems.length > 0 && _splitExpanded.has(item._i)}
                 <div class="split-children">
@@ -2289,6 +2303,13 @@
                         </span>
                       </div>
                     </button>
+                    {#if !selectMode}
+                      <button type="button" class="btn-icon item-more-btn"
+                        on:click|stopPropagation={() => { actionItem = qItem; _lockAndOpen(() => showItemAction = true); }}
+                        aria-label={$_('common.more_actions')} title={$_('common.more_actions')}>
+                        <span class="material-symbols-rounded">more_vert</span>
+                      </button>
+                    {/if}
                   </div>
                 {/each}
               {:else}
@@ -2325,6 +2346,12 @@
                       aria-label={_expanded ? $_('ui_diary.quick_calories.collapse_entries') : $_('ui_diary.quick_calories.expand_entries')}
                       title={_expanded ? $_('ui_diary.quick_calories.collapse_entries') : $_('ui_diary.quick_calories.expand_entries')}>
                       <span class="material-symbols-rounded split-chevron" class:split-chevron-open={_expanded}>expand_more</span>
+                    </button>
+                  {:else if !selectMode}
+                    <button type="button" class="btn-icon item-more-btn"
+                      on:click|stopPropagation={() => { actionItem = _quickItems[0]; _lockAndOpen(() => showItemAction = true); }}
+                      aria-label={$_('common.more_actions')} title={$_('common.more_actions')}>
+                      <span class="material-symbols-rounded">more_vert</span>
                     </button>
                   {/if}
                 </div>
@@ -2441,6 +2468,11 @@
                       {#if a.duration_min}{a.duration_min} min{/if}{#if a.duration_min && a.distance} | {/if}{#if a.distance}{@const _dStr = String(a.distance).trim()}{_dStr}{#if /^\d+(\.\d+)?$/.test(_dStr)} {$distUnit || 'mi'}{/if}{/if}{#if (a.duration_min || a.distance)} | {/if}<span style="color:var(--success)">−{_aEnergy.value.toLocaleString($locale || undefined)} {_energyUnitLabel}</span>{#if a.source === 'ai_estimated'} | <span class="text-3" title={$_('ui_diary.activity.estimated_title')}>{$_('diary.activity.estimated_short')}</span>{/if}
                     </span>
                   </div>
+                </button>
+                <button type="button" class="btn-icon item-more-btn"
+                  on:click|stopPropagation={() => openActivityActionSheet(a)}
+                  aria-label={$_('common.more_actions')} title={$_('common.more_actions')}>
+                  <span class="material-symbols-rounded">more_vert</span>
                 </button>
               </div>
             {/each}
@@ -3195,7 +3227,7 @@
   </div>
 </Sheet>
 
-<AddActivitySheet bind:open={showActivitySheet} date={$currentDate} entry={editingActivity} on:close={() => editingActivity = null} />
+<AddActivitySheet bind:open={showActivitySheet} date={$currentDate} entry={editingActivity} on:close={() => editingActivity = null} on:delete={onActivityDeleteFromSheet} />
 
 <QuickCaloriesSheet bind:open={_quickSheetOpen} meal={_quickSheetMeal} mealName={meals[_quickSheetMeal] || ''} />
 
@@ -4275,6 +4307,11 @@
     cursor: pointer;
     padding: 0;
     color: var(--text-1);
+  }
+  .item-more-btn {
+    flex-shrink: 0;
+    padding: 6px;
+    color: var(--text-3);
   }
   .item-thumb-placeholder {
     width: 52px; height: 52px;
