@@ -859,6 +859,7 @@
     "sources": {
       "local": "Библиотека",
       "all": "Все",
+      "more_sources": "Ещё источники",
       "from_others": "От других пользователей",
       "mealie": "Mealie",
       "shared": "Общие"
@@ -3112,6 +3113,10 @@
     "off_completeness": {
       "title": "Полнота данных OFF: {percent}%",
       "aria": "Полнота данных: {percent}%"
+    },
+    "coverage": {
+      "incomplete": "неполный профиль",
+      "missing": "Неполный профиль нутриентов. Не хватает: {missing}"
     },
     "usda_badge": {
       "title": "USDA: {type}",

@@ -5,7 +5,7 @@
   import {
     foodsShowCategories, foodsShowLabels, foodsShowNotes, foodsShowThumbnails,
     foodsShowYesterdayMeals, foodsSort, mealsSort, recipesSort,
-    foodsDefaultSource, offEnabled, usdaEnabled,
+    foodsDefaultSource,
     barcodeBeep, barcodeFlashlight, cropPhotos,
   } from '../../stores/settings.js';
   import { DB } from '../../lib/db.js';
@@ -55,11 +55,9 @@
         <div class="setting-desc">{$_('settings_foods_picker.default_source_desc')}</div>
       </div>
       <div class="select-wrap" style="width:160px">
-        <select class="select sel-sm" value={$foodsDefaultSource} on:change={e => foodsDefaultSource.set(e.target.value)}>
+        <select class="select sel-sm" value={['all','local','mealie'].includes($foodsDefaultSource) ? $foodsDefaultSource : 'all'} on:change={e => foodsDefaultSource.set(e.target.value)}>
           <option value="all">{$_('foods.sources.all')}</option>
           <option value="local">{$_('foods.sources.local')}</option>
-          {#if $offEnabled}<option value="off">OFF</option>{/if}
-          {#if $usdaEnabled}<option value="usda">USDA</option>{/if}
           {#if _mealieEnabled}<option value="mealie">Mealie</option>{/if}
         </select>
       </div>

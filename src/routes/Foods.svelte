@@ -24,6 +24,7 @@
   import { API, USDA, NtApi } from '../lib/api.js';
   import { lookupBarcodeFood } from '../lib/barcode-lookup.js';
   import { Nutrition } from '../lib/nutrition.js';
+  import { assessNutrition } from '../lib/nutrition-coverage.js';
   import { Mealie } from '../lib/mealieApi.js';
   import { CookTrace } from '../lib/cooktraceApi.js';
   import { offlineState } from '../lib/offline-api.js';
@@ -94,6 +95,7 @@
     _prevTab = activeTab;
     activeCategoryFilter = '';
     expandedGroups = new Set();
+    advancedSourcesOpen = false;
     // Re-poll sharing counts so the From Others filter appears for the new
     // tab's category if a peer just shared something.
     refreshSharingStatus();
@@ -130,7 +132,10 @@
   // foods frequently prefer 'all' so it fans out to OFF/USDA/Mealie on
   // every visit rather than starting on My Foods. Existing users default
   // to 'local' (unchanged behaviour).
-  let searchSource = foodsDefaultSource.get() || 'local';
+  const _savedSource = foodsDefaultSource.get();
+  let searchSource = (_savedSource === 'off' || _savedSource === 'usda') ? 'all' : (_savedSource || 'all');
+  const _advancedSourceValues = new Set(['off', 'usda']);
+  let advancedSourcesOpen = false;
   const _mealieEnabled = DB.getSetting('mealieEnabled',  false);
   // CookTrace serves recipes, so its chip only makes sense on the Recipes
   // tab (activeTab === 2). Mirrors Mealie's Foods-tab-only gate: an
@@ -142,10 +147,11 @@
   // 'all' (issue #96) is prepended once there are >= 2 sources so the option
   // is only offered when it actually merges something. Fires everything in
   // parallel and shows results grouped by source with per-row source badges.
-  $: _perSourceOptions = [
+  // Primary chips stay simple: Local plus non-OFF/USDA libraries. OFF and
+  // USDA remain searchable through unified 'all' mode, but their single-source
+  // chips are demoted behind the advanced "more sources" control.
+  $: _primarySourceOptions = [
     { value: 'local',  label: $_('foods.sources.local')  },
-    ...(activeTab === 0 && $offEnabled    ? [{ value: 'off',    label: 'OFF' }] : []),
-    ...(activeTab === 0 && $usdaEnabled   ? [{ value: 'usda',   label: 'USDA' }] : []),
     ...(activeTab === 0 && _mealieEnabled ? [{ value: 'mealie', label: 'Mealie' }] : []),
     // CookTrace appears on both content tabs, backed by different
     // endpoints: pantry rows on Foods, recipes on Recipes. Distinct
@@ -154,10 +160,22 @@
     ...(activeTab === 2 && _cooktraceEnabled ? [{ value: 'cooktrace', label: 'CookTrace' }] : []),
     ...(_tabHasShared  ? [{ value: 'shared', label: $_('foods.sources.from_others') }] : []),
   ];
+  $: _advancedSourceOptions = [
+    ...(activeTab === 0 && $offEnabled    ? [{ value: 'off',    label: 'OFF' }] : []),
+    ...(activeTab === 0 && $usdaEnabled   ? [{ value: 'usda',   label: 'USDA' }] : []),
+  ];
+  $: _perSourceOptions = [..._primarySourceOptions, ..._advancedSourceOptions];
   $: availableSources = _perSourceOptions.length >= 2
-    ? [{ value: 'all', label: $_('foods.sources.all') }, ..._perSourceOptions]
+    ? [{ value: 'all', label: $_('foods.sources.all') }, ..._primarySourceOptions, ..._advancedSourceOptions]
     : _perSourceOptions;
+  $: _primarySourceChips = availableSources.filter(s => !_advancedSourceValues.has(s.value));
+  $: _advancedSourceChips = availableSources.filter(s => _advancedSourceValues.has(s.value));
   $: _sourceLabel = availableSources.find(s => s.value === searchSource)?.label || '';
+  // A saved legacy off/usda default or a disabled source falls back to the
+  // unified search when possible, otherwise to the local library.
+  $: if (!availableSources.some(s => s.value === searchSource)) {
+    searchSource = availableSources.some(s => s.value === 'all') ? 'all' : 'local';
+  }
 
   // ── Per-source quality-tier filters ──────────────────────────────────────
   // Backdrop-pattern dropdown attached to the OFF + USDA source chips (via
@@ -311,6 +329,24 @@
       case 'Branded': return $_('foods.tier.usda_branded');
       case 'Experimental': return $_('foods.tier.usda_experimental');
       default: return t;
+    }
+  }
+  function _nutrientLabel(id) {
+    switch (id) {
+      case 'calories': return $_('nutriments.calories');
+      case 'proteins': return $_('nutriments.proteins');
+      case 'carbohydrates': return $_('nutriments.carbohydrates');
+      case 'fat': return $_('nutriments.fat');
+      case 'fiber': return $_('nutriments.fiber');
+      case 'sugars': return $_('nutriments.sugars');
+      case 'saturated-fat': return $_('nutriments.saturated-fat');
+      case 'sodium': return $_('nutriments.sodium');
+      case 'cholesterol': return $_('nutriments.cholesterol');
+      case 'calcium': return $_('nutriments.calcium');
+      case 'iron': return $_('nutriments.iron');
+      case 'potassium': return $_('nutriments.potassium');
+      case 'vitamin-d': return $_('nutriments.vitamin-d');
+      default: return id;
     }
   }
 
@@ -686,34 +722,44 @@
   // to the 'shared' chip.
   $: { if (searchSource === 'all' && _tabHasShared && !groupFoods.length && !groupMeals.length && !groupRecipes.length) loadGroupCatalogue(); }
 
-  // Merged results for 'all' mode. Each entry is { source, item } so the row
-  // renderer can dispatch the right pick action and stamp the right badge.
-  // Ordering: Local first (user's own data), then Shared, then Mealie
-  // (self-hosted curated), then OFF (community brand-name catalogue), then
-  // USDA (verified generic reference). OFF-before-USDA matches how users
-  // actually search — familiar brand-name products usually come from OFF
-  // (Nutella, Cheerios); USDA is stronger on generic/verified nutrition
-  // reference entries and reads naturally as the "fallback / dig deeper"
-  // tier below the brand-name results.
-  // _allModeItems runs in 'all' mode (either the user tapped 'All' OR they
-  // entered multi mode via long-press, which flips searchSource to 'all').
-  // The _isSourceActive() gate short-circuits any sources the user has
-  // filtered out via multi-select — pinned set empty = show everything
-  // (regular all mode), pinned set populated = show only those sources.
-  //
-  // The OFF completeness + USDA data-type tier filters ALSO apply here
-  // (not just in dedicated OFF/USDA single-source mode) — filtering
-  // happens at the item level so multi-source results still honour the
-  // user's tier picks within each source.
-  $: _allModeItems = searchSource !== 'all' ? [] : [
-    ...(_isSourceActive('local')  ? (_ownList || []).filter(f => search.trim() ? _fuzzyMatch(f, search) : false).map(item => ({ source: 'local',  item })) : []),
-    ...(_isSourceActive('shared') && _tabHasShared ? (_groupList || []).filter(f => search.trim() ? _fuzzyMatch(f, search) : false).map(item => ({ source: 'shared', item })) : []),
-    ...(_isSourceActive('mealie') ? (mealieResults || []).map(item => ({ source: 'mealie', item })) : []),
-    ...(_isSourceActive('cooktrace') ? (cooktraceResults || []).map(item => ({ source: 'cooktrace', item })) : []),
-    ...(_isSourceActive('ctpantry') ? (ctPantryResults || []).map(item => ({ source: 'ctpantry', item })) : []),
-    ...(_isSourceActive('off')    ? (offResults    || []).filter(f => !offTiersFiltered  || offTiersActive.has(_bucketOff(f.completeness))).map(item => ({ source: 'off',    item })) : []),
-    ...(_isSourceActive('usda')   ? (usdaResults   || []).filter(f => !usdaTiersFiltered || usdaTiersActive.has(f.dataType || 'unknown')).map(item => ({ source: 'usda',   item })) : []),
-  ];
+  // Completeness drives the order of unified search results: complete
+  // profiles come first, incomplete ones stay below with a visible warning.
+  // Source order only breaks ties within the same completeness level.
+  const _COVERAGE_LEVEL_RANK = { complete: 0, partial: 1, sparse: 2, empty: 3 };
+  const _ALL_SOURCE_RANK = { local: 0, shared: 1, mealie: 2, cooktrace: 3, ctpantry: 4, off: 5, usda: 6 };
+  function _allItemCoverage(source, item) {
+    if (source === 'off') {
+      const remembered = item?.barcode ? API.offNutritionInfo(item.barcode) : null;
+      const present = Array.isArray(item?._offPresent) ? item._offPresent : remembered?.present;
+      return assessNutrition(item?.nutrition, Array.isArray(present) ? { present } : { requirePositive: true });
+    }
+    if (source === 'local' || source === 'shared') {
+      return assessNutrition(item?.nutrition, { requirePositive: true });
+    }
+    return assessNutrition(item?.nutrition);
+  }
+
+  // Merged results for unified 'all' mode. OFF/USDA tier filters still apply
+  // at item level, and pinnedSources narrows the set when the user has chosen
+  // an explicit multi-source subset.
+  $: _allModeItems = (() => {
+    if (searchSource !== 'all') return [];
+    const rows = [
+      ...(_isSourceActive('local')  ? (_ownList || []).filter(f => search.trim() ? _fuzzyMatch(f, search) : false).map(item => ({ source: 'local',  item })) : []),
+      ...(_isSourceActive('shared') && _tabHasShared ? (_groupList || []).filter(f => search.trim() ? _fuzzyMatch(f, search) : false).map(item => ({ source: 'shared', item })) : []),
+      ...(_isSourceActive('mealie') ? (mealieResults || []).map(item => ({ source: 'mealie', item })) : []),
+      ...(_isSourceActive('cooktrace') ? (cooktraceResults || []).map(item => ({ source: 'cooktrace', item })) : []),
+      ...(_isSourceActive('ctpantry') ? (ctPantryResults || []).map(item => ({ source: 'ctpantry', item })) : []),
+      ...(_isSourceActive('off')    ? (offResults    || []).filter(f => !offTiersFiltered  || offTiersActive.has(_bucketOff(f.completeness))).map(item => ({ source: 'off',    item })) : []),
+      ...(_isSourceActive('usda')   ? (usdaResults   || []).filter(f => !usdaTiersFiltered || usdaTiersActive.has(f.dataType || 'unknown')).map(item => ({ source: 'usda',   item })) : []),
+    ];
+    for (const row of rows) row.coverage = _allItemCoverage(row.source, row.item);
+    rows.sort((a, b) =>
+      _COVERAGE_LEVEL_RANK[a.coverage.level] - _COVERAGE_LEVEL_RANK[b.coverage.level]
+      || _ALL_SOURCE_RANK[a.source] - _ALL_SOURCE_RANK[b.source]
+      || (b.coverage.present_total || 0) - (a.coverage.present_total || 0));
+    return rows;
+  })();
 
   function _pickBySource(source, item) {
     if (source === 'mealie') return pickMealieRecipe(item);
@@ -878,6 +924,11 @@
       return ai !== bi ? ai - bi : a.localeCompare(b);
     });
   })();
+  // With unified search as the default, an empty query is still the local
+  // library browser, so category filtering must work in both local mode and
+  // unified mode before the user types a query.
+  $: _showCategoryFilters = (searchSource === 'local' || (searchSource === 'all' && !search.trim()))
+    && $foodsShowCategories && _filterCategories.length > 0;
 
   function _categoryLabel(name, custom, showLabels) {
     const hit = (custom || []).find(c => _catName(c) === name);
@@ -924,7 +975,8 @@
 
   // The main library list is grouped only while browsing (no search query and
   // no single-category filter). Search/filter views stay flat and compact.
-  $: _useGroupedList = searchSource === 'local' && !search.trim() && !activeCategoryFilter && !manageMode;
+  $: _useGroupedList = (searchSource === 'local' || searchSource === 'all')
+    && !search.trim() && !activeCategoryFilter && !manageMode;
   $: _groupSections = _useGroupedList ? _buildLibraryGroups(filteredList, activeTab) : [];
   $: _renderEntries = (() => {
     if (!_useGroupedList) {
@@ -2053,73 +2105,90 @@
      .foods-filter-rail (vertical list). Same event handlers +
      state either way — snippet-driven so behavior stays in one
      place while the layout adapts. -->
+{#snippet sourceChip(src)}
+  {#if src.value === 'off'}
+    <div class="source-chip-wrap">
+      <button class="source-chip source-chip-split"
+              class:active={activeChips.off}
+              on:click={() => _onChipTap('off')}
+              on:contextmenu|preventDefault={() => _toggleChipInMulti('off')}
+              on:touchstart|passive={(e) => _startChipLongPress('off', e)}
+              on:touchmove|passive={_maybeCancelChipLongPress}
+              on:touchend={_cancelChipLongPress}
+              on:touchcancel={_cancelChipLongPress}>
+        {src.label}
+        {#if offTiersFiltered}<span class="tier-active-dot" title={$_('ui_foods.tier.off_active')}></span>{/if}
+      </button>
+      <button class="source-chip-caret"
+              class:active={activeChips.off}
+              class:open={offDropdownOpen}
+              bind:this={offCaretEl}
+              on:click={openOffDropdown}
+              aria-label={$_('ui_foods.tier.filter_off_aria')}
+              aria-expanded={offDropdownOpen}>
+        <span class="material-symbols-rounded">expand_more</span>
+      </button>
+    </div>
+  {:else if src.value === 'usda'}
+    <div class="source-chip-wrap">
+      <button class="source-chip source-chip-split"
+              class:active={activeChips.usda}
+              on:click={() => _onChipTap('usda')}
+              on:contextmenu|preventDefault={() => _toggleChipInMulti('usda')}
+              on:touchstart|passive={(e) => _startChipLongPress('usda', e)}
+              on:touchmove|passive={_maybeCancelChipLongPress}
+              on:touchend={_cancelChipLongPress}
+              on:touchcancel={_cancelChipLongPress}>
+        {src.label}
+        {#if usdaTiersFiltered}<span class="tier-active-dot" title={$_('ui_foods.tier.usda_active')}></span>{/if}
+      </button>
+      <button class="source-chip-caret"
+              class:active={activeChips.usda}
+              class:open={usdaDropdownOpen}
+              bind:this={usdaCaretEl}
+              on:click={openUsdaDropdown}
+              aria-label={$_('ui_foods.tier.filter_usda_aria')}
+              aria-expanded={usdaDropdownOpen}>
+        <span class="material-symbols-rounded">expand_more</span>
+      </button>
+    </div>
+  {:else}
+    <button class="source-chip"
+            class:active={activeChips[src.value]}
+            on:click={() => _onChipTap(src.value)}
+            on:contextmenu|preventDefault={() => _toggleChipInMulti(src.value)}
+            on:touchstart|passive={(e) => _startChipLongPress(src.value, e)}
+            on:touchmove|passive={_maybeCancelChipLongPress}
+            on:touchend={_cancelChipLongPress}
+            on:touchcancel={_cancelChipLongPress}>
+      {src.label}
+    </button>
+  {/if}
+{/snippet}
+
 {#snippet sourceChips()}
   {#if availableSources.length > 1}
-    {#each availableSources as src}
-      {#if src.value === 'off'}
-        <div class="source-chip-wrap">
-          <button class="source-chip source-chip-split"
-                  class:active={activeChips.off}
-                  on:click={() => _onChipTap('off')}
-                  on:contextmenu|preventDefault={() => _toggleChipInMulti('off')}
-                  on:touchstart|passive={(e) => _startChipLongPress('off', e)}
-                  on:touchmove|passive={_maybeCancelChipLongPress}
-                  on:touchend={_cancelChipLongPress}
-                  on:touchcancel={_cancelChipLongPress}>
-            {src.label}
-            {#if offTiersFiltered}<span class="tier-active-dot" title={$_('ui_foods.tier.off_active')}></span>{/if}
-          </button>
-          <button class="source-chip-caret"
-                  class:active={activeChips.off}
-                  class:open={offDropdownOpen}
-                  bind:this={offCaretEl}
-                  on:click={openOffDropdown}
-                  aria-label={$_('ui_foods.tier.filter_off_aria')}
-                  aria-expanded={offDropdownOpen}>
-            <span class="material-symbols-rounded">expand_more</span>
-          </button>
-        </div>
-      {:else if src.value === 'usda'}
-        <div class="source-chip-wrap">
-          <button class="source-chip source-chip-split"
-                  class:active={activeChips.usda}
-                  on:click={() => _onChipTap('usda')}
-                  on:contextmenu|preventDefault={() => _toggleChipInMulti('usda')}
-                  on:touchstart|passive={(e) => _startChipLongPress('usda', e)}
-                  on:touchmove|passive={_maybeCancelChipLongPress}
-                  on:touchend={_cancelChipLongPress}
-                  on:touchcancel={_cancelChipLongPress}>
-            {src.label}
-            {#if usdaTiersFiltered}<span class="tier-active-dot" title={$_('ui_foods.tier.usda_active')}></span>{/if}
-          </button>
-          <button class="source-chip-caret"
-                  class:active={activeChips.usda}
-                  class:open={usdaDropdownOpen}
-                  bind:this={usdaCaretEl}
-                  on:click={openUsdaDropdown}
-                  aria-label={$_('ui_foods.tier.filter_usda_aria')}
-                  aria-expanded={usdaDropdownOpen}>
-            <span class="material-symbols-rounded">expand_more</span>
-          </button>
-        </div>
-      {:else}
-        <button class="source-chip"
-                class:active={activeChips[src.value]}
-                on:click={() => _onChipTap(src.value)}
-                on:contextmenu|preventDefault={() => _toggleChipInMulti(src.value)}
-                on:touchstart|passive={(e) => _startChipLongPress(src.value, e)}
-                on:touchmove|passive={_maybeCancelChipLongPress}
-                on:touchend={_cancelChipLongPress}
-                on:touchcancel={_cancelChipLongPress}>
-          {src.label}
-        </button>
-      {/if}
+    {#each _primarySourceChips as src}
+      {@render sourceChip(src)}
     {/each}
+    {#if _advancedSourceChips.length > 0}
+      <button class="source-chip source-chip-more" type="button"
+        aria-expanded={advancedSourcesOpen || _advancedSourceValues.has(searchSource)}
+        on:click={() => advancedSourcesOpen = !advancedSourcesOpen}>
+        {$_('foods.sources.more_sources')}
+        <span class="material-symbols-rounded">{advancedSourcesOpen ? 'expand_less' : 'expand_more'}</span>
+      </button>
+      {#if advancedSourcesOpen || _advancedSourceValues.has(searchSource)}
+        {#each _advancedSourceChips as src}
+          {@render sourceChip(src)}
+        {/each}
+      {/if}
+    {/if}
   {/if}
 {/snippet}
 
 {#snippet catChips()}
-  {#if searchSource === 'local' && $foodsShowCategories && _filterCategories.length > 0}
+  {#if _showCategoryFilters}
     <button class="cat-chip" class:active={!activeCategoryFilter}
       on:click={() => activeCategoryFilter = ''}>{$_('foods.category_all')}</button>
     {#each _filterCategories as cat}
@@ -2245,13 +2314,13 @@
           {@render sourceChips()}
         </div>
       {/if}
-      {#if searchSource === 'local' && $foodsShowCategories && _filterCategories.length > 0}
+      {#if _showCategoryFilters}
         <p class="foods-filter-heading">{$_('settings.categories.section')}</p>
         <div class="foods-rail-chips foods-rail-cats">
           {@render catChips()}
         </div>
       {/if}
-      {#if availableSources.length <= 1 && !(searchSource === 'local' && $foodsShowCategories && _filterCategories.length > 0)}
+      {#if availableSources.length <= 1 && !_showCategoryFilters}
         <!-- Rail would be empty otherwise — leave a low-key hint so
              the column doesn't render as a mysteriously-empty box. -->
         <p class="foods-filter-empty">{$_('ui_foods.filters.none')}</p>
@@ -2318,7 +2387,7 @@
   {/if}
 
   <div class="page-content">
-    {#if searchSource === 'all'}
+    {#if searchSource === 'all' && search.trim()}
       <!-- ── All: merged results from every enabled source ─────────────────── -->
       {#if !search.trim()}
         <div class="empty-state">
@@ -2340,7 +2409,7 @@
           <!-- #191 (@systems-monitor): index-suffixed key so a duplicate
                code / slug within a source can't crash the render. Same
                reasoning as the visibleApiResults each below. -->
-          {#each _allModeItems as { source, item }, i (source + ':' + (item.id || item.slug || item.barcode || item.name || 'x') + ':' + i)}
+          {#each _allModeItems as { source, item, coverage }, i (source + ':' + (item.id || item.slug || item.barcode || item.name || 'x') + ':' + i)}
             {@const isMealie = source === 'mealie'}
             {@const isCookTrace = source === 'cooktrace'}
             {@const isCtPantry = source === 'ctpantry'}
@@ -2418,6 +2487,15 @@
                     {/if}
                     {#if source === 'shared' && item._shared_by}<span class="food-kcal text-sm" style="color:var(--accent)">{$_('ui_foods.shared.by', { values: { name: item._shared_by } })}</span>{/if}
                   {/if}
+                  {#if coverage.level !== 'complete'}
+                    {@const _missing = [...coverage.missing_core, ...coverage.missing_extended].map(_nutrientLabel).join(', ')}
+                    <span class="profile-warning"
+                      title={$_('ui_foods.coverage.missing', { values: { missing: _missing } })}
+                      aria-label={$_('ui_foods.coverage.missing', { values: { missing: _missing } })}>
+                      <span class="material-symbols-rounded">warning</span>
+                      {$_('ui_foods.coverage.incomplete')}
+                    </span>
+                  {/if}
                 </div>
                 <span class="source-badge source-badge-{source}">
                   {#if source === 'local'}{$_('foods.sources.local')}
@@ -2476,7 +2554,7 @@
         {/if}
       {/if}
 
-    {:else if searchSource === 'local' || searchSource === 'shared' || (activeTab !== 0 && searchSource !== 'cooktrace')}
+    {:else if searchSource === 'local' || searchSource === 'shared' || searchSource === 'all' || (activeTab !== 0 && searchSource !== 'cooktrace')}
       <!-- ── Local list ─────────────────────────────────────────────────────── -->
       {#if _initialLoading && filteredList.length === 0 && !loadError}
         <!-- #178 — hold the empty state while the initial fetch is in
@@ -3533,6 +3611,16 @@
   .source-badge-mealie { background: rgba(251, 146, 60, 0.14); color: rgb(234, 128, 42); }
   .source-badge-usda   { background: rgba(59, 130, 246, 0.14); color: rgb(59, 130, 246); }
   .source-badge-off    { background: rgba(148, 163, 184, 0.18); color: rgb(148, 163, 184); }
+  .profile-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 2px;
+    color: var(--warning, #b26b00);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .profile-warning .material-symbols-rounded { font-size: 14px; }
   /* Both CookTrace surfaces (recipes on the Recipes tab, pantry rows on
      the Foods tab) share one badge colour: same upstream app, and the
      tab already disambiguates which endpoint produced the row. */
@@ -3726,6 +3814,12 @@
     color: var(--surface-1);
     font-weight: 600;
   }
+  .source-chip-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .source-chip-more .material-symbols-rounded { font-size: 18px; }
 
   /* Split source chip — left half selects source, right half opens a
      tier filter dropdown. Wrapper is a plain flex container (no

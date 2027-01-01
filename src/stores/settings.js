@@ -648,7 +648,9 @@ export const recipesSort            = createSettingStore('recipesSort',         
 // switch to 'all' to fan out across OFF/USDA/Mealie every visit
 // (requested via #128). Foods.svelte reads this on mount and initialises
 // searchSource from it.
-export const foodsDefaultSource     = createSettingStore('foodsDefaultSource',     'local');
+// Unified search (library + OFF + USDA and other enabled sources) is the
+// default; "local" keeps the fast library-only mode for power users.
+export const foodsDefaultSource     = createSettingStore('foodsDefaultSource',     'all');
 
 // Legacy release-check cadence. The web/PWA client polls the service worker
 // on a fixed four-hour cadence and no longer exposes an Updates panel; keep

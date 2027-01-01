@@ -54,7 +54,7 @@ test('the library list groups by category, puts favorites first and hides favori
 });
 
 test('search and category filters stay flat; browsing uses groups', () => {
-  assert.match(foods, /\$: _useGroupedList = searchSource === 'local' && !search\.trim\(\) && !activeCategoryFilter && !manageMode;/);
+  assert.match(foods, /\$: _useGroupedList = \(searchSource === 'local' \|\| searchSource === 'all'\)\s*&& !search\.trim\(\) && !activeCategoryFilter && !manageMode;/);
   assert.match(foods, /\$: _renderEntries = \(\(\) => \{[\s\S]*?if \(!_useGroupedList\) \{[\s\S]*?const flat = \(search \|\| activeCategoryFilter\)[\s\S]*?\? filteredList/);
   assert.match(foods, /\$: _filterCategories = \(\(\) => \{[\s\S]*?for \(const item of \(_ownList \|\| \[\]\)\)[\s\S]*?const category = item\.categories && item\.categories\[0\];/);
 });

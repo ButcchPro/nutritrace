@@ -860,6 +860,7 @@
       "local": "Library",
       "from_others": "From Others",
       "all": "All",
+      "more_sources": "More sources",
       "shared": "Shared",
       "mealie": "Mealie"
     },
@@ -3112,6 +3113,10 @@
     "off_completeness": {
       "title": "OFF data completeness: {percent}%",
       "aria": "Data completeness {percent}%"
+    },
+    "coverage": {
+      "incomplete": "incomplete profile",
+      "missing": "Incomplete nutrient profile. Missing: {missing}"
     },
     "usda_badge": {
       "title": "USDA {type}",
