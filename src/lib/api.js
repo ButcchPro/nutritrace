@@ -207,8 +207,13 @@ const _OFF_NUTRIENTS = [
   ['b6', 'vitamin-b6', 1000],
   ['b9', 'vitamin-b9', 1000000],
   ['b12', 'vitamin-b12', 1000000],
+  ['biotin', 'biotin', 1000000],
+  ['pantothenic-acid', 'pantothenic-acid', 1000],
   ['zinc', 'zinc', 1000],
   ['phosphorus', 'phosphorus', 1000],
+  ['iodine', 'iodine', 1000000],
+  ['selenium', 'selenium', 1000000],
+  ['copper', 'copper', 1000],
 ];
 
 // #241: what Open Food Facts actually has for each product seen this session,
@@ -739,6 +744,9 @@ const _USDA_NUTRIENT_MAP = {
   1090: 'magnesium',       // mg
   1095: 'zinc',            // mg
   1091: 'phosphorus',      // mg
+  1098: 'copper',          // mg
+  1100: 'iodine',          // mcg
+  1103: 'selenium',        // mcg
   1162: 'vitamin-c',       // mg
   1106: 'vitamin-a',       // mcg
   1114: 'vitamin-d',       // mcg
@@ -750,6 +758,8 @@ const _USDA_NUTRIENT_MAP = {
   1175: 'b6',              // mg
   1177: 'b9',              // mcg (folate)
   1178: 'b12',             // mcg
+  1170: 'pantothenic-acid', // mg
+  1176: 'biotin',          // mcg
 };
 
 const USDA = {
