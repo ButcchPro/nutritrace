@@ -28,7 +28,7 @@
   import ActionSheet  from '../components/ui/ActionSheet.svelte';
   import UnitPicker   from '../components/ui/UnitPicker.svelte';
   import TimePicker   from '../components/ui/TimePicker.svelte';
-  import { scaleFactor as _unitScaleFactor, amountAndUnit } from '../lib/units.js';
+  import { scaleFactor as _unitScaleFactor, amountAndUnit, validUnitsForFood, convertQuantity, quantityLabelKey } from '../lib/units.js';
   import { showSuccess, showError, showInfo } from '../stores/toast.js';
   import { confirmDialog } from '../stores/confirmDialog.js';
   import {
@@ -54,7 +54,7 @@
            fastingEnabled,
            wellnessEnabled,
            notifMealReminders,
-           diaryShowCompletion, diaryDefaultField,
+           diaryShowCompletion,
            diaryRailShowSummary, diaryRailShowWater, diaryRailShowBodyStats,
            diaryRailShowActivity as diaryRailShowActivityWidget,
            diaryRailShowNotes,
@@ -122,7 +122,7 @@
   let editItem         = null;
   let editPortion      = 100;   // food's base serving size — reference only
   let editUnit         = 'g';
-  let editQuantity     = 1;     // number of servings — drives nutrition calc
+  let _editPrevUnit    = 'g';
   let showEditSheet    = false;
   // Autofocus + Enter-submit for the edit-item sheet (#170). Same pattern
   // as the qty-prompt sheet: on open, focus the first numeric input inside
@@ -134,9 +134,8 @@
   // value so typing replaces it instead of appending. Matches the
   // Body Stats weight-edit pattern.
   $: if (showEditSheet) tick().then(() => {
-    // #224: Serving Size or Number of Servings per Default Field; the
-    // Quick Calories branch has neither, so its first number box is used.
-    focusDefaultField(_editSheetEl, $diaryDefaultField);
+    // The single quantity box (Quick Calories falls back to its kcal box).
+    focusDefaultField(_editSheetEl, 'portion');
   });
   function _onEditSheetKey(e) {
     if (e.key !== 'Enter') return;
@@ -270,9 +269,10 @@
 
   function openEditItem(item) {
     editItem     = item;
-    editPortion  = item.portion || item.amount || 100;
+    const basePortion = parseFloat(item.portion || item.amount) || 100;
+    editPortion  = Math.round(basePortion * (parseFloat(item.quantity) || 1) * 100) / 100;
     editUnit     = item.unit || 'g';
-    editQuantity = item.quantity || 1;
+    _editPrevUnit = editUnit;
     editLoggedTime = _isoToHm(item.addedAt || item.dateTime);
     _editChildContext = null;
     if (item?.type === 'quick_calories') {
@@ -295,9 +295,10 @@
   // recompute via Nutrition.calculate sum-of-children).
   function openEditChild(parentIdx, childIdx, child) {
     editItem     = child;
-    editPortion  = child.portion || child.amount || 100;
+    const basePortion = parseFloat(child.portion || child.amount) || 100;
+    editPortion  = Math.round(basePortion * (parseFloat(child.quantity) || 1) * 100) / 100;
     editUnit     = child.unit || 'g';
-    editQuantity = child.quantity || 1;
+    _editPrevUnit = editUnit;
     _editChildContext = { parentIdx, childIdx };
     _lockAndOpen(() => showEditSheet = true);
   }
@@ -344,7 +345,7 @@
     }
     const origPortion = parseFloat(editItem.portion) || 100;
     const origUnit    = editItem.unit || 'g';
-    const newPortion  = parseDecimal(editPortion)      || 100;
+    const newPortion  = parseDecimal(editPortion)      || origPortion;
     // Pass editItem as the food so the scaler can consult per-food alt_units
     // (slice/cookie/bottle = X g) and density for cross-system conversion.
     // Issues #69 + #70.
@@ -358,7 +359,7 @@
     const changes = {
       portion:   newPortion,
       unit:      editUnit,
-      quantity:  parseDecimal(editQuantity) || 1,
+      quantity:  1,
       nutrition: newNutrition,
     };
     if (_editChildContext) {
@@ -390,8 +391,24 @@
     const scaledNutrition = editItem.nutrition
       ? Object.fromEntries(Object.entries(editItem.nutrition).map(([k, v]) => [k, (parseFloat(v) || 0) * portionFactor]))
       : editItem.nutrition;
-    return Nutrition.calculate({ ...editItem, nutrition: scaledNutrition, quantity: parseDecimal(editQuantity) || 1 });
+    return Nutrition.calculate({ ...editItem, nutrition: scaledNutrition, quantity: 1 });
   })();
+  $: _editAllowedUnits = editItem ? validUnitsForFood(editItem) : new Set();
+  $: _editValidAltUnits = (Array.isArray(editItem?.alt_units) ? editItem.alt_units : [])
+    .filter(au => au && au.abbr && _editAllowedUnits.has(String(au.abbr).toLowerCase()));
+  $: _editLabelKey = quantityLabelKey(editUnit);
+
+  function onEditUnitPicked(e) {
+    const next = String(e?.detail || '');
+    if (!next) return;
+    const prev = _editPrevUnit;
+    if (editItem && prev && prev !== next) {
+      const converted = convertQuantity(parseDecimal(editPortion), prev, next, editItem);
+      if (converted != null) editPortion = Math.round(converted * 100) / 100;
+    }
+    _editPrevUnit = next;
+    editUnit = next;
+  }
   $: _editEnergy = Nutrition.displayEnergy(editCalc.calories || 0, $energyUnit);
   // Only use currentEntry if it belongs to the currently-displayed date;
   // this prevents stale data from a previous date from showing when navigating
@@ -2934,29 +2951,24 @@
       {:else}
       <div style="display:flex;gap:12px;margin-bottom:16px">
         <div style="flex:1">
-          <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:4px">{$_('diary_deep.serving_size')}</label>
+          <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:4px">{$_(_editLabelKey)}</label>
           <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={editPortion} data-field="portion" style="width:100%" />
         </div>
         <div style="width:100px">
           <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:4px">{$_('food_editor.field_unit')}</label>
-          <UnitPicker bind:value={editUnit} />
+          <UnitPicker bind:value={editUnit} allowedUnits={_editAllowedUnits} extraUnits={_editValidAltUnits}
+            on:change={onEditUnitPicked} />
         </div>
       </div>
-      <div style="display:flex;gap:12px;margin-bottom:16px">
-        <div style="flex:1">
-          <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:4px">{$_('diary_deep.num_servings')}</label>
-          <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={editQuantity} data-field="servings" style="width:100%" />
+      {#if !_editChildContext && $diaryShowTimestamps}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <label class="form-label" style="font-size:11px;color:var(--text-3);margin:0">{$_('diary_deep.logged_time')}</label>
+          <div style="width:130px"><TimePicker bind:value={editLoggedTime} /></div>
         </div>
-        {#if !_editChildContext && $diaryShowTimestamps}
-          <div style="width:130px">
-            <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:4px">{$_('diary_deep.logged_time')}</label>
-            <TimePicker bind:value={editLoggedTime} />
-          </div>
-        {/if}
-      </div>
+      {/if}
       <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface-2);border-radius:var(--radius-md);margin-bottom:16px">
         <span style="font-size:13px;color:var(--text-3)">{$_('diary_deep.total_amount')}</span>
-        <span style="font-size:14px;font-weight:500">{Math.round((parseDecimal(editPortion) || 100) * (parseDecimal(editQuantity) || 1) * 10) / 10}{editUnit}</span>
+        <span style="font-size:14px;font-weight:500">{Math.round((parseDecimal(editPortion) || parseFloat(editItem?.portion) || 100) * 10) / 10}{editUnit}</span>
       </div>
       <div class="edit-macros">
         <div class="edit-macro-pill" style="background:var(--macro-calories-dim)">

@@ -225,6 +225,37 @@ export function validUnitsForFood(food) {
 }
 
 /**
+ * Convert a quantity from one unit to another using the same exactness rules
+ * as validUnitsForFood. Returns null when the pair cannot be converted
+ * accurately for this food (so callers must not silently fall back to a
+ * numeric ratio).
+ */
+export function convertQuantity(amount, fromUnit, toUnit, food) {
+  const n = Number(amount);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const from = String(fromUnit || '').toLowerCase();
+  const to = String(toUnit || '').toLowerCase();
+  if (!from || !to) return null;
+  if (from === to) return n;
+  const allowed = validUnitsForFood(food);
+  if (!allowed.has(from) || !allowed.has(to)) return null;
+  const fromCanonical = resolveFoodUnit(n, from, food);
+  const oneToCanonical = resolveFoodUnit(1, to, food);
+  if (fromCanonical == null || oneToCanonical == null || oneToCanonical <= 0) return null;
+  return fromCanonical / oneToCanonical;
+}
+
+/** i18n key for the single quantity field, matching the picked unit. */
+export function quantityLabelKey(unit) {
+  const u = String(unit || '').toLowerCase();
+  return u === 'g' ? 'foods_deep.quantity_g'
+    : u === 'ml' ? 'foods_deep.quantity_ml'
+    : u === 'piece' ? 'foods_deep.quantity_piece'
+    : u === 'serving' ? 'foods_deep.quantity_serving'
+    : 'foods_deep.quantity';
+}
+
+/**
  * Lookup grams-per-unit on a food-specific alt_units list. Used by
  * scaleFactor to turn "1 slice" into "35 g" for an OFF-imported bread.
  * Issues #69 + #70.
@@ -244,6 +275,23 @@ function altUnitGrams(altUnits, unit) {
     }
   }
   return null;
+}
+
+/**
+ * Express (portion, unit) in the food's canonical basis using an explicit
+ * alt_units row first, then the base conversion table (with density where
+ * needed). Returns null when no accurate conversion exists.
+ */
+function resolveFoodUnit(portion, unit, food) {
+  const altGrams = food ? altUnitGrams(food.alt_units, unit) : null;
+  if (altGrams != null) {
+    const basis = food?.nutrition_basis;
+    if (basis !== 'ml') return portion * altGrams;
+    const d = Number(food.density_g_ml);
+    if (Number.isFinite(d) && d > 0) return portion * altGrams / d;
+    return null;
+  }
+  return toCanonicalAmount(portion, unit, food);
 }
 
 /**
@@ -321,26 +369,8 @@ export function scaleFactor(origPortion, origUnit, newPortion, newUnit, food = n
   // independently resolves to grams via the alt list or the canonical
   // table. When both sides resolve in the food's nutrition_basis frame
   // (with density bridging if needed), we get an accurate ratio.
-  const origAlt = food ? altUnitGrams(food.alt_units, origUnit) : null;
-  const newAlt  = food ? altUnitGrams(food.alt_units, newUnit)  : null;
-
-  // Helper: resolve a (portion, unit) pair to the food's canonical basis
-  // amount. alt_units row (always grams) is consulted first; for a food
-  // whose basis is 'ml', the alt_units grams convert to ml via density.
-  // Returns null if conversion isn't possible (no density, opaque unit).
-  function _resolve(portion, unit, altGrams) {
-    if (altGrams != null) {
-      const basis = food?.nutrition_basis;
-      if (basis !== 'ml') return portion * altGrams; // basis g or unknown → use grams
-      const d = Number(food.density_g_ml);
-      if (Number.isFinite(d) && d > 0) return portion * altGrams / d; // g→ml
-      return null; // can't bridge without density on a per-100-ml food
-    }
-    return toCanonicalAmount(portion, unit, food);
-  }
-
-  const origC = _resolve(origP, origUnit, origAlt);
-  const newC  = _resolve(newP,  newUnit,  newAlt);
+  const origC = resolveFoodUnit(origP, origUnit, food);
+  const newC  = resolveFoodUnit(newP, newUnit, food);
   if (origC != null && newC != null && origC > 0) {
     return newC / origC;
   }

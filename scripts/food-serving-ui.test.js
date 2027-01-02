@@ -27,7 +27,8 @@ test('nutrition facts renders a per-100 basis once instead of serving size plus 
 });
 
 test('the quantity field uses a unit-aware label and fallback basis', () => {
-  assert.match(foods, /\$: _qtyLabelKey = promptUnit === 'g' \? 'foods_deep\.quantity_g'/);
+  assert.match(foods, /\$: _qtyLabelKey = quantityLabelKey\(promptUnit\);/);
+  assert.match(foods, /import \{[^}]*quantityLabelKey[^}]*\} from '\.\.\/lib\/units\.js'/);
   assert.match(foods, /\$: _promptBasis = promptFood/);
   assert.match(foods, /promptFood\.unit === 'g' \|\| promptFood\.unit === 'ml'/);
   assert.match(foods, /\{\$_\(_qtyLabelKey\)\}/);

@@ -14,7 +14,7 @@
   import UnitPicker  from '../components/ui/UnitPicker.svelte';
   import { portal } from '../lib/portal.js';
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
-  import { scaleFactor as _unitScaleFactor, unitSystem as _unitSystem, amountAndUnit, validUnitsForFood } from '../lib/units.js';
+  import { scaleFactor as _unitScaleFactor, unitSystem as _unitSystem, amountAndUnit, validUnitsForFood, convertQuantity, quantityLabelKey } from '../lib/units.js';
   import { diaryPromptQuantity, warnUnitMismatch, showUnitMetadata, forceMobileLayout } from '../stores/settings.js';
   import { showSuccess, showError, showToast } from '../stores/toast.js';
   import { staleIngredientNames } from '../lib/stale-ingredients.js';
@@ -32,7 +32,7 @@
   import { resolveAssetUrl, isNative } from '../lib/platform.js';
   import { itemSourceRef } from '../lib/item-source.js';
   import { offCountryTagToFlag, offCountryTagToName } from '../lib/off-country-flag.js';
-  import { foodsShowThumbnails, foodsShowCategories, foodsShowLabels, foodsShowNotes, foodsSort, mealsSort, recipesSort, foodCategories, foodsShowYesterdayMeals, foodsYesterdayCollapsed, foodsSavedCollapsed, mealNames, usdaEnabled, usdaApiKey, offEnabled, offSearchCountry, offSearchLanguage, foodsDefaultSource, diaryDefaultField, catName as _catName, catDisplay as _catDisplay, energyUnit } from '../stores/settings.js';
+  import { foodsShowThumbnails, foodsShowCategories, foodsShowLabels, foodsShowNotes, foodsSort, mealsSort, recipesSort, foodCategories, foodsShowYesterdayMeals, foodsYesterdayCollapsed, foodsSavedCollapsed, mealNames, usdaEnabled, usdaApiKey, offEnabled, offSearchCountry, offSearchLanguage, foodsDefaultSource, catName as _catName, catDisplay as _catDisplay, energyUnit } from '../stores/settings.js';
   import { mealIcon } from '../lib/mealIcon.js';
   import { focusDefaultField } from '../lib/default-field.js';
   import { FAVORITES_GROUP, UNCATEGORIZED_GROUP, categoryIcon, categoryOrder } from '../lib/library-categories.js';
@@ -589,7 +589,6 @@
   }
   let showQtyPrompt = false;
   let _qtyPromptPortionEl = null;
-  let _qtyPromptServingsEl = null;
   // Autofocus the portion input the moment the qty-prompt sheet opens
   // so a user tapping "Add to Diary" on a food can start typing quantity
   // immediately instead of tapping the field first. #170.
@@ -597,9 +596,8 @@
   // value so typing replaces it instead of appending. Matches the
   // Body Stats weight-edit pattern the user called out as the
   // reference. Same applied to every other sheet on this page.
-  // #224: the cursor starts in the box chosen in Settings, Diary, Default Field.
   $: if (showQtyPrompt) tick().then(() => {
-    const el = $diaryDefaultField === 'portion' ? _qtyPromptPortionEl : (_qtyPromptServingsEl || _qtyPromptPortionEl);
+    const el = _qtyPromptPortionEl;
     el?.focus(); el?.select?.();
   });
   // Enter anywhere in the sheet submits (mirrors QuickCalories + water
@@ -612,8 +610,8 @@
     if (!_addingToDiary) confirmQtyPrompt();
   }
   let promptFood = null;
-  let promptServings = 1;
   let promptPortion = 100;
+  let _promptPrevUnit = 'g';
   // Phase 2 of the NutritionFactsBox rollout: tap a food on the Foods tab
   // now opens this slide-up read-only sheet instead of the full FoodEditor
   // route. Edit button on the sheet still routes to the editor for any
@@ -641,11 +639,6 @@
       ? promptFood.nutrition_basis
       : ((promptFood.unit === 'g' || promptFood.unit === 'ml') ? promptFood.unit : ''))
     : '';
-  // Weight/volume foods store nutrition per 100 g/ml: the primary field is
-  // already the amount in g/ml (or the chosen alternate unit), so the extra
-  // "number of servings" field is meaningless there. Piece/serving foods keep
-  // their portion-count control.
-  $: _promptIsPer100 = _promptBasis === 'g' || _promptBasis === 'ml';
   $: _promptAllowedUnits = validUnitsForFood(promptFood);
   $: _promptValidAltUnits = (Array.isArray(promptFood?.alt_units) ? promptFood.alt_units : [])
     .filter(au => au && au.abbr && _promptAllowedUnits.has(String(au.abbr).toLowerCase()));
@@ -655,21 +648,47 @@
     return Number.isFinite(grams) && grams > 0 ? grams : null;
   })();
   $: if (promptFood && _promptAllowedUnits.size > 0 && !_promptAllowedUnits.has(String(promptUnit || '').toLowerCase())) {
-    promptUnit = promptFood.unit || 'g';
+    const base = promptFood.unit || 'g';
+    _promptPrevUnit = base;
+    promptUnit = base;
     promptPortion = promptFood.portion || 100;
-    promptServings = 1;
   }
 
-  // The quantity field changes meaning with the picked unit; do not call it
-  // "Serving Size" when it is really the number of grams/pieces to log.
-  $: _qtyLabelKey = promptUnit === 'g' ? 'foods_deep.quantity_g'
-    : promptUnit === 'ml' ? 'foods_deep.quantity_ml'
-    : promptUnit === 'piece' ? 'foods_deep.quantity_piece'
-    : promptUnit === 'serving' ? 'foods_deep.quantity_serving'
-    : 'foods_deep.quantity';
+  // One quantity field, labelled with the picked unit.
+  $: _qtyLabelKey = quantityLabelKey(promptUnit);
+
+  function openQtyPrompt(food) {
+    if (!food) return;
+    const unit = food.unit || 'g';
+    promptFood = food;
+    promptPortion = food.portion || 100;
+    promptUnit = unit;
+    _promptPrevUnit = unit;
+    showQtyPrompt = true;
+  }
+
+  function onPromptUnitPicked(e) {
+    const next = String(e?.detail || '');
+    if (!next) return;
+    const prev = _promptPrevUnit;
+    if (promptFood && prev && prev !== next) {
+      const converted = convertQuantity(parseDecimal(promptPortion), prev, next, promptFood);
+      if (converted != null) promptPortion = Math.round(converted * 100) / 100;
+    }
+    _promptPrevUnit = next;
+    promptUnit = next;
+  }
+
+  function selectPromptAltUnit(abbr) {
+    const next = String(abbr || '');
+    if (!next) return;
+    _promptPrevUnit = next;
+    promptPortion = 1;
+    promptUnit = next;
+  }
 
   // Reactive nutrition preview for the qty prompt — recomputes whenever
-  // portion/unit/servings change so the macro pills above the "Add to
+  // portion/unit change so the macro pills above the "Add to
   // Diary" button always reflect what the user is about to commit. Mirrors
   // the editCalc pattern in Diary.svelte's edit sheet. Fixes #30.
   $: qtyCalc = (() => {
@@ -683,30 +702,20 @@
     const scaledNutrition = promptFood.nutrition
       ? Object.fromEntries(Object.entries(promptFood.nutrition).map(([k, v]) => [k, (parseFloat(v) || 0) * factor]))
       : promptFood.nutrition;
-    return Nutrition.calculate({ ...promptFood, nutrition: scaledNutrition, quantity: parseDecimal(promptServings) || 1 });
+    return Nutrition.calculate({ ...promptFood, nutrition: scaledNutrition, quantity: 1 });
   })();
   $: _qtyEnergy = Nutrition.displayEnergy(qtyCalc.calories || 0, $energyUnit);
 
   // Keep the grams field directly reachable after a serving/portion quick-pick.
-  // Convert the currently entered amount (portion × servings) into the food's
-  // gram basis so the user can continue editing in grams without hunting for
-  // the unit dropdown.
+  // Convert the currently entered amount into the food's gram basis so the
+  // user can continue editing in grams without hunting for the unit dropdown.
   function switchPromptToGrams() {
     if (!promptFood || promptUnit === 'g') return;
-    const portion = parseDecimal(promptPortion) || 0;
-    const servings = parseDecimal(promptServings) || 1;
-    let gramsPerUnit = null;
-    if (promptUnit === 'serving') gramsPerUnit = _promptServingGrams;
-    else {
-      const list = Array.isArray(promptFood?.alt_units) ? promptFood.alt_units : [];
-      const row = list.find(au => au && String(au.abbr || '').toLowerCase() === String(promptUnit || '').toLowerCase());
-      const grams = Number(row?.grams);
-      if (Number.isFinite(grams) && grams > 0) gramsPerUnit = grams;
-    }
-    if (!(gramsPerUnit > 0) || !(portion > 0)) return;
-    promptPortion = Math.round(portion * servings * gramsPerUnit * 100) / 100;
+    const grams = convertQuantity(parseDecimal(promptPortion), promptUnit, 'g', promptFood);
+    if (!(grams > 0)) return;
+    _promptPrevUnit = 'g';
+    promptPortion = Math.round(grams * 100) / 100;
     promptUnit = 'g';
-    promptServings = 1;
   }
   let activeCategoryFilter = ''; // '' = all
   let yesterdayMeals = []; // { mealIdx, mealName, items, totalKcal } — only in pick mode
@@ -725,15 +734,27 @@
   // Multi-select (pick mode only)
   let selectedFoods = new Set();      // Set<food object reference>
   let showMultiPortionSheet = false;
-  let multiPortionItems = [];         // [{ food, portion, unit, servings }]
+  let multiPortionItems = [];         // [{ food, portion, unit, prevUnit }]
   let _multiPortionSheetEl = null;
   // Same autofocus + Enter-submit treatment as the single qty prompt (#170).
   // Query the first portion input inside the sheet root after mount so we
   // don't have to bind ref per-item — cleaner with the {#each} loop.
   $: if (showMultiPortionSheet) tick().then(() => {
-    // #224: first item's Serving Size or Number of Servings, per Default Field.
-    focusDefaultField(_multiPortionSheetEl, $diaryDefaultField);
+    focusDefaultField(_multiPortionSheetEl, 'portion');
   });
+  function changeMultiUnit(index, e) {
+    const item = multiPortionItems[index];
+    const next = String(e?.detail || '');
+    if (!item || !next) return;
+    const prev = item.prevUnit || item.unit;
+    if (prev && prev !== next) {
+      const converted = convertQuantity(parseDecimal(item.portion), prev, next, item.food);
+      if (converted != null) item.portion = Math.round(converted * 100) / 100;
+    }
+    item.prevUnit = next;
+    item.unit = next;
+    multiPortionItems = multiPortionItems;
+  }
   function _onMultiPortionKey(e) {
     if (e.key !== 'Enter') return;
     const t = e.target;
@@ -1346,11 +1367,7 @@
       return;
     }
     if ($diaryPromptQuantity) {
-      promptFood = food;
-      promptServings = 1;
-      promptPortion = food.portion || 100;
-      promptUnit = food.unit || 'g';
-      showQtyPrompt = true;
+      openQtyPrompt(food);
       return;
     }
     // No-prompt path: log 1 serving at the food's stored portion to the
@@ -1454,11 +1471,7 @@
     }
     // Foods & Recipes: prompt for quantity if setting enabled
     if ($diaryPromptQuantity) {
-      promptFood = food;
-      promptServings = 1;
-      promptPortion = food.portion || 100;
-      promptUnit = food.unit || 'g';
-      showQtyPrompt = true;
+      openQtyPrompt(food);
       return;
     }
     await _addFoodToDiary(food, 1);
@@ -1594,12 +1607,10 @@
     if (!foods.length) return;
 
     if ($diaryPromptQuantity) {
-      multiPortionItems = foods.map(food => ({
-        food,
-        portion: food.portion || 100,
-        unit: food.unit || 'g',
-        servings: 1,
-      }));
+      multiPortionItems = foods.map(food => {
+        const unit = food.unit || 'g';
+        return { food, portion: food.portion || 100, unit, prevUnit: unit };
+      });
       showMultiPortionSheet = true;
       return;
     }
@@ -1625,7 +1636,7 @@
         ? Object.fromEntries(Object.entries(item.food.nutrition).map(([k,v]) => [k, (parseFloat(v)||0) * portionFactor]))
         : item.food.nutrition;
       const food = { ...item.food, portion: newPortion, unit: item.unit, nutrition: scaledNutrition };
-      await _addFoodToDiaryNoNav(food, parseDecimal(item.servings) || 1);
+      await _addFoodToDiaryNoNav(food, 1);
     }
     showSuccess($_('ui_foods.toast.added_items', { values: { count: multiPortionItems.length } }));
     editorState.lastMealAdded = Number(pickMeal) || 0;
@@ -1655,7 +1666,7 @@
       unit: newUnit,
       nutrition: scaledNutrition
     };
-    await _addFoodToDiary(food, parseDecimal(promptServings) || 1);
+    await _addFoodToDiary(food, 1);
   }
 
   async function deleteItem(item) {
@@ -3033,6 +3044,9 @@
 <Sheet bind:open={showMultiPortionSheet} title={$_('foods.multi_portion_sheet', { values: { count: multiPortionItems.length } })}>
   <div bind:this={_multiPortionSheetEl} style="display:flex;flex-direction:column;gap:0;padding-top:4px" on:keydown={_onMultiPortionKey}>
     {#each multiPortionItems as item, i}
+      {@const _itemUnits = validUnitsForFood(item.food)}
+      {@const _itemExtraUnits = (Array.isArray(item.food?.alt_units) ? item.food.alt_units : [])
+        .filter(au => au && au.abbr && _itemUnits.has(String(au.abbr).toLowerCase()))}
       {#if i > 0}<div style="height:1px;background:var(--border);margin:12px 0"></div>{/if}
       <div style="display:flex;flex-direction:column;gap:10px">
         <span style="font-size:13px;font-weight:600;color:var(--text-1)">{item.food.name}</span>
@@ -3044,16 +3058,13 @@
         {/if}
         <div style="display:flex;gap:10px">
           <div style="flex:1">
-            <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:5px">{$_('foods_deep.serving_size')}</label>
+            <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:5px">{$_(quantityLabelKey(item.unit))}</label>
             <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={item.portion} data-field="portion" style="font-size:16px;width:100%" />
           </div>
-          <div style="width:100px">
+          <div style="width:110px">
             <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:5px">{$_('food_editor.field_unit')}</label>
-            <UnitPicker bind:value={item.unit} />
-          </div>
-          <div style="width:72px">
-            <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:5px">{$_('foods_deep.servings')}</label>
-            <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={item.servings} data-field="servings" style="font-size:16px;width:100%" />
+            <UnitPicker bind:value={item.unit} allowedUnits={_itemUnits} extraUnits={_itemExtraUnits}
+              on:change={(e) => changeMultiUnit(i, e)} />
           </div>
         </div>
       </div>
@@ -3112,7 +3123,7 @@
           {#each _promptValidAltUnits as au}
             <button type="button" class="qty-quickpick"
               class:active={promptUnit === au.abbr && parseDecimal(promptPortion) === 1}
-              on:click={() => { promptPortion = 1; promptUnit = au.abbr; }}>
+              on:click={() => selectPromptAltUnit(au.abbr)}>
               1 {au.abbr} <span class="qty-quickpick-g">({au.grams} g)</span>
             </button>
           {/each}
@@ -3134,7 +3145,8 @@
       </div>
       <div style="width:100px">
         <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:6px">{$_('food_editor.field_unit')}</label>
-        <UnitPicker bind:value={promptUnit} allowedUnits={_promptAllowedUnits} extraUnits={_promptValidAltUnits} />
+        <UnitPicker bind:value={promptUnit} allowedUnits={_promptAllowedUnits} extraUnits={_promptValidAltUnits}
+          on:change={onPromptUnitPicked} />
       </div>
     </div>
     <!-- Mismatch warning: gated behind the warnUnitMismatch setting.
@@ -3151,19 +3163,11 @@
         </span>
       </div>
     {/if}
-    {#if !_promptIsPer100}
-      <div>
-        <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:6px">{$_('foods_deep.num_servings')}</label>
-        <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={promptServings}
-          bind:this={_qtyPromptServingsEl} data-field="servings"
-          style="font-size:16px;width:100%" />
-      </div>
-    {/if}
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface-2);border-radius:var(--radius-md)">
       <span style="font-size:13px;color:var(--text-3)">{$_('foods_deep.total_amount')}</span>
-      <span style="font-size:14px;font-weight:500">{Math.round((parseDecimal(promptPortion) || 100) * (parseDecimal(promptServings) || 1) * 10) / 10}{promptUnit || 'g'}</span>
+      <span style="font-size:14px;font-weight:500">{Math.round((parseDecimal(promptPortion) || parseFloat(promptFood?.portion) || 100) * 10) / 10}{promptUnit || 'g'}</span>
     </div>
-    <!-- Live nutrition preview (#30) — recomputes with portion/unit/servings changes.
+    <!-- Live nutrition preview (#30) — recomputes with quantity/unit changes.
          Color scheme mirrors the Nutrition Summary sheet + diary totals so the
          four macros read with the same visual language app-wide. -->
     <div class="qty-macros">
