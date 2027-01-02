@@ -28,6 +28,11 @@
   export let value = '';
   export let placeholder = $_('ui_misc.unit_picker.placeholder');
   export let disabled = false;
+  // Optional conversion-aware restriction for this food. null keeps the full
+  // catalog (existing editor call sites); a Set/array limits the popover to
+  // units that have a valid conversion for the food.
+  export let allowedUnits = null;
+  export let extraUnits = [];
 
   const dispatch = createEventDispatcher();
 
@@ -41,9 +46,27 @@
   // never escapes into the saved value.
   let _query = '';
 
-  $: orderedGroups = unitGroupsWithCustoms($customUnits);
+  $: _baseGroups = unitGroupsWithCustoms($customUnits);
   // units.js catalog labels are resolved lazily; recompute when the locale changes.
-  $: if ($locale) orderedGroups = unitGroupsWithCustoms($customUnits);
+  $: if ($locale) _baseGroups = unitGroupsWithCustoms($customUnits);
+  $: _allowedSet = allowedUnits == null
+    ? null
+    : new Set(Array.from(allowedUnits, u => String(u).toLowerCase()));
+  $: orderedGroups = (() => {
+    const base = _allowedSet
+      ? _baseGroups
+          .map(g => ({ ...g, units: g.units.filter(u => _allowedSet.has(String(u.abbr).toLowerCase())) }))
+          .filter(g => g.units.length > 0)
+      : _baseGroups;
+    if (!_allowedSet) return base;
+    const present = new Set(base.flatMap(g => g.units.map(u => String(u.abbr).toLowerCase())));
+    const extras = (Array.isArray(extraUnits) ? extraUnits : [])
+      .filter(u => u && u.abbr && _allowedSet.has(String(u.abbr).toLowerCase()) && !present.has(String(u.abbr).toLowerCase()))
+      .map(u => ({ abbr: u.abbr, full: u.full || u.abbr }));
+    return extras.length
+      ? [{ label: $_('ui_misc.units.groups.portions'), units: extras }, ...base]
+      : base;
+  })();
 
   $: filteredGroups = _query
     ? orderedGroups

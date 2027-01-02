@@ -3746,6 +3746,7 @@
         "volume_metric": "Volume — Metric",
         "volume_us": "Volume — US",
         "count": "Count",
+        "portions": "Portions",
         "custom": "Custom"
       },
       "names": {

@@ -14,7 +14,7 @@
   import UnitPicker  from '../components/ui/UnitPicker.svelte';
   import { portal } from '../lib/portal.js';
   import { decimalInput, parseDecimal } from '../lib/decimal-input.js';
-  import { scaleFactor as _unitScaleFactor, unitSystem as _unitSystem, amountAndUnit } from '../lib/units.js';
+  import { scaleFactor as _unitScaleFactor, unitSystem as _unitSystem, amountAndUnit, validUnitsForFood } from '../lib/units.js';
   import { diaryPromptQuantity, warnUnitMismatch, showUnitMetadata, forceMobileLayout } from '../stores/settings.js';
   import { showSuccess, showError, showToast } from '../stores/toast.js';
   import { staleIngredientNames } from '../lib/stale-ingredients.js';
@@ -646,12 +646,19 @@
   // "number of servings" field is meaningless there. Piece/serving foods keep
   // their portion-count control.
   $: _promptIsPer100 = _promptBasis === 'g' || _promptBasis === 'ml';
+  $: _promptAllowedUnits = validUnitsForFood(promptFood);
+  $: _promptValidAltUnits = (Array.isArray(promptFood?.alt_units) ? promptFood.alt_units : [])
+    .filter(au => au && au.abbr && _promptAllowedUnits.has(String(au.abbr).toLowerCase()));
   $: _promptServingGrams = (() => {
-    const list = Array.isArray(promptFood?.alt_units) ? promptFood.alt_units : [];
-    const serving = list.find(au => au && String(au.abbr || '').toLowerCase() === 'serving');
+    const serving = _promptValidAltUnits.find(au => au && String(au.abbr || '').toLowerCase() === 'serving');
     const grams = Number(serving?.grams);
     return Number.isFinite(grams) && grams > 0 ? grams : null;
   })();
+  $: if (promptFood && _promptAllowedUnits.size > 0 && !_promptAllowedUnits.has(String(promptUnit || '').toLowerCase())) {
+    promptUnit = promptFood.unit || 'g';
+    promptPortion = promptFood.portion || 100;
+    promptServings = 1;
+  }
 
   // The quantity field changes meaning with the picked unit; do not call it
   // "Serving Size" when it is really the number of grams/pieces to log.
@@ -3099,10 +3106,10 @@
          Tapping fills portion=1 + unit=abbr so the user gets the right
          gram math via scaleFactor's tier-1 lookup. Issues #69 + #70.
          Gated on the showUnitMetadata opt-in (or warn-about-conversions). -->
-    {#if (promptFood?.alt_units && promptFood.alt_units.length > 0 && ($showUnitMetadata || $warnUnitMismatch)) || (_promptServingGrams && promptUnit !== 'g')}
+    {#if (_promptValidAltUnits.length > 0 && ($showUnitMetadata || $warnUnitMismatch)) || (_promptServingGrams && promptUnit !== 'g')}
       <div class="qty-quickpicks">
-        {#if promptFood?.alt_units && promptFood.alt_units.length > 0 && ($showUnitMetadata || $warnUnitMismatch)}
-          {#each promptFood.alt_units as au}
+        {#if _promptValidAltUnits.length > 0 && ($showUnitMetadata || $warnUnitMismatch)}
+          {#each _promptValidAltUnits as au}
             <button type="button" class="qty-quickpick"
               class:active={promptUnit === au.abbr && parseDecimal(promptPortion) === 1}
               on:click={() => { promptPortion = 1; promptUnit = au.abbr; }}>
@@ -3127,7 +3134,7 @@
       </div>
       <div style="width:100px">
         <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:6px">{$_('food_editor.field_unit')}</label>
-        <UnitPicker bind:value={promptUnit} />
+        <UnitPicker bind:value={promptUnit} allowedUnits={_promptAllowedUnits} extraUnits={_promptValidAltUnits} />
       </div>
     </div>
     <!-- Mismatch warning: gated behind the warnUnitMismatch setting.

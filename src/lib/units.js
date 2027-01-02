@@ -184,6 +184,46 @@ export function parseAltUnits(v) {
   return null;
 }
 
+const MASS_UNIT_ABBRS = ['g', 'mg', 'kg', 'oz', 'lb'];
+const VOLUME_UNIT_ABBRS = ['ml', 'l', 'tsp', 'tbsp', 'fl oz', 'cup'];
+
+/**
+ * Which unit choices can actually be converted for this food? Never show a
+ * unit that would fall back to an unsafe numeric ratio. Mass is safe for
+ * mass-based foods; volume needs same-system ml basis or a known density;
+ * alternate portions are only valid when they carry a positive gram weight
+ * (and, on an ml-based food, when a density can bridge grams to ml).
+ */
+export function validUnitsForFood(food) {
+  const valid = new Set();
+  if (!food || typeof food !== 'object') return valid;
+  const basis = food.nutrition_basis === 'g' || food.nutrition_basis === 'ml'
+    ? food.nutrition_basis
+    : ((food.unit === 'g' || food.unit === 'ml') ? food.unit : '');
+  const density = Number(food.density_g_ml);
+  const hasDensity = Number.isFinite(density) && density > 0;
+  const baseUnit = String(food.unit || '').toLowerCase();
+  if (baseUnit) valid.add(baseUnit);
+
+  const alt = parseAltUnits(food.alt_units) || [];
+  for (const row of alt) {
+    const abbr = String(row?.abbr || '').toLowerCase();
+    const grams = Number(row?.grams);
+    if (!abbr || !(grams > 0)) continue;
+    if (basis === 'ml' && !hasDensity) continue;
+    valid.add(abbr);
+  }
+
+  const baseAlt = alt.find(row => String(row?.abbr || '').toLowerCase() === baseUnit);
+  const baseHasGrams = !!(baseAlt && Number(baseAlt.grams) > 0) && !(basis === 'ml' && !hasDensity);
+  const massAllowed = basis === 'g' || (basis === 'ml' && hasDensity) || (!basis && baseHasGrams);
+  if (massAllowed) for (const u of MASS_UNIT_ABBRS) valid.add(u);
+
+  const volumeAllowed = basis === 'ml' || (basis === 'g' && hasDensity);
+  if (volumeAllowed) for (const u of VOLUME_UNIT_ABBRS) valid.add(u);
+  return valid;
+}
+
 /**
  * Lookup grams-per-unit on a food-specific alt_units list. Used by
  * scaleFactor to turn "1 slice" into "35 g" for an OFF-imported bread.
