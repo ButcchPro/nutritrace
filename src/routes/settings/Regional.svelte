@@ -3,8 +3,9 @@
   import { DB } from '../../lib/db.js';
   import { AVAILABLE_LOCALES } from '../../i18n/index.js';
   import { scheduleSave } from '../../stores/settings.js';
+  import SettingRow from '../../components/settings/SettingRow.svelte';
   import {
-    language, dateFormat, timeFormat, energyUnit,
+    language, dateFormat, timeFormat, energyUnit, measurementSystem,
   } from '../../stores/settings.js';
 
   $: ENERGY_OPTS = [
@@ -70,6 +71,15 @@
   <p class="settings-group-heading">{$_('ui_settings_general.regional.group_units')}</p>
   <p class="settings-group-sub">{$_('ui_settings_general.regional.group_units_desc')}</p>
   <div class="card settings-card">
+    <SettingRow label={$_('settings.regional.measurement_system')} desc={$_('settings.regional.measurement_system_desc')} divider={false}>
+      <div class="select-wrap" style="width:160px">
+        <select class="select sel-sm" value={$measurementSystem} on:change={e => measurementSystem.set(e.currentTarget.value)}>
+          <option value="metric">{$_('settings.regional.system_metric')}</option>
+          <option value="imperial">{$_('settings.regional.system_imperial')}</option>
+        </select>
+      </div>
+    </SettingRow>
+    <div class="setting-divider"></div>
     <div class="setting-row">
       <span class="setting-label">{$_('settings.regional.energy')}</span>
       <div class="select-wrap" style="width:160px">

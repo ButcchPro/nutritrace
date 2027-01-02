@@ -18,8 +18,8 @@
   import { fold } from '../../lib/fold.js';
   import { placeAnchoredMenu } from '../../lib/fold-core.js';
   import { fade } from 'svelte/transition';
-  import { unitGroupsWithCustoms } from '../../lib/units.js';
-  import { customUnits } from '../../stores/settings.js';
+  import { unitGroupsWithCustoms, filterUnitGroupsByMeasurementSystem } from '../../lib/units.js';
+  import { customUnits, measurementSystem } from '../../stores/settings.js';
   import { portal } from '../../lib/portal.js';
   import { foldText } from '../../lib/search-text.js';
 
@@ -53,11 +53,12 @@
     ? null
     : new Set(Array.from(allowedUnits, u => String(u).toLowerCase()));
   $: orderedGroups = (() => {
-    const base = _allowedSet
+    const permitted = _allowedSet
       ? _baseGroups
           .map(g => ({ ...g, units: g.units.filter(u => _allowedSet.has(String(u.abbr).toLowerCase())) }))
           .filter(g => g.units.length > 0)
       : _baseGroups;
+    const base = filterUnitGroupsByMeasurementSystem(permitted, $measurementSystem, value);
     if (!_allowedSet) return base;
     const present = new Set(base.flatMap(g => g.units.map(u => String(u.abbr).toLowerCase())));
     const extras = (Array.isArray(extraUnits) ? extraUnits : [])

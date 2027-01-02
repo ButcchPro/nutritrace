@@ -42,7 +42,7 @@ export const USER_PREFS = new Set([
   'updateCheckInterval', // legacy release-check cadence; kept for stored settings compatibility
   'barcodeBeep','cropPhotos',
   'offEnabled','offSearchLanguage','offSearchCountry','offUploadCountry','offImportPortion',
-  'weightUnit','heightUnit','lengthUnit','distUnit','tempUnit',
+  'weightUnit','heightUnit','lengthUnit','distUnit','tempUnit','measurementSystem',
   'waterGoalMl','waterUnit','waterContainers','waterShowInStats','waterShowInDiary',
   'dateFormat','timeFormat','timezone',
   'statsChartType','statsYZero','statsAvgLine','statsGoalLine','statsTrendLine','statsIncludeToday','statsShowEmptyDays',
@@ -743,6 +743,9 @@ export const heightUnit = createSettingStore('heightUnit', 'ft');
 export const lengthUnit = createSettingStore('lengthUnit', 'in');
 export const distUnit   = createSettingStore('distUnit',   'mi');
 export const tempUnit   = createSettingStore('tempUnit',   'F');  // 'F' | 'C'
+// Limits mass/volume unit pickers to metric or imperial. Count/portion and
+// custom units, plus the currently selected value, always stay visible.
+export const measurementSystem = createSettingStore('measurementSystem', 'metric');
 
 // Water
 export const waterGoalMl      = createSettingStore('waterGoalMl',      2000);

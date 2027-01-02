@@ -186,6 +186,47 @@ export function parseAltUnits(v) {
 
 const MASS_UNIT_ABBRS = ['g', 'mg', 'kg', 'oz', 'lb'];
 const VOLUME_UNIT_ABBRS = ['ml', 'l', 'tsp', 'tbsp', 'fl oz', 'cup'];
+const MEASUREMENT_SYSTEM_ABBRS = {
+  metric: new Set(['g', 'mg', 'kg', 'ml', 'l']),
+  imperial: new Set(['oz', 'lb', 'tsp', 'tbsp', 'fl oz', 'cup']),
+};
+const SYSTEM_SPECIFIC_UNIT_ABBRS = new Set([
+  ...MEASUREMENT_SYSTEM_ABBRS.metric,
+  ...MEASUREMENT_SYSTEM_ABBRS.imperial,
+]);
+
+/**
+ * Whether a unit belongs to the selected measurement system. Count/portion
+ * units (piece, serving, slice, custom names) are not tied to either system
+ * and always remain available.
+ */
+export function unitAllowedInMeasurementSystem(unit, system) {
+  const abbr = String(unit || '').toLowerCase();
+  const key = String(system || '').toLowerCase();
+  if (key !== 'metric' && key !== 'imperial') return true;
+  if (!SYSTEM_SPECIFIC_UNIT_ABBRS.has(abbr)) return true;
+  return MEASUREMENT_SYSTEM_ABBRS[key].has(abbr);
+}
+
+/**
+ * Filter unit-picker groups for the metric/imperial preference. The currently
+ * selected value is always kept visible so existing foods/diary entries never
+ * lose their unit when the preference changes.
+ */
+export function filterUnitGroupsByMeasurementSystem(groups, system, currentValue = '') {
+  const key = String(system || '').toLowerCase();
+  if (key !== 'metric' && key !== 'imperial') return groups;
+  const current = String(currentValue || '').toLowerCase();
+  return (Array.isArray(groups) ? groups : [])
+    .map(group => ({
+      ...group,
+      units: (Array.isArray(group?.units) ? group.units : []).filter(unit => {
+        const abbr = String(unit?.abbr || '').toLowerCase();
+        return abbr === current || unitAllowedInMeasurementSystem(abbr, key);
+      }),
+    }))
+    .filter(group => group.units.length > 0);
+}
 
 /**
  * Which unit choices can actually be converted for this food? Never show a
