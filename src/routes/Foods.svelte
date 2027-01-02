@@ -641,6 +641,11 @@
       ? promptFood.nutrition_basis
       : ((promptFood.unit === 'g' || promptFood.unit === 'ml') ? promptFood.unit : ''))
     : '';
+  // Weight/volume foods store nutrition per 100 g/ml: the primary field is
+  // already the amount in g/ml (or the chosen alternate unit), so the extra
+  // "number of servings" field is meaningless there. Piece/serving foods keep
+  // their portion-count control.
+  $: _promptIsPer100 = _promptBasis === 'g' || _promptBasis === 'ml';
   $: _promptServingGrams = (() => {
     const list = Array.isArray(promptFood?.alt_units) ? promptFood.alt_units : [];
     const serving = list.find(au => au && String(au.abbr || '').toLowerCase() === 'serving');
@@ -3139,12 +3144,14 @@
         </span>
       </div>
     {/if}
-    <div>
-      <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:6px">{$_('foods_deep.num_servings')}</label>
-      <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={promptServings}
-        bind:this={_qtyPromptServingsEl} data-field="servings"
-        style="font-size:16px;width:100%" />
-    </div>
+    {#if !_promptIsPer100}
+      <div>
+        <label class="form-label" style="font-size:11px;color:var(--text-3);display:block;margin-bottom:6px">{$_('foods_deep.num_servings')}</label>
+        <input class="input" type="text" inputmode="decimal" use:decimalInput bind:value={promptServings}
+          bind:this={_qtyPromptServingsEl} data-field="servings"
+          style="font-size:16px;width:100%" />
+      </div>
+    {/if}
     <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface-2);border-radius:var(--radius-md)">
       <span style="font-size:13px;color:var(--text-3)">{$_('foods_deep.total_amount')}</span>
       <span style="font-size:14px;font-weight:500">{Math.round((parseDecimal(promptPortion) || 100) * (parseDecimal(promptServings) || 1) * 10) / 10}{promptUnit || 'g'}</span>

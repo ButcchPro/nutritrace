@@ -18,4 +18,7 @@ test('a serving quick-pick can be converted back to an editable gram amount', ()
   assert.match(foods, /foods_deep\.switch_to_grams/);
   assert.equal(en.foods_deep.switch_to_grams, 'Enter in grams');
   assert.equal(ru.foods_deep.switch_to_grams, 'В граммах');
+  assert.match(foods, /\$: _promptIsPer100 = _promptBasis === 'g' \|\| _promptBasis === 'ml';/);
+  assert.match(foods, /\{#if !_promptIsPer100\}\s*<div>/);
+  assert.match(foods, /data-field="servings"/);
 });
